@@ -65,3 +65,7 @@
 - `RimeLexiconService` 已接入扩展 `TrackingService`，提供 `queryQuickSuggestions(raw, tones?, limit?)`；
 - 查询顺序：已启用捕获气泡（按 row/x 用户顺序）优先 → 严格拼音 Rime 词库补充；按目标去重；可选声调约束只过滤词库候选，不擅自丢弃用户捕获；
 - 尚未接入 Webview 候选前端，也未重新打包；正式发布前需核对 Apache-2.0 数据与生成的派生索引的署名／许可说明。
+
+## 真实扩展宿主验证
+- 1970-01-01 真实 VS Code next 内核 host smoke 通过：出栈 ￥M@妊娠@ 后目标正文去壳、快捷建议存储登记 manual/enabled/第一二行；首次 queryQuickSuggestions('renshen') 懒加载 Rime 索引并把捕获的妊娠排在首位；'cuican' 能找到词库候选璀璨。
+- 宿主 smoke 的装饰预览断言偶发首次失败，重跑通过；此项为已有已知时序波动，不代表 Rime 查询失败。

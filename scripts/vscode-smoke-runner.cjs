@@ -293,6 +293,25 @@ async function run() {
     await waitFor(() => trackingDoc.version > savedVersion, "real buffer changes without saving");
     await waitFor(() => api.tracking.store.forDocument(trackingDoc.uri.toString())[0].baselineText.includes("后记新增"), "unsaved edit triggers live shadow/baseline maintenance");
     assert.equal(trackingDoc.isDirty, true, "tracking maintenance runs on dirty in-memory buffer, not only saved/committed files");
+
+    // Experimental Rime query + M explicit registration in the real host.
+    const qsDoc = await vscode.workspace.openTextDocument({ content: "", language: "plaintext" });
+    await vscode.window.showTextDocument(qsDoc);
+    await delay(180);
+    api.host.receiveMessage({ type: "command", command: { type: "adopt-text", text: "￥M@妊娠@", start: 7, end: 7 } });
+    api.host.receiveMessage({ type: "command", command: { type: "press-enter" } });
+    await waitFor(() => qsDoc.getText().includes("妊娠") && !qsDoc.getText().includes("￥M"), "real host expands M shell to target");
+    await waitFor(() => api.tracking.quickSuggestions.snapshot().entries.some((entry) => entry.target === "妊娠"), "M commit registers experimental quick suggestion");
+    const quickEntry = api.tracking.quickSuggestions.snapshot().entries.find((entry) => entry.target === "妊娠");
+    assert.equal(quickEntry.enabled, true);
+    assert.equal(quickEntry.origin, "manual");
+    assert.ok(quickEntry.row === 0 || quickEntry.row === 1, "captured bubble defaults to first or second row");
+    const capturedFirst = api.tracking.queryQuickSuggestions("renshen");
+    assert.equal(capturedFirst[0].kind, "captured");
+    assert.equal(capturedFirst[0].target, "妊娠");
+    assert.equal(api.tracking.rimeLexicon.status().entries, 65125);
+    const lexiconOnly = api.tracking.queryQuickSuggestions("cuican");
+    assert.ok(lexiconOnly.some((candidate) => candidate.kind === "lexicon" && candidate.target === "璀璨"));
   } else {
     const session = api.session;
     await waitFor(
