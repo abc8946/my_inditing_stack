@@ -1505,7 +1505,7 @@ export class V12FormalUi {
       popup.className = "v12-quick-suggestions";
       popup.setAttribute("role", "listbox");
       popup.setAttribute("aria-label", "快捷建议");
-      popup.style.cssText = "position:fixed;right:16px;bottom:10px;z-index:10000;max-width:min(560px,80vw);padding:6px 8px;border:1px solid #3d4654;border-radius:8px;background:#1b1e26;color:#e6e8ee;box-shadow:0 5px 24px rgba(0,0,0,.38);font:12px system-ui,'Microsoft YaHei UI',sans-serif";
+      popup.style.cssText = "position:fixed;left:0;top:0;z-index:10000;width:max-content;max-width:calc(100vw - 16px);padding:4px 7px;border:1px solid #3d4654;border-radius:7px;background:#1b1e26;color:#e6e8ee;box-shadow:0 4px 18px rgba(0,0,0,.38);font:12px system-ui,'Microsoft YaHei UI',sans-serif";
       this.appEl.appendChild(popup);
       this.quickPopup = popup;
     }
@@ -1537,8 +1537,6 @@ export class V12FormalUi {
     this.quickPage = Math.max(0, Math.min(this.quickPage, pageCount - 1));
     const offset = this.quickPage * V12FormalUi.QUICK_PAGE_SIZE;
     const pageItems = this.quickCandidates.slice(offset, offset + V12FormalUi.QUICK_PAGE_SIZE);
-    const title = this.document.createElement("div");
-    title.style.cssText = "display:flex;align-items:center;gap:5px;margin:0 0 4px;color:#9fb4b8;font-size:11px";
     const led = this.document.createElement("button");
     led.type = "button";
     led.className = `v12-quick-capture-led${this.quickCaptureEnabled ? " is-on" : ""}`;
@@ -1547,20 +1545,17 @@ export class V12FormalUi {
     led.setAttribute("aria-pressed", String(this.quickCaptureEnabled));
     led.setAttribute("aria-label", this.quickCaptureEnabled ? "捕获已开启，点击关闭" : "捕获已关闭，点击开启");
     led.title = this.quickCaptureEnabled ? "捕获已开启：选择后加入快捷建议（点击关闭）" : "捕获已关闭：选择只替换文字，不加入快捷建议（点击开启）";
-    led.style.cssText = `flex:none;cursor:pointer;border:0;background:transparent;padding:0;line-height:1;font-size:11px;color:${this.quickCaptureEnabled ? "#67e8a5" : "#7c8794"};text-shadow:${this.quickCaptureEnabled ? "0 0 6px rgba(103,232,165,.75)" : "none"}`;
+    led.style.cssText = `flex:none;cursor:pointer;border:0;background:transparent;padding:0 1px;line-height:1;font-size:13px;color:${this.quickCaptureEnabled ? "#67e8a5" : "#7c8794"};text-shadow:${this.quickCaptureEnabled ? "0 0 6px rgba(103,232,165,.75)" : "none"}`;
     led.addEventListener("mousedown", (event) => event.preventDefault());
     led.addEventListener("click", (event) => {
       event.preventDefault(); event.stopPropagation();
       this.setQuickCaptureEnabled(!this.quickCaptureEnabled);
     });
-    const titleText = this.document.createElement("span");
-    titleText.textContent = `${this.quickCaptureEnabled ? "捕获" : "不捕获"} · 快捷建议 · ${raw}${pageCount > 1 ? ` · ${this.quickPage + 1}/${pageCount}` : ""}`;
-    title.append(led, titleText);
-    popup.appendChild(title);
     const addRow = (items: typeof pageItems, rowOffset: number, preview: boolean) => {
       const row = this.document.createElement("div");
       row.className = `v12-quick-row ${preview ? "is-next-page" : "is-current-page"}`;
       row.style.cssText = "display:flex;gap:5px;overflow-x:auto;padding-bottom:2px;align-items:center;min-height:24px";
+      if (!preview) row.appendChild(led);
       if (preview) {
         const marker = this.document.createElement("span");
         marker.className = "v12-quick-next-label";
@@ -1576,7 +1571,7 @@ export class V12FormalUi {
         button.dataset.quickTarget = candidate.target;
         button.dataset.quickRow = preview ? "next" : "current";
         button.dataset.quickIndex = String(rowOffset + pageIndex);
-        const tones = candidate.kind === "lexicon" ? candidate.entry.tones.join("") : "";
+        const tones = (candidate.kind === "lexicon" ? candidate.entry.tones : candidate.tones ?? []).join("");
         const label = `${candidate.kind === "captured" ? "★ " : ""}${candidate.target}${tones ? ` · ${tones}` : ""}`;
         button.textContent = preview ? label : `${pageIndex + 1} ${label}`;
         button.title = candidate.kind === "captured" ? "已捕获快捷建议：优先显示" : "Rime 严格拼音词库（实验声调）";
@@ -1597,6 +1592,30 @@ export class V12FormalUi {
       const nextOffset = nextPage * V12FormalUi.QUICK_PAGE_SIZE;
       popup.appendChild(addRow(this.quickCandidates.slice(nextOffset, nextOffset + V12FormalUi.QUICK_PAGE_SIZE), nextOffset, true));
     }
+    this.positionQuickPopup(popup);
+  }
+
+  /** Anchor the transient window immediately below the current input text caret. */
+  private positionQuickPopup(popup: HTMLElement): void {
+    const view = this.document.defaultView;
+    if (!view) return;
+    let rect: DOMRect | null = null;
+    const selection = view.getSelection();
+    if (selection && selection.rangeCount > 0 && this.editor.content.contains(selection.anchorNode)) {
+      const range = selection.getRangeAt(0).cloneRange();
+      range.collapse(false);
+      const candidate = range.getBoundingClientRect();
+      if (candidate.width !== 0 || candidate.height !== 0 || candidate.top !== 0 || candidate.left !== 0) rect = candidate;
+    }
+    if (!rect) rect = this.editor.content.getBoundingClientRect();
+    const margin = 8;
+    const width = popup.offsetWidth;
+    const height = popup.offsetHeight;
+    const left = Math.max(margin, Math.min(rect.left, view.innerWidth - width - margin));
+    let top = rect.bottom + 5;
+    if (top + height > view.innerHeight - margin) top = Math.max(margin, rect.top - height - 5);
+    popup.style.left = `${Math.round(left)}px`;
+    popup.style.top = `${Math.round(top)}px`;
   }
 
   /** Candidate-layer keys only; never active while IME is composing or description input has focus. */

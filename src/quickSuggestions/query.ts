@@ -1,11 +1,13 @@
 import type { QuickSuggestion } from "./store";
-import type { RimeLexicon, RimeLexiconEntry } from "./rimeLexicon";
+import { deriveExperimentalTones, type RimeLexicon, type RimeLexiconEntry } from "./rimeLexicon";
 import { filterEntriesByDescription, type CharacterEvidenceProvider, type PositionConstraints } from "./description";
 
 export interface CapturedSuggestionCandidate {
   kind: "captured";
   target: string;
   entry: QuickSuggestion;
+  /** Experimental display-only tones for the captured target (never filters user data). */
+  tones?: number[];
 }
 export interface LexiconSuggestionCandidate {
   kind: "lexicon";
@@ -40,7 +42,7 @@ export function queryQuickSuggestions(
   for (const entry of capturedMatches) {
     if (seen.has(entry.target)) continue;
     seen.add(entry.target);
-    result.push({ kind: "captured", target: entry.target, entry });
+    result.push({ kind: "captured", target: entry.target, entry, tones: deriveExperimentalTones(entry.target) });
   }
   if (lexicon) {
     const exact = lexicon.lookup(key, 500);

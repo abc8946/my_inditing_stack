@@ -16,7 +16,7 @@ try {
       window.__qsQueries.push(raw);
       if (raw !== "renshen") return [];
       return [
-        { kind: "captured", target: "妊娠", entry: { id: "a", target: "妊娠", triggers: ["renshen"], origin: "auto", count: 2, enabled: true, row: 0, x: 0, createdAt: 1, updatedAt: 1 } },
+        { kind: "captured", target: "妊娠", tones: [4, 1], entry: { id: "a", target: "妊娠", triggers: ["renshen"], origin: "auto", count: 2, enabled: true, row: 0, x: 0, createdAt: 1, updatedAt: 1 } },
         { kind: "lexicon", target: "人参", entry: { text: "人参", syllables: ["ren", "shen"], tones: [2, 1], key: "renshen", weight: 10 } },
         { kind: "lexicon", target: "人神", entry: { text: "人神", syllables: ["ren", "shen"], tones: [2, 4], key: "renshen", weight: 9 } },
         { kind: "lexicon", target: "壬申", entry: { text: "壬申", syllables: ["ren", "shen"], tones: [2, 1], key: "renshen", weight: 8 } },
@@ -64,7 +64,6 @@ try {
   await captureLed.click();
   assert.equal(await captureLed.getAttribute("data-capture-enabled"), "false", "capture switch is user-controllable");
   assert.equal(await captureLed.innerText(), "○");
-  assert.match(await popup.innerText(), /不捕获/);
   await captureLed.click();
   assert.equal(await captureLed.getAttribute("data-capture-enabled"), "true");
   await page.keyboard.press(",");
