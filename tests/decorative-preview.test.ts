@@ -475,6 +475,33 @@ describe("decorative preview", () => {
     expect(harness.host.getDecorativePreviewSnapshot().visible).toBe(false);
   });
 
+  it("keeps hostile markup as literal single-line decoration text and never edits the document", () => {
+    const payload =
+      '<img src=x onerror="window.__xss=1">\n<script>window.__xss=2</script>';
+    const runtime = new StateRuntime({ text: payload, cursor: payload.length });
+    const harness = createHarness(runtime, {
+      docLines: ["可信正文"],
+      caret: [0, 2],
+    });
+    const label = decorativePreviewText(payload);
+    expect(label).toBe(
+      '<img src=x onerror="window.__xss=1"> ↵ <script>window.__xss=2</script>',
+    );
+    expect(harness.host.getDecorativePreviewSnapshot()).toMatchObject({
+      visible: true,
+      kind: "after",
+      text: label,
+    });
+    const notices = latestNotice(harness, 0);
+    expect(notices[0]?.renderOptions?.after?.contentText).toBe(label);
+    // Exactly the same two decoration channels are used: no HTML parsing,
+    // no editor.edit call and no other document mutation API exists on the
+    // fake editor. The hover-free prefix decoration also never touches text.
+    expect(latestNotice(harness, 1)).toEqual([]);
+    expect(harness.editor).not.toHaveProperty("edit");
+    expect(harness.runtime.text).toBe(payload);
+  });
+
   it("keeps the pure preview helper independent from the host", () => {
     expect(typeof DecorativePreview).toBe("function");
   });

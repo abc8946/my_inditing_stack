@@ -84,7 +84,10 @@ export function applyStateKernelCommand(
     case "press-space": {
       const report = runtime.dispatch({ kind: "key-press", key: "Space" });
       if (report.handledBy === null) {
-        throw new Error("press-space is not supported in the current state");
+        // In high-miss standby (armed but no open fence/window), Space is a
+        // consumed no-op: it is only a gate while a fence/window is active.
+        // A harmless Space press must not surface as a host error.
+        return {};
       }
       return {};
     }
