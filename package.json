@@ -63,11 +63,16 @@
     },
     "views": {
       "textCreationInputStack": [
-        {
-          "type": "webview",
-          "id": "textCreationInputStack.formalView",
-          "name": "输入栈"
-        }
+      {
+        "type": "webview",
+        "id": "textCreationInputStack.formalView",
+        "name": "输入栈"
+      },
+      {
+        "type": "webview",
+        "id": "textCreationInputStack.trackingView",
+        "name": "追踪条目"
+      }
       ],
       "textCreationInputStackSettings": [
         {

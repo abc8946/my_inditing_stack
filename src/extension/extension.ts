@@ -13,6 +13,7 @@ import {
 } from "./replacementConfigLoader";
 import { StateSessionHost } from "./stateSessionHost";
 import { TrackingService } from "./trackingService";
+import { TrackingWebviewProvider, TRACKING_VIEW_ID } from "./trackingWebviewProvider";
 import { TargetEditorTracker } from "./targetEditorTracker";
 import {
   WORKSPACE_UI_CONFIG_PATH,
@@ -70,6 +71,7 @@ export async function activate(
 
   const targetTracker = new TargetEditorTracker();
   const tracking = new TrackingService(context);
+  const trackingProvider = new TrackingWebviewProvider(tracking);
   let host: FormalSessionHost | StateSessionHost;
   let configurable: ConfigurableSession;
   let session: InputStackSession | undefined;
@@ -270,6 +272,7 @@ export async function activate(
   context.subscriptions.push(
     targetTracker,
     tracking,
+    trackingProvider,
     host,
     configLoader,
     provider,
@@ -287,6 +290,11 @@ export async function activate(
     vscode.window.registerWebviewViewProvider(
       FORMAL_VIEW_ID,
       provider,
+      { webviewOptions: { retainContextWhenHidden: true } },
+    ),
+    vscode.window.registerWebviewViewProvider(
+      TRACKING_VIEW_ID,
+      trackingProvider,
       { webviewOptions: { retainContextWhenHidden: true } },
     ),
     vscode.window.registerWebviewViewProvider(

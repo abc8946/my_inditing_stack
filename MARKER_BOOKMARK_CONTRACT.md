@@ -3,7 +3,7 @@
 - 版本：讨论稿 v0.2（1970-01-01，Asia/Shanghai）
 - 对应纪要：[MARKER_BOOKMARK_DISCUSSION.md](MARKER_BOOKMARK_DISCUSSION.md)
 - 实现基线：上一交付版为 `v0.4.2`（本地 `6ddee5e`）；v0.2 增补首批 R/C 指令与实时维护口径。
-- 当前实现进度（目标第1–5轮）：`Ctrl+1…4`、`Ctrl+5…=` 宏、工作区 `quickSymbols` 配置／左侧栏输入框、纯 R/C 出栈解析与提交结果已写入代码并有单测／浏览器 E2E。第2–3轮新增独立追踪核心模块：短 shadow 捕获与行指纹、四态可信值／重复／漂移／失联评分、C 动态名格式器、私有锚点 JSON 存储，以及经实际 `git merge-file`／`git diff --no-index` 验证的长 shadow 行重定位与冲突回退。第4轮补齐短 shadow 全局候选生成与歧义组。第5轮已把追踪服务接入扩展激活：成功提交的 R/C 写入扩展私有 `globalStorage/tracking.json`；目标文档每次内容变化触发防抖重算，调用 Git 与短 shadow 恢复、维护组数量与状态、状态1自动更新基线；TargetEditorTracker 记录提交位置，StateSessionHost 成功后登记。`build:extension` 与 typecheck 通过。**左侧追踪列表、Bookmarks 适配、用户确认／失联 UI、真实 VS Code 端到端验证、版本打包安装仍未完成**，因此尚不能视为整体交付或已发布。
+- 当前实现进度（目标第1–6轮）：`Ctrl+1…4`、`Ctrl+5…=` 宏、工作区 `quickSymbols` 配置／左侧栏输入框、纯 R/C 出栈解析与提交结果已写入代码并有单测／浏览器 E2E。第2–3轮新增独立追踪核心模块：短 shadow 捕获与行指纹、四态可信值／重复／漂移／失联评分、C 动态名格式器、私有锚点 JSON 存储，以及经实际 `git merge-file`／`git diff --no-index` 验证的长 shadow 行重定位与冲突回退。第4轮补齐短 shadow 全局候选生成与歧义组。第5轮已把追踪服务接入扩展激活与每次目标文档内容变化触发重算。第6轮新增主活动栏「追踪条目」Webview：R/C 统一列表、按文档分组、状态/分数/原因单行显示、动态 C 名称、定位与「确认此候选」；确认动作重置基线与 R 成员计数并恢复状态1。`build:extension` 与 typecheck 通过。**Bookmarks 适配、真实扩展宿主端到端验证、候选详情完善、版本打包安装仍未完成**，因此尚不能视为整体交付或已发布。
 - 标记约定：**【已确认】** 用户已明确拍板；**【拟定默认】** 助手提出、等待最终确认或原型校准；**【待定】** 不得擅自实现为确定语义。
 - 规范词：必须（MUST）、不得（MUST NOT）、应当（SHOULD）、可以（MAY）。
 

@@ -168,6 +168,52 @@ export class TrackingService implements vscode.Disposable {
     if (document) this.reconcileDocument(document);
   }
 
+  /** User confirms the best current candidate; resets the baseline and count. */
+  confirmAnchor(id: string): boolean {
+    const snapshot = this.store.snapshot().anchors.find((item) => item.id === id);
+    if (!snapshot || snapshot.bookmarkConflict) return false;
+    const document = vscode.workspace.textDocuments.find((doc) => doc.uri.toString() === snapshot.documentUri);
+    if (!document) return false;
+    const text = document.getText();
+    const candidates = recoverByShortShadow({
+      kind: snapshot.kind, baselineText: snapshot.baselineText, baselineLine: snapshot.baselineLine,
+      shadow: snapshot.shadow, ...(snapshot.indexValue ? { indexValue: snapshot.indexValue } : {}),
+    }, text);
+    const best = candidates[0];
+    if (!best) return false;
+    snapshot.baselineText = text;
+    snapshot.baselineLine = best.line;
+    snapshot.updatedAt = Date.now();
+    snapshot.shadow = captureShortShadow(text, best.line - 1, snapshot.indexValue ?? "");
+    if (snapshot.kind === "track" && snapshot.indexValue) {
+      const otherExpected = this.store.forDocument(snapshot.documentUri)
+        .filter((a) => a.id !== snapshot.id && a.kind === "track" && a.indexValue === snapshot.indexValue)
+        .reduce((sum, a) => sum + (a.expectedMemberCount ?? 0), 0);
+      snapshot.expectedMemberCount = Math.max(0, countOccurrences(text, snapshot.indexValue) - otherExpected);
+    }
+    snapshot.state = 1;
+    snapshot.score = 100;
+    snapshot.reasons = ["用户已确认并重置基线与成员计数"];
+    snapshot.userConfirmed = true;
+    snapshot.orphaned = false;
+    this.store.upsert(snapshot);
+    this.store.save();
+    this.changed.fire();
+    return true;
+  }
+
+  async revealAnchor(id: string): Promise<boolean> {
+    const anchor = this.store.snapshot().anchors.find((item) => item.id === id);
+    if (!anchor) return false;
+    const document = await vscode.workspace.openTextDocument(vscode.Uri.parse(anchor.documentUri));
+    const editor = await vscode.window.showTextDocument(document);
+    const line = Math.max(0, Math.min(anchor.baselineLine - 1, Math.max(0, document.lineCount - 1)));
+    const position = new vscode.Position(line, 0);
+    editor.selection = new vscode.Selection(position, position);
+    editor.revealRange(new vscode.Range(position, position), vscode.TextEditorRevealType.InCenterIfOutsideViewport);
+    return true;
+  }
+
   /** Dynamic correction labels; custom names stay fixed, anonymous names use current line. */
   correctionLabels(document: vscode.TextDocument): Map<string, string> {
     const labels = new Map<string, string>();
