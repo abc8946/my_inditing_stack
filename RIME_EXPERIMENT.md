@@ -189,3 +189,7 @@
 - 0.10.0 固定 bottom:8px 是相对 Webview 视口，实测输入栈 app bottom204、viewport420 时栏在412留有208px断层，已修正。
 - renderCtrlHintBar 后 positionCtrlHintBar 读取 appEl rect：left/width 精确等于输入栈，优先 top=app.bottom+5；若下方余量不足（below+28>innerHeight-4），回退为 app.bottom-height-4 在输入栈内底部上浮，保证不被裁切。resize 时重算。
 - E2E 断言 x/width 对齐 app、y=app.bottom+5 且远离视口底；截图 ctrl-hold-hint.png 更新为 y209、宽1178，直接贴在输入栈底(y204)下方。
+
+## Ctrl 提示栏改为临时覆盖层（0.10.2）
+- 取消优先放到输入栈下方留白；始终 `top=max(4, app.bottom-height-4)`，x/width 对齐 app。场景实测 app bottom204、viewport420 时长栏 top172..200，覆盖底部操作行是预期；常态无栏不占空间。
+- E2E modes:v12 6场景通过；几何断言更新为提示栏完全位于输入栈 bounds 内、底边距4px，并仍验证松键/失焦即消失。截图 ctrl-hold-hint.png 更新为覆盖状态。全量单测与打包见发布。

@@ -576,11 +576,10 @@ export class V12FormalUi {
     const height = bar.offsetHeight || 28;
     bar.style.left = `${Math.round(app.left)}px`;
     bar.style.width = `${Math.round(app.width)}px`;
-    const below = app.bottom + 5;
-    // Prefer the breathing space immediately below the stack. If the user has
-    // dragged the Webview panel almost exactly to the stack height, rise over
-    // its bottom edge instead of getting clipped below the viewport.
-    bar.style.top = `${Math.round(below + height <= window.innerHeight - 4 ? below : Math.max(4, app.bottom - height - 4))}px`;
+    // This is intentionally a transient overlay: users normally size the
+    // Webview to the stack, so do not rely on spare space below it. Rise over
+    // the bottom inset of the stack while Ctrl is held and disappear on release.
+    bar.style.top = `${Math.round(Math.max(4, app.bottom - height - 4))}px`;
   }
 
   /** Passive hold-to-peek bar: all effective mappings, including untouched built-ins. */

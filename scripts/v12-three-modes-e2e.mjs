@@ -226,7 +226,8 @@ try {
       assert.ok(box.width > 1000, "hint is a long bar across the bottom");
       const stackBox = await page.locator(".app").boundingBox();
       assert.ok(Math.abs(box.x - stackBox.x) < 1.1 && Math.abs(box.width - stackBox.width) < 1.1, "bar spans the input stack, not the viewport width");
-      assert.ok(Math.abs(box.y - (stackBox.y + stackBox.height + 5)) < 1.1, "bar rises immediately below the input-stack bottom edge");
+      assert.ok(Math.abs(box.y + box.height - (stackBox.y + stackBox.height - 4)) < 1.1, "bar rises from inside the input-stack bottom edge");
+      assert.ok(box.y >= stackBox.y && box.y + box.height <= stackBox.y + stackBox.height, "bar overlays within the input-stack bounds");
       assert.ok(box.y + box.height < 420 - 8, "bar is not anchored to the Webview bottom");
       assert.equal(await hint.evaluate((el) => getComputedStyle(el).pointerEvents), "none", "passive bar never intercepts clicks");
       await page.keyboard.press("5");
