@@ -1,7 +1,7 @@
 {
   "name": "text-creation-input-stack",
   "displayName": "文本创作输入栈",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "publisher": "abc8946",
   "type": "module",
   "description": "在 VS Code 中辅助中文写作的输入栈：拼音锚点与别名替换、高谬检查、可拖放气泡。",
