@@ -193,3 +193,11 @@
 ## Ctrl 提示栏改为临时覆盖层（0.10.2）
 - 取消优先放到输入栈下方留白；始终 `top=max(4, app.bottom-height-4)`，x/width 对齐 app。场景实测 app bottom204、viewport420 时长栏 top172..200，覆盖底部操作行是预期；常态无栏不占空间。
 - E2E modes:v12 6场景通过；几何断言更新为提示栏完全位于输入栈 bounds 内、底边距4px，并仍验证松键/失焦即消失。截图 ctrl-hold-hint.png 更新为覆盖状态。全量单测与打包见发布。
+
+## 0.11.0 全局快捷字符组与个人偏好第一版
+- 新增 kernel/shortcutGroups 纯模型：稳定组 id、完整8键、placements(enabled/row/x/color)、不存 gid；queue 按 row→x→id 动态 gid；cycle 仅启用组循环；标签第一非空完整内容。
+- ShortcutGroupsStore 写入 globalStorage/shortcut-groups.json；首次可用旧工作区有效 quickSymbols 播种，之后文件为权威；StateRuntime.setShortcutGroups 同步有效 quickSymbols；宿主回调保存。
+- V12：Ctrl↑↓、淡靛蓝组气泡按实际 placement 定位、右键停用/点击激活、第三靛蓝文件夹及 x 抽屉、三文件夹36×21、颜色帽8×10独立可点；HTML5 拖拽入栏计算 row/x，栏内重排 gid，拖回靛蓝抽屉/图标停用。
+- SettingsWebviewProvider：全局组编辑器（标签、8键、新建、复制、恢复默认、删除、保存）；单测验证脚本可编译及 save-groups 消息落全局回调。
+- preferences.json：GlobalPreferencesStore 原子写；profile/编辑删除等全局覆盖；语音与捕获通过 dataset 初始注入/save-global-preferences 回写；legacy.*Imported 标记控制旧 localStorage 一次性导入。
+- E2E：groups:v12 6场景、hotkeys:v12 22 checks、scenarios:final 11场景、settings-groups-ui 1项、全量35文件434项、typecheck。旧 modes:v12 不再适用。已知：真实 VS Code 安装环境偏好/设置保存与多窗口监听未人工验证。

@@ -1,5 +1,22 @@
 # 更新日志
 
+## 0.11.0 — 1970-01-01
+
+### 全局快捷字符组与个人偏好（第一版）
+
+- `shortcut-groups.json`：每组保存稳定内部 id 与完整 Ctrl+5…= 映射；placements 保存启用/row/x/颜色；gid 不落盘，按启用组 row→x→id 动态计算。首次以旧工作区有效 quickSymbols 或内置默认创建并在气泡栏放置默认组。
+- Ctrl↑↓ 只在启用组之间循环；当前组按内部 id 保持，组气泡淡靛蓝胶囊显示「动态 gid + 第一项非空完整内容」，激活组高亮。Ctrl 上浮栏显示当前组标签与其完整映射。
+- 右栏三文件夹缩为 36×21px、叠层颜色帽缩小且独立可点：红普通停用、青快捷建议停用、靛蓝字符组停用。停用组保留原 placement、退出队列、无 gid，抽屉显示字面 x；右键停用、单击启用、真实 HTML5 拖拽可入栏/换位/回文件夹。
+- 工作区设置用全局组编辑器替换旧单键输入：组标签、8键编辑、新建、复制、恢复默认、删除、保存到全局。
+- 新增全局 `preferences.json`：profile、editMode、errorMode、backspaceSuite、deletionFollowsMovement 先迁入；语音 enabled/punctuation/numbers 与捕获偏好经 Webview 初始注入和 `save-global-preferences` 写回。用 legacy.voiceImported/captureImported 一次性导入旧 localStorage，避免默认覆盖旧值。
+- 验证：groups:v12 6场景（真实拖拽）、hotkeys:v12 22 checks、scenarios:final 11场景、settings editor markup/script/save test、typecheck、全量单测（35文件434项）。旧 modes:v12 的单键气泡断言不再适用，由 groups:v12 替代。
+
+### 已知边界
+
+- 设置编辑器真实 VS Code 宿主往返、全局语音/捕获真实升级迁移尚未做实际安装后的 UI 验证；自动化覆盖模型、桥接、脚本语法与保存消息。
+- 多窗口实时文件监听未实现；新开窗口读取最新全局文件。
+- V12 旧单键气泡渲染函数仍保留为未调用兼容代码，建议后续清理。
+
 ## 0.10.2 — 1970-01-01
 
 - Ctrl 提示栏改为始终贴输入栈内侧底部上浮的临时覆盖层：`top = app.bottom − height − 4`，不再占用或依赖 Webview 下方留白。
