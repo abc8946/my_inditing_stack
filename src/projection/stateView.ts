@@ -133,6 +133,7 @@ export function createStateFormalView(
     implicitMatchesEnabled: runtime.settings.implicitMatchesEnabled,
     highMissAutoReplaceEnabled: runtime.settings.highMissAutoReplaceEnabled,
     quickSymbols: { ...runtime.settings.quickSymbols },
+    quickSymbolCustomKeys: [...runtime.settings.quickSymbolCustomKeys],
     bubbleEntries: runtime.getBubbleEntries().map((entry) => ({
       ...entry,
       targets: [...entry.targets],

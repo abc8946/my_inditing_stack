@@ -21,6 +21,8 @@ export {
   QUICK_SYMBOL_KEYS,
   DEFAULT_QUICK_SYMBOLS,
   normalizeQuickSymbols,
+  customQuickSymbolKeys,
+  normalizeQuickSymbolCustomKeys,
   isQuickSymbolKey,
 } from "./quickSymbols";
 export type { QuickSymbolKey, QuickSymbols } from "./quickSymbols";

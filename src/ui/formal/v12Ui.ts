@@ -107,6 +107,8 @@ export class V12FormalUi {
   private bubbleLayerKey: string | null = null;
   private aliasSettingsKey: string | null = null;
   private aliasSettingsReturnKey: string | null = null;
+  private ctrlHintHeld = false;
+  private ctrlHintBar: HTMLElement | null = null;
   private aliasSortable: Sortable | null = null;
   private aliasJustDragged = false;
   private contextMenuEl: HTMLElement | null = null;
@@ -211,6 +213,10 @@ export class V12FormalUi {
     this.document.addEventListener("mousedown", this.handleDocumentMouseDown, true);
     this.document.addEventListener("keydown", this.handleGlobalKeyDown, true);
     window.addEventListener("resize", this.handleResize);
+    window.addEventListener("keydown", this.handleCtrlHintKeyDown, true);
+    window.addEventListener("keyup", this.handleCtrlHintKeyUp, true);
+    window.addEventListener("blur", this.handleCtrlHintBlur);
+    this.document.addEventListener("visibilitychange", this.handleCtrlHintVisibility);
     this.unsubscribe = this.client.subscribe((view) => this.handleView(view));
     if (this.client.subscribeQuickSuggestions) {
       this.unsubscribeQuick = this.client.subscribeQuickSuggestions((entries) => {
@@ -249,6 +255,11 @@ export class V12FormalUi {
     this.root.removeEventListener("pointerup", this.handleRootPointerUp);
     this.root.removeEventListener("pointercancel", this.handleRootPointerUp);
     this.root.removeEventListener("focusin", this.handleRootFocusIn);
+    window.removeEventListener("keydown", this.handleCtrlHintKeyDown, true);
+    window.removeEventListener("keyup", this.handleCtrlHintKeyUp, true);
+    window.removeEventListener("blur", this.handleCtrlHintBlur);
+    this.document.removeEventListener("visibilitychange", this.handleCtrlHintVisibility);
+    this.clearCtrlHint();
     this.document.removeEventListener("mousedown", this.handleDocumentMouseDown, true);
     this.document.removeEventListener("keydown", this.handleGlobalKeyDown, true);
     window.removeEventListener("resize", this.handleResize);
@@ -400,11 +411,12 @@ export class V12FormalUi {
     return this.focusedHintInfo(view);
   }
 
-  private shortcutItems(view: FormalView): Array<{ key: QuickSymbolKey; text: string }> {
+  private shortcutItems(view: FormalView, customOnly = false): Array<{ key: QuickSymbolKey; text: string }> {
     const symbols = view.state.quickSymbols ?? {};
+    const custom = new Set(view.state.quickSymbolCustomKeys ?? []);
     return QUICK_SYMBOL_KEYS.flatMap((key) => {
       const text = symbols[key];
-      return typeof text === "string" && text.length > 0 ? [{ key, text }] : [];
+      return typeof text === "string" && text.length > 0 && (!customOnly || custom.has(key)) ? [{ key, text }] : [];
     });
   }
 
@@ -412,7 +424,8 @@ export class V12FormalUi {
   private renderShortcutTray(view: FormalView): void {
     this.functionPane.querySelector(".v12-shortcut-tray")?.remove();
     if (!this.isFullLayout()) return;
-    const items = this.shortcutItems(view);
+    // Persistent kaomoji bubbles cover only user-configured overrides.
+    const items = this.shortcutItems(view, true);
     if (items.length === 0) return;
     const tray = this.document.createElement("div");
     tray.className = "v12-shortcut-tray";
@@ -453,7 +466,8 @@ export class V12FormalUi {
   private renderShortcutBubbles(panel: HTMLElement, view: FormalView): void {
     panel.querySelectorAll(".v12-shortcut-layer").forEach((node) => node.remove());
     if (!this.isFullLayout()) return;
-    const items = this.shortcutItems(view);
+    // Persistent kaomoji bubbles cover only user-configured overrides.
+    const items = this.shortcutItems(view, true);
     if (items.length === 0) return;
     const layer = this.document.createElement("div");
     layer.className = "v12-shortcut-layer";
@@ -527,6 +541,66 @@ export class V12FormalUi {
     this.functionPane.appendChild(table);
   }
 
+  private readonly handleCtrlHintKeyDown = (event: KeyboardEvent): void => {
+    if (this.disposed) return;
+    if (event.key === "Control") {
+      if (event.altKey || event.metaKey) { this.clearCtrlHint(); return; }
+      this.ctrlHintHeld = true;
+      this.renderCtrlHintBar();
+      return;
+    }
+    if (this.ctrlHintHeld && (event.altKey || event.metaKey)) this.clearCtrlHint();
+  };
+
+  private readonly handleCtrlHintKeyUp = (event: KeyboardEvent): void => {
+    if (event.key === "Control") { this.clearCtrlHint(); return; }
+    if (this.ctrlHintHeld && event.key === "Alt" && event.ctrlKey && !event.altKey && !event.metaKey) this.renderCtrlHintBar();
+  };
+
+  private readonly handleCtrlHintBlur = (): void => this.clearCtrlHint();
+  private readonly handleCtrlHintVisibility = (): void => {
+    if (this.document.visibilityState === "hidden") this.clearCtrlHint();
+  };
+
+  private clearCtrlHint(): void {
+    this.ctrlHintHeld = false;
+    this.ctrlHintBar?.remove();
+    this.ctrlHintBar = null;
+  }
+
+  /** Passive hold-to-peek bar: all effective mappings, including untouched built-ins. */
+  private renderCtrlHintBar(): void {
+    if (!this.ctrlHintHeld || this.disposed) return;
+    const view = this.currentView;
+    const items = view ? this.shortcutItems(view) : [];
+    if (!view || items.length === 0) { this.ctrlHintBar?.remove(); this.ctrlHintBar = null; return; }
+    let bar = this.ctrlHintBar;
+    if (!bar) {
+      bar = this.document.createElement("div");
+      bar.className = "v12-ctrl-hint";
+      bar.setAttribute("role", "status");
+      bar.setAttribute("aria-live", "polite");
+      bar.setAttribute("aria-label", "按住 Ctrl 时的快捷键提示");
+      this.root.appendChild(bar);
+      this.ctrlHintBar = bar;
+    }
+    bar.replaceChildren();
+    const lead = this.document.createElement("span");
+    lead.className = "v12-ctrl-hint-lead";
+    lead.textContent = "按住 Ctrl";
+    bar.appendChild(lead);
+    for (const item of items) {
+      const chip = this.document.createElement("span");
+      chip.className = "v12-ctrl-hint-item";
+      const key = this.document.createElement("kbd");
+      key.textContent = item.key;
+      const text = this.document.createElement("span");
+      text.textContent = item.text.replace(/\r\n?/g, "↵").replace(/\n/g, "↵").replace(/\t/g, "⇥");
+      chip.append(key, text);
+      bar.appendChild(chip);
+    }
+  }
+
   private renderChrome(view: FormalView): void {
     if (!this.isFullLayout() && (this.quickMenuOpen || this.voiceMenuOpen || this.bubbleLayerActive)) {
       this.quickMenuOpen = false;
@@ -548,6 +622,7 @@ export class V12FormalUi {
     this.renderCandidatePane(view);
     this.renderFunctionPane(view);
     this.renderModal();
+    if (this.ctrlHintHeld) this.renderCtrlHintBar();
   }
 
   /** Dedicated user-bubble lane: distinct shape/tone from replacement anchors and aliases. */

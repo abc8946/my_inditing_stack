@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { BackspaceSuite, BubblePlacement, EditMode, ErrorMode } from "../kernel";
-import { DEFAULT_QUICK_SYMBOLS, normalizeQuickSymbols, type QuickSymbols } from "../kernel/quickSymbols";
+import { DEFAULT_QUICK_SYMBOLS, customQuickSymbolKeys, normalizeQuickSymbolCustomKeys, normalizeQuickSymbols, type QuickSymbolKey, type QuickSymbols } from "../kernel/quickSymbols";
 
 export type UiProfile = "novice" | "novice-full" | "advanced";
 
@@ -28,6 +28,8 @@ export interface WorkspaceUiConfig {
   highMissAutoReplaceEnabled: boolean;
   /** Ctrl+5…= ordinary-string macros, editable in the left settings view or JSON. */
   quickSymbols: QuickSymbols;
+  /** Shortcut mappings explicitly set by the user; built-ins stay key-only. */
+  quickSymbolCustomKeys: QuickSymbolKey[];
   /** One-time bootstrap marker for the advanced-mode pronoun bubble. */
   bubblePanelInitialized: boolean;
 }
@@ -53,6 +55,7 @@ export const DEFAULT_WORKSPACE_UI_CONFIG: WorkspaceUiConfig = {
   implicitMatchesEnabled: true,
   highMissAutoReplaceEnabled: true,
   quickSymbols: { ...DEFAULT_QUICK_SYMBOLS },
+  quickSymbolCustomKeys: [],
   bubblePanelInitialized: false,
 };
 
@@ -139,6 +142,10 @@ export function parseWorkspaceUiConfig(input: unknown): WorkspaceUiConfig {
     }
     if (isRecord(source.quickSymbols)) {
       result.quickSymbols = normalizeQuickSymbols(source.quickSymbols);
+      result.quickSymbolCustomKeys = [...new Set([...result.quickSymbolCustomKeys, ...customQuickSymbolKeys(source.quickSymbols)])];
+    }
+    if (source.quickSymbolCustomKeys !== undefined) {
+      result.quickSymbolCustomKeys = normalizeQuickSymbolCustomKeys(source.quickSymbolCustomKeys);
     }
     if ("bubblePanelInitialized" in source) {
       result.bubblePanelInitialized = pickBoolean(
@@ -255,6 +262,7 @@ export function saveWorkspaceUiConfig(
     implicitMatchesEnabled: normalized.implicitMatchesEnabled,
     highMissAutoReplaceEnabled: normalized.highMissAutoReplaceEnabled,
     quickSymbols: { ...normalized.quickSymbols },
+    quickSymbolCustomKeys: [...normalized.quickSymbolCustomKeys],
     bubblePanelInitialized: normalized.bubblePanelInitialized,
   });
 }

@@ -190,6 +190,8 @@ export interface SessionState {
   implicitMatchesEnabled?: boolean;
   highMissAutoReplaceEnabled?: boolean;
   quickSymbols?: Readonly<Record<string, string>>;
+  /** Shortcut keys explicitly configured by the user; built-in defaults are not included. */
+  quickSymbolCustomKeys?: readonly string[];
   bubbleEntries?: readonly BubbleEntryInfo[];
   managedActivation?: boolean;
   appendTrailingNewline: boolean;

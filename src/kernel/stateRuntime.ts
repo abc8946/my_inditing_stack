@@ -10,7 +10,7 @@ import { buildPinyinStream } from "./pinyin";
 import { ReplacementIndex, scanPinyin } from "./scanner";
 import { registerStateMachineHandlers, STATE_HANDLER_IDS } from "./stateHandlers";
 import { tokenizeText } from "./tokenizer";
-import { normalizeQuickSymbols, type QuickSymbols } from "./quickSymbols";
+import { customQuickSymbolKeys, normalizeQuickSymbolCustomKeys, normalizeQuickSymbols, type QuickSymbolKey, type QuickSymbols } from "./quickSymbols";
 import { expandDirectives } from "./directives";
 import { transformVoiceClosure, type VoicePunctuationMode } from "./voiceClosure";
 import type { VoiceNumberMode } from "./voiceNumbers";
@@ -186,6 +186,8 @@ export interface RuntimeSettings {
   highMissAutoReplaceEnabled: boolean;
   /** Ctrl+5…= plain-string macros (ordinary text, never key events). */
   quickSymbols: QuickSymbols;
+  /** Keys explicitly customized in persistent workspace settings (not built-in defaults). */
+  quickSymbolCustomKeys: QuickSymbolKey[];
   /** Explicit opt-in inside high-error mode; never auto-detected. */
   voiceSuiteEnabled: boolean;
   voicePunctuationMode: VoicePunctuationMode;
@@ -349,6 +351,9 @@ export class StateRuntime {
       highMissAutoReplaceEnabled:
         options.settings?.highMissAutoReplaceEnabled ?? true,
       quickSymbols: normalizeQuickSymbols(options.settings?.quickSymbols),
+      quickSymbolCustomKeys: options.settings?.quickSymbolCustomKeys
+        ? normalizeQuickSymbolCustomKeys(options.settings.quickSymbolCustomKeys)
+        : customQuickSymbolKeys(options.settings?.quickSymbols),
       voiceSuiteEnabled: options.settings?.voiceSuiteEnabled ?? false,
       voicePunctuationMode: options.settings?.voicePunctuationMode ?? "keep",
       voiceNumberMode: options.settings?.voiceNumberMode ?? "keep",
@@ -674,8 +679,11 @@ export class StateRuntime {
     this.settings.highMissAutoReplaceEnabled = enabled;
   }
 
-  setQuickSymbols(symbols: unknown): void {
+  setQuickSymbols(symbols: unknown, customKeys?: unknown): void {
     this.settings.quickSymbols = normalizeQuickSymbols(symbols);
+    this.settings.quickSymbolCustomKeys = customKeys === undefined
+      ? customQuickSymbolKeys(symbols)
+      : normalizeQuickSymbolCustomKeys(customKeys);
   }
 
   setVoiceSuite(settings: { enabled?: boolean; punctuation?: VoicePunctuationMode; numbers?: VoiceNumberMode }): void {

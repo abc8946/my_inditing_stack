@@ -177,3 +177,10 @@
 - 显示统一为 `5 ⤙ < ྀི`／`6 =￣ω￣=`，去掉可见的 `Ctrl+`、`→`、`>`；减号／等号键映射显示 `- 内容`／`= 内容`。title/aria-label 保留 Ctrl 完整提示。
 - 最大宽度统一120px、内边距6px、字号10.5px；仍高20圆角10胶囊。实测默认8项宽度45–99px（旧引导最宽149px）。
 - modes:v12 5场景更新并通过；截图 three-modes-advanced/guided.png 更新。typecheck、全量单测与打包验证见发布记录。
+
+## Ctrl 按住提示与自定义持久化气泡（0.10.0）
+- Ctrl 事件只做观察：window keydown/keyup capture、blur、visibilitychange；Control keydown 且无 Alt/Meta 才显示底部固定长栏，不 preventDefault。Ctrl+Alt/AltGr 不显示；松键/失焦隐藏。栏 pointer-events:none，不抢焦点或鼠标。
+- 提示栏使用全部生效 quickSymbols（默认＋自定义，空值忽略），每项键帽＋内容文本；持续按住 Ctrl 按5会正常插入并保留栏，松开才移除。截图 artifacts/ctrl-hold-hint.png。
+- 新增 kernel quickSymbols helpers customQuickSymbolKeys/normalizeQuickSymbolCustomKeys；StateRuntime.settings.quickSymbolCustomKeys、SessionState投影、workspace配置字段/持久化、extension传入运行时。
+- 气泡只渲染自定义且有效的键：未改动的默认颜文字不出现在面板，仍可通过 Ctrl 或提示栏使用。空值禁用，自定义回默认值以后不再作为自定义气泡。
+- E2E modes:v12 6场景通过（新增按住/松键/AltGr/blur、默认提示全8项、自定义仅气泡2项）；hotkeys:v12 22 checks、scenarios:final 11场景、typecheck、全量32文件423单测通过。截图 three-modes-advanced/guided.png 更新为仅自定义气泡。

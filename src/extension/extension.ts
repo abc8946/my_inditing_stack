@@ -251,7 +251,7 @@ export async function activate(
       runtime.setBubbleLayout(uiConfig.bubbleLayout);
       runtime.setImplicitMatchesEnabled(uiConfig.implicitMatchesEnabled);
       runtime.setHighMissAutoReplaceEnabled(uiConfig.highMissAutoReplaceEnabled);
-    runtime.setQuickSymbols(uiConfig.quickSymbols);
+    runtime.setQuickSymbols(uiConfig.quickSymbols, uiConfig.quickSymbolCustomKeys);
     runtime.setQuickSuggestionAutoTargets(tracking.quickSuggestions.autoReplaceTargets().map((entry) => entry.target));
     }
     host.notify();

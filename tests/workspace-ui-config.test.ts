@@ -35,6 +35,7 @@ describe("V12 workspace UI config", () => {
       implicitMatchesEnabled: true,
       highMissAutoReplaceEnabled: true,
       quickSymbols: DEFAULT_QUICK_SYMBOLS,
+      quickSymbolCustomKeys: [],
       bubblePanelInitialized: false,
     });
     expect(parseWorkspaceUiConfig(null)).toEqual(DEFAULT_WORKSPACE_UI_CONFIG);
@@ -91,6 +92,7 @@ describe("V12 workspace UI config", () => {
       implicitMatchesEnabled: false,
       highMissAutoReplaceEnabled: false,
       quickSymbols: { ...DEFAULT_QUICK_SYMBOLS, "5": "颜文字", "=": "￥A" },
+      quickSymbolCustomKeys: ["5", "="],
       bubblePanelInitialized: true,
     });
 

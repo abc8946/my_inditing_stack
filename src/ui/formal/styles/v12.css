@@ -464,6 +464,14 @@
 .v12-root .app.adv.guided .bottom-row { height:204px !important; }
 .v12-root .app.guided .v12-bubble-panel { bottom:auto; height:66px; }
 .v12-root .app.adv.guided.has-shortcuts .v12-bubble-panel { bottom:auto; height:66px; }
+
+/* Hold-Control peek bar: transient, passive, rises from the bottom without changing layout. */
+.v12-root .v12-ctrl-hint { position:fixed; left:16px; right:16px; bottom:8px; z-index:10050; height:28px; box-sizing:border-box; display:flex; align-items:center; gap:7px; padding:0 10px; border:1px solid rgba(164,154,232,.62); border-radius:9px; background:rgba(24,25,38,.96); color:#d7d0ff; box-shadow:0 5px 20px rgba(0,0,0,.42); font:11px/1.2 system-ui,"Microsoft YaHei UI",sans-serif; white-space:nowrap; overflow-x:auto; overflow-y:hidden; pointer-events:none; animation:v12CtrlHintRise .14s ease-out; }
+.v12-root .v12-ctrl-hint-lead { flex:none; color:#b6acef; font-size:10px; margin-right:2px; }
+.v12-root .v12-ctrl-hint-item { flex:none; display:inline-flex; align-items:center; gap:4px; color:#e4ddff; }
+.v12-root .v12-ctrl-hint-item kbd { display:inline-grid; place-items:center; min-width:17px; height:17px; padding:0 4px; border:1px solid rgba(193,182,255,.58); border-radius:4px; background:rgba(138,120,230,.23); color:#f4efff; font:600 10px/1 "Cascadia Mono",Consolas,monospace; }
+@keyframes v12CtrlHintRise { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .v12-root .v12-ctrl-hint { animation:none; } }
 .v12-root .app.guided .rl-column { bottom:28px; }
 .v12-root .v12-guided-table { position:absolute; left:10px; right:224px; top:100px; bottom:29px; z-index:4; display:grid; grid-template-columns:1fr 1fr; gap:2px 14px; align-content:center; padding:3px 8px; border:1px solid rgba(232,200,75,.22); border-radius:6px; background:rgba(232,200,75,.035); color:#b7ad84; font:9.5px/1.35 system-ui,"Microsoft YaHei UI",sans-serif; overflow:hidden; }
 .v12-root .v12-guided-title { grid-column:1 / -1; color:#e8cf76; font-weight:600; letter-spacing:.08em; }

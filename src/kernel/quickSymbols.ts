@@ -29,3 +29,20 @@ export function normalizeQuickSymbols(input: unknown): QuickSymbols {
 export function isQuickSymbolKey(key: string): key is QuickSymbolKey {
   return (QUICK_SYMBOL_KEYS as readonly string[]).includes(key);
 }
+
+/**
+ * Keys explicitly customized away from built-in defaults. An empty string is
+ * an explicit "disabled" customization; UI filters it out by effective value.
+ */
+export function customQuickSymbolKeys(input: unknown): QuickSymbolKey[] {
+  if (input === null || typeof input !== "object" || Array.isArray(input)) return [];
+  return QUICK_SYMBOL_KEYS.filter((key) => {
+    const raw = (input as Record<string, unknown>)[key];
+    return typeof raw === "string" && raw !== DEFAULT_QUICK_SYMBOLS[key];
+  });
+}
+
+export function normalizeQuickSymbolCustomKeys(input: unknown): QuickSymbolKey[] {
+  if (!Array.isArray(input)) return [];
+  return QUICK_SYMBOL_KEYS.filter((key) => input.includes(key));
+}
