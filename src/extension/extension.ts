@@ -14,6 +14,7 @@ import {
 import { StateSessionHost } from "./stateSessionHost";
 import { TrackingService } from "./trackingService";
 import { TrackingWebviewProvider, TRACKING_VIEW_ID } from "./trackingWebviewProvider";
+import { BookmarksAdapter } from "./bookmarksAdapter";
 import { TargetEditorTracker } from "./targetEditorTracker";
 import {
   WORKSPACE_UI_CONFIG_PATH,
@@ -72,6 +73,7 @@ export async function activate(
   const targetTracker = new TargetEditorTracker();
   const tracking = new TrackingService(context);
   const trackingProvider = new TrackingWebviewProvider(tracking);
+  void new BookmarksAdapter().probe().then((status) => tracking.setBookmarkNote(status.reason));
   let host: FormalSessionHost | StateSessionHost;
   let configurable: ConfigurableSession;
   let session: InputStackSession | undefined;

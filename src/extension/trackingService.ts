@@ -13,6 +13,7 @@ import { TrackingStore, type TrackingAnchor } from "../tracking/store";
  */
 export class TrackingService implements vscode.Disposable {
   readonly store: TrackingStore;
+  bookmarkNote = "Bookmarks 适配探测中；追踪数据始终以自有锚点为准";
   private readonly pending = new Map<string, NodeJS.Timeout>();
   private readonly disposables: vscode.Disposable[] = [];
   private readonly changed = new vscode.EventEmitter<void>();
@@ -33,6 +34,11 @@ export class TrackingService implements vscode.Disposable {
     for (const timer of this.pending.values()) clearTimeout(timer);
     this.pending.clear();
     for (const item of this.disposables) item.dispose();
+  }
+
+  setBookmarkNote(note: string): void {
+    this.bookmarkNote = note;
+    this.changed.fire();
   }
 
   private schedule(document: vscode.TextDocument): void {
