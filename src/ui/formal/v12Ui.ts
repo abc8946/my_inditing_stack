@@ -48,7 +48,7 @@ type ModalKind = "help" | "more" | null;
 export interface V12MountOptions {
   layout?: LayoutMode;
   showDevBar?: boolean;
-  preferences?: { voice?: { enabled?: boolean; punctuation?: "keep" | "clear"; numbers?: "keep" | "chinese" }; quickCaptureEnabled?: boolean | null };
+  preferences?: { voice?: { enabled?: boolean; punctuation?: "keep" | "clear"; numbers?: "keep" | "chinese" }; quickCaptureEnabled?: boolean | null; legacyVoiceImport?: boolean; legacyCaptureImport?: boolean };
 }
 
 /**
@@ -135,19 +135,26 @@ export class V12FormalUi {
   ) {
     this.document = root.ownerDocument;
     const initialLayout = options.layout ?? "novice";
+    let legacyVoiceRaw: string | null = null;
+    let legacyCaptureRaw: string | null = null;
     try {
-      const storedCapture = typeof options.preferences?.quickCaptureEnabled === "boolean" ? String(options.preferences.quickCaptureEnabled) : this.document.defaultView?.localStorage.getItem("v12.quickCaptureEnabled");
+      legacyCaptureRaw = this.document.defaultView?.localStorage.getItem("v12.quickCaptureEnabled") ?? null;
+      const storedCapture = typeof options.preferences?.quickCaptureEnabled === "boolean" ? String(options.preferences.quickCaptureEnabled) : legacyCaptureRaw;
       // Simple novice starts conservative: explicit opt-in before remembering.
       this.quickCaptureEnabled = storedCapture === null ? initialLayout === "advanced" : storedCapture !== "false";
     } catch { this.quickCaptureEnabled = true; }
     try {
-      const saved = (options.preferences?.voice ?? JSON.parse(this.document.defaultView?.localStorage.getItem("v12.voiceSuite") ?? "null")) as Partial<typeof this.voiceSettings> | null;
+      legacyVoiceRaw = this.document.defaultView?.localStorage.getItem("v12.voiceSuite") ?? null;
+      const saved = (options.preferences?.voice ?? JSON.parse(legacyVoiceRaw ?? "null")) as Partial<typeof this.voiceSettings> | null;
       if (saved && typeof saved === "object") {
         this.voiceSettings.enabled = saved.enabled === true;
         if (saved.punctuation === "keep" || saved.punctuation === "clear") this.voiceSettings.punctuation = saved.punctuation;
         if (saved.numbers === "keep" || saved.numbers === "chinese") this.voiceSettings.numbers = saved.numbers;
       }
     } catch { /* defaults */ }
+    // One-time import of old Webview preferences. Absence of an old value is not treated as a preference.
+    if (options.preferences?.legacyVoiceImport && legacyVoiceRaw !== null) this.client.saveGlobalPreferences?.({ voice: { ...this.voiceSettings } });
+    if (options.preferences?.legacyCaptureImport && typeof options.preferences.quickCaptureEnabled !== "boolean" && legacyCaptureRaw !== null) this.client.saveGlobalPreferences?.({ quickCaptureEnabled: this.quickCaptureEnabled });
     this.layout = initialLayout;
     this.root.classList.add("formal-root", "v12-root");
     if (hasVsCodeApi()) {

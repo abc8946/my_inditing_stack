@@ -121,8 +121,8 @@ export async function activate(
       onShortcutGroupsChange: (state) => { shortcutGroups.save(state); },
       onGlobalPreferencesChange: (patch) => {
         const pref = globalPreferences.snapshot();
-        if (patch.voice) pref.voice = { enabled: patch.voice.enabled === true || (patch.voice.enabled === undefined && pref.voice.enabled), punctuation: patch.voice.punctuation === "clear" || patch.voice.punctuation === "keep" ? patch.voice.punctuation : pref.voice.punctuation, numbers: patch.voice.numbers === "chinese" || patch.voice.numbers === "keep" ? patch.voice.numbers : pref.voice.numbers };
-        if (patch.quickCaptureEnabled !== undefined) pref.quickSuggest.captureEnabled = patch.quickCaptureEnabled;
+        if (patch.voice) { pref.voice = { enabled: patch.voice.enabled === true || (patch.voice.enabled === undefined && pref.voice.enabled), punctuation: patch.voice.punctuation === "clear" || patch.voice.punctuation === "keep" ? patch.voice.punctuation : pref.voice.punctuation, numbers: patch.voice.numbers === "chinese" || patch.voice.numbers === "keep" ? patch.voice.numbers : pref.voice.numbers }; pref.legacy.voiceImported = true; }
+        if (patch.quickCaptureEnabled !== undefined) { pref.quickSuggest.captureEnabled = patch.quickCaptureEnabled; pref.legacy.captureImported = true; }
         globalPreferences.save(pref);
       },
       moveQuickSuggestion: (id, placement) => {
@@ -198,7 +198,7 @@ export async function activate(
     host as FormalViewHost,
     () => readUiConfig().profile,
     kernel === "legacy",
-    () => { const p = globalPreferences.snapshot(); return { voice: p.voice, quickCaptureEnabled: p.quickSuggest.captureEnabled }; },
+    () => { const p = globalPreferences.snapshot(); return { voice: p.legacy.voiceImported ? p.voice : undefined, quickCaptureEnabled: p.quickSuggest.captureEnabled, legacyVoiceImport: !p.legacy.voiceImported, legacyCaptureImport: !p.legacy.captureImported }; },
   );
   const settingsProvider = new SettingsWebviewProvider(
     () => readUiConfig(),

@@ -14,4 +14,10 @@ describe("global personal preferences", () => {
   it("sanitizes unknown values without throwing", () => {
     expect(normalizeGlobalPreferences({ profile: "bad", voice: "bad", quickSuggest: { captureEnabled: "yes" } })).toEqual(DEFAULT_GLOBAL_PREFERENCES);
   });
+  it("remembers one-time legacy localStorage imports and preserves migrated values", () => {
+    const value = normalizeGlobalPreferences({ voice: { enabled: true, punctuation: "clear", numbers: "keep" }, quickSuggest: { captureEnabled: false }, legacy: { voiceImported: true, captureImported: true } });
+    expect(value.legacy).toEqual({ voiceImported: true, captureImported: true });
+    expect(normalizeGlobalPreferences(value)).toEqual(value);
+    expect(DEFAULT_GLOBAL_PREFERENCES.legacy).toEqual({ voiceImported: false, captureImported: false });
+  });
 });

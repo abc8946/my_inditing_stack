@@ -14,10 +14,13 @@ export interface GlobalPreferences {
   deletionFollowsMovement: boolean;
   voice: { enabled: boolean; punctuation: VoicePunctuationMode; numbers: VoiceNumberMode };
   quickSuggest: { captureEnabled: boolean | null };
+  /** One-time import markers for Webview localStorage values from versions <= 0.10.2. */
+  legacy: { voiceImported: boolean; captureImported: boolean };
 }
 export const DEFAULT_GLOBAL_PREFERENCES: GlobalPreferences = {
   schema: 1, profile: "novice", editMode: "character", errorMode: "normal", backspaceSuite: "character", deletionFollowsMovement: true,
   voice: { enabled: false, punctuation: "keep", numbers: "keep" }, quickSuggest: { captureEnabled: null },
+  legacy: { voiceImported: false, captureImported: false },
 };
 export function normalizeGlobalPreferences(input: unknown): GlobalPreferences {
   const d = DEFAULT_GLOBAL_PREFERENCES;
@@ -25,6 +28,7 @@ export function normalizeGlobalPreferences(input: unknown): GlobalPreferences {
   const raw = input as Partial<GlobalPreferences>;
   const voice = (raw.voice ?? {}) as Partial<GlobalPreferences["voice"]>;
   const quick = (raw.quickSuggest ?? {}) as Partial<GlobalPreferences["quickSuggest"]>;
+  const legacy = (raw.legacy ?? {}) as Partial<GlobalPreferences["legacy"]>;
   return {
     schema: 1,
     profile: raw.profile === "novice" || raw.profile === "novice-full" || raw.profile === "advanced" ? raw.profile : d.profile,
@@ -34,6 +38,7 @@ export function normalizeGlobalPreferences(input: unknown): GlobalPreferences {
     deletionFollowsMovement: raw.deletionFollowsMovement !== false,
     voice: { enabled: voice.enabled === true, punctuation: voice.punctuation === "clear" ? "clear" : "keep", numbers: voice.numbers === "chinese" ? "chinese" : "keep" },
     quickSuggest: { captureEnabled: typeof quick.captureEnabled === "boolean" ? quick.captureEnabled : null },
+    legacy: { voiceImported: legacy.voiceImported === true, captureImported: legacy.captureImported === true },
   };
 }
 /** Atomic global JSON store; a missing file starts with conservative defaults. */
