@@ -2,7 +2,7 @@ import { buildEditorModel } from "../../projection/editorModel";
 import type { FormalView } from "../../projection/formalView";
 import type { CandidateQueueRow, ReplacementMatch } from "../../kernel";
 import { QUICK_SYMBOL_KEYS, type QuickSymbolKey } from "../../kernel/quickSymbols";
-import { shortcutGroupQueue, type ShortcutGroupsState } from "../../kernel/shortcutGroups";
+import { shortcutGroupLabel, shortcutGroupQueue, type ShortcutGroupsState } from "../../kernel/shortcutGroups";
 import Sortable from "sortablejs";
 import type { KernelClient, KernelCommand } from "./bridge/kernelClient";
 import { EditorSurface } from "./editor/editorSurface";
@@ -104,6 +104,7 @@ export class V12FormalUi {
   private pendingAliasFocusKey: string | null = null;
   private bubbleFolderOpen = false;
   private quickFolderOpen = false;
+  private groupFolderOpen = false;
   private bubbleLayerActive = false;
   private bubbleLayerKey: string | null = null;
   private aliasSettingsKey: string | null = null;
@@ -544,6 +545,11 @@ export class V12FormalUi {
       bubble.title = `快捷字符组 ${entry.gid}${entry.active ? "（当前组）" : ""}：${entry.label}\\nCtrl+↑↓ 切换当前组`;
       bubble.style.cssText = `position:absolute;display:inline-flex;align-items:center;height:20px;max-width:150px;padding:0 8px;box-sizing:border-box;border:1px solid ${entry.active ? "#ece8ff" : "#a39ae3"};border-radius:10px;background:${entry.active ? "rgba(128,112,214,.48)" : "rgba(128,112,214,.17)"};color:#f0ecff;font:10.5px/18px system-ui,'Microsoft YaHei UI',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;pointer-events:auto;box-shadow:${entry.active ? "0 0 0 1px rgba(236,232,255,.35),0 0 8px rgba(150,132,255,.4)" : "0 1px 4px rgba(0,0,0,.22)"}`;
       bubble.addEventListener("click", (event) => { event.preventDefault(); event.stopPropagation(); this.dispatch({ type: "set-shortcut-groups", state: { ...state, activeId: entry.group.id } }); this.editor.focusEditor(); });
+      bubble.addEventListener("contextmenu", (event) => {
+        event.preventDefault(); event.stopPropagation();
+        const remaining = shortcutGroupQueue(state).filter((item) => item.group.id !== entry.group.id);
+        this.dispatch({ type: "set-shortcut-groups", state: { ...state, activeId: entry.active ? (remaining[0]?.group.id ?? null) : state.activeId, placements: { ...state.placements, [entry.group.id]: { ...entry.placement, enabled: false } } } });
+      });
       layer.appendChild(bubble);
       const width = bubble.offsetWidth;
       for (let row = 0; row < 3; row++) {
@@ -928,6 +934,7 @@ export class V12FormalUi {
     }
     if (this.isFullLayout()) {
       this.functionPane.insertAdjacentHTML("beforeend", this.renderDormantQuickFolder(view));
+      this.functionPane.insertAdjacentHTML("beforeend", this.renderDormantGroupFolder(view));
     }
     this.renderExtensionControls(view);
     this.renderQuickLane(view);
@@ -1188,6 +1195,20 @@ export class V12FormalUi {
       }).join("")
       : '<div class="v12-dormant-empty">文件夹是空的</div>';
     return `${icon}<div class="v12-folder-drawer v12-quick-folder-drawer" role="dialog" aria-label="停用快捷建议"><div class="otab"></div><div class="ohead"><span class="ficon" style="color:#8ce6e0;font-size:16px">◈</span><span class="otitle">停用快捷建议 <span class="ocount">${dormant.length}</span></span><span class="osub">点选恢复</span><button type="button" tabindex="-1" class="collapse-pill" data-action="close-quick-folder" aria-label="收起快捷建议文件夹"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="rule"></div><div class="open-note"><i></i>快捷建议暂存 · 原行位与颜色保留</div><div class="items">${items}</div><div class="lip2"></div></div>`;
+  }
+
+  /** Indigo library for shortcut groups not currently in the enabled queue. */
+  private renderDormantGroupFolder(view: FormalView): string {
+    const state = view.state.shortcutGroups;
+    if (!state) return "";
+    const dormant = state.groups.filter((group) => state.placements[group.id]?.enabled !== true);
+    const colors = ["#a39ae3", "#8b82d9", "#b8adf0", "#7b70c9"];
+    const caps = dormant.slice(0, 4).map((group, index) => `<button type="button" tabindex="-1" class="v12-folder-cap p${index + 1}" style="--c:${colors[index % colors.length]}" data-action="enable-shortcut-group" data-shortcut-group="${esc(group.id)}" title="启用快捷字符组：${esc(shortcutGroupLabel(group.symbols))}" aria-label="启用快捷字符组 ${esc(shortcutGroupLabel(group.symbols))}"></button>`).join("");
+    const alone = view.state.managedActivation === true ? "" : " v12-group-folder-top";
+    const icon = `<div class="v12-folder v12-folder-compact v12-group-folder${alone}${this.groupFolderOpen ? " is-open" : ""}" data-shortcut-group-folder aria-label="停用快捷字符组文件夹"><span class="tab"></span><span class="frame"></span><span class="bunch">${caps}</span><span class="lip"></span><span class="badge">${dormant.length}</span><button type="button" tabindex="-1" class="v12-folder-toggle" data-action="toggle-group-folder" aria-expanded="${this.groupFolderOpen}" title="快捷字符组文件夹：停用组无 gid，以 x 占位；点击展开或直接拖入气泡栏"></button></div>`;
+    if (!this.groupFolderOpen) return icon;
+    const items = dormant.length ? dormant.map((group) => `<button type="button" tabindex="-1" class="v12-dormant-item v12-group-dormant-item" data-action="enable-shortcut-group" data-shortcut-group="${esc(group.id)}" title="启用此组并动态分配 gid"><span class="x-placeholder">x</span><span class="word">${esc(shortcutGroupLabel(group.symbols))}</span></button>`).join("") : '<div class="v12-dormant-empty">文件夹是空的</div>';
+    return `${icon}<div class="v12-folder-drawer v12-group-folder-drawer" role="dialog" aria-label="停用快捷字符组"><div class="otab"></div><div class="ohead"><span class="ficon" style="color:#d8d1ff;font-size:16px">⌘</span><span class="otitle">快捷字符组 <span class="ocount">${dormant.length}</span></span><span class="osub">x = 尚未分配 gid</span><button type="button" tabindex="-1" class="collapse-pill" data-action="close-group-folder" aria-label="收起快捷字符组文件夹"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="rule"></div><div class="open-note"><i></i>停用组退出队列 · 启用后自动计算 gid</div><div class="items">${items}</div><div class="lip2"></div></div>`;
   }
 
   private renderAliasTray(view: FormalView): string {
@@ -2014,6 +2035,7 @@ export class V12FormalUi {
     if (action === "toggle-quick-folder") {
       this.quickFolderOpen = !this.quickFolderOpen;
       this.bubbleFolderOpen = false;
+      this.groupFolderOpen = false;
       const view = this.currentView;
       if (view) this.renderFunctionPane(view);
       return;
@@ -2028,6 +2050,31 @@ export class V12FormalUi {
       event.stopPropagation();
       const id = button.dataset.quick ?? "";
       if (id) this.client.restoreQuickSuggestion?.(id);
+      return;
+    }
+    if (action === "toggle-group-folder") {
+      this.groupFolderOpen = !this.groupFolderOpen;
+      this.bubbleFolderOpen = false;
+      this.quickFolderOpen = false;
+      const view = this.currentView;
+      if (view) this.renderFunctionPane(view);
+      return;
+    }
+    if (action === "close-group-folder") {
+      this.groupFolderOpen = false;
+      const view = this.currentView;
+      if (view) this.renderFunctionPane(view);
+      return;
+    }
+    if (action === "enable-shortcut-group") {
+      event.stopPropagation();
+      const view = this.currentView;
+      const state = view?.state.shortcutGroups;
+      const id = button.dataset.shortcutGroup ?? "";
+      if (state && id && state.groups.some((g) => g.id === id)) {
+        const old = state.placements[id];
+        this.dispatch({ type: "set-shortcut-groups", state: { ...state, activeId: state.activeId && state.placements[state.activeId]?.enabled ? state.activeId : id, placements: { ...state.placements, [id]: { enabled: true, row: old?.row ?? 0, x: old?.x ?? 8, ...(old?.color ? { color: old.color } : {}) } } } });
+      }
       return;
     }
     if (action === "restore-dormant-bubble") {

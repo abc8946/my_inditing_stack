@@ -478,3 +478,44 @@
 .v12-root .v12-guided-row { display:flex; align-items:baseline; gap:6px; min-width:0; white-space:nowrap; }
 .v12-root .v12-guided-key { color:#dfd1a0; flex:0 0 55px; }
 .v12-root .v12-guided-desc { color:#a8b0bd; overflow:hidden; text-overflow:ellipsis; }
+
+/* v0.11: three compact library folders share the right rail; indigo stores dormant shortcut groups. */
+.v12-root .v12-folder.v12-folder-compact { width:36px; height:21px; right:170px; top:28px; }
+.v12-root .v12-folder.v12-folder-compact.v12-quick-folder { top:51px; }
+.v12-root .v12-folder.v12-folder-compact.v12-quick-folder.v12-quick-folder-top { top:28px; }
+.v12-root .v12-folder.v12-folder-compact.v12-group-folder { top:74px; }
+.v12-root .v12-folder.v12-folder-compact.v12-group-folder.v12-group-folder-top { top:51px; }
+.v12-root .v12-folder.v12-folder-compact .tab { width:15px; height:5px; left:2px; top:0; }
+.v12-root .v12-folder.v12-folder-compact .frame { top:3px; left:1px; right:1px; bottom:1px; border-radius:4px 6px 5px 5px; }
+.v12-root .v12-folder.v12-folder-compact .bunch { top:6px; left:5px; right:3px; height:12px; }
+.v12-root .v12-folder.v12-folder-compact .bunch .p1 { left:0; }
+.v12-root .v12-folder.v12-folder-compact .bunch .p2 { left:5px; }
+.v12-root .v12-folder.v12-folder-compact .bunch .p3 { left:10px; }
+.v12-root .v12-folder.v12-folder-compact .bunch .p4 { left:15px; }
+.v12-root .v12-folder.v12-folder-compact .p { width:14px; height:11px; border-radius:3px; }
+.v12-root .v12-folder.v12-folder-compact .lip { bottom:1px; left:2px; right:2px; height:8px; border-radius:0 0 4px 4px; }
+.v12-root .v12-folder.v12-folder-compact .badge { min-width:11px; height:11px; font-size:8px; top:-3px; right:-3px; padding:0 2px; }
+.v12-root .v12-folder.v12-folder-compact .v12-folder-toggle { inset:0; }
+.v12-root .v12-folder.v12-folder-compact.v12-group-folder .frame { background:linear-gradient(180deg,rgba(126,112,210,.36),rgba(88,77,164,.46)); border-color:#8f84dd; }
+.v12-root .v12-folder.v12-folder-compact.v12-group-folder .lip { background:linear-gradient(180deg,#a99fea,#8276d1); border-color:#cfc6ff; }
+.v12-root .v12-folder.v12-folder-compact.v12-group-folder .tab { background:#8d82db; }
+.v12-root .v12-folder.v12-folder-compact.v12-group-folder .bunch .p { background:#b1a6ef; border-color:#e2dcff; }
+.v12-root .v12-folder-drawer.v12-group-folder-drawer { border-color:#8f84dd; box-shadow:0 0 0 1px rgba(160,147,234,.16),0 18px 44px rgba(0,0,0,.55); }
+.v12-root .v12-group-folder-drawer .x-placeholder { width:18px; height:18px; display:inline-grid; place-items:center; border:1px dashed #a39ae3; border-radius:4px; color:#d9d2ff; font:600 11px/1 "Cascadia Mono",Consolas,monospace; margin-right:7px; }
+.v12-root .v12-group-dormant-item { justify-content:flex-start; }
+.v12-root .v12-group-dormant-item .word { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+.v12-root .v12-folder-drawer.v12-group-folder-drawer { border-color:#9b90e6; background:radial-gradient(220px 170px at 87% 96%,rgba(154,143,232,.16),transparent 72%),linear-gradient(155deg,#3b3564 0%,#2c284f 48%,#201c3e 100%); box-shadow:0 0 0 1px rgba(160,147,234,.18),0 18px 44px rgba(0,0,0,.55); }
+.v12-root .v12-group-folder-drawer .otab { background:linear-gradient(#776cc7,#5f55ad); border-color:rgba(198,188,255,.46); }
+.v12-root .v12-group-folder-drawer .ficon { border-color:rgba(198,188,255,.24); background:rgba(160,147,234,.13); }
+.v12-root .v12-group-folder-drawer .otitle { color:#f0ecff; }
+.v12-root .v12-group-folder-drawer .ocount { border-color:rgba(198,188,255,.32); background:rgba(160,147,234,.14); color:#ddd5ff; }
+.v12-root .v12-group-folder-drawer .rule { background:linear-gradient(90deg,rgba(190,180,250,.27),rgba(190,180,250,.04)); }
+.v12-root .v12-group-folder-drawer .open-note { color:#b8afe9; }
+.v12-root .v12-group-folder-drawer .open-note i { background:#b1a6ef; box-shadow:0 0 5px rgba(160,147,234,.45); }
+.v12-root .v12-group-folder-drawer .collapse-pill { background:rgba(160,147,234,.12); border-color:rgba(198,188,255,.23); color:#ded7ff; }
+.v12-root .v12-group-folder-drawer .lip2 { border-top-color:rgba(198,188,255,.22); background:linear-gradient(180deg,rgba(87,77,154,.5),rgba(32,28,62,.2)); }
+.v12-root .v12-group-folder-drawer:after { background:#241f45; border-color:#9b90e6; }
+.v12-root .v12-group-folder-drawer .items { scrollbar-color:rgba(160,147,234,.48) transparent; }
+.v12-root .v12-group-dormant-item { background:rgba(128,112,214,.15) !important; border-color:rgba(160,147,234,.36) !important; color:#ece7ff !important; }
+.v12-root .v12-group-dormant-item:hover { background:rgba(128,112,214,.27) !important; }

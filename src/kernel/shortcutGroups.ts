@@ -39,9 +39,8 @@ export function normalizeShortcutGroups(input: unknown): ShortcutGroupsState {
     const value = (rawPlacements as Record<string, unknown>)[group.id];
     if (typeof value !== "object" || value === null) continue;
     const p = value as Partial<ShortcutGroupPlacement>;
-    if (p.enabled !== true) continue;
     placements[group.id] = {
-      enabled: true,
+      enabled: p.enabled === true,
       row: p.row === 1 || p.row === 2 ? p.row : 0,
       x: typeof p.x === "number" && Number.isFinite(p.x) ? Math.max(0, Math.round(p.x)) : 8,
       ...(typeof p.color === "string" && /^#[0-9a-fA-F]{3,8}$/.test(p.color) ? { color: p.color } : {}),
