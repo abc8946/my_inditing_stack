@@ -101,6 +101,7 @@ export class V12FormalUi {
   private pendingSegFocus: "edit" | "error" | null = null;
   private pendingAliasFocusKey: string | null = null;
   private bubbleFolderOpen = false;
+  private quickFolderOpen = false;
   private aliasSortable: Sortable | null = null;
   private aliasJustDragged = false;
   private contextMenuEl: HTMLElement | null = null;
@@ -206,10 +207,7 @@ export class V12FormalUi {
       this.unsubscribeQuick = this.client.subscribeQuickSuggestions((entries) => {
         this.quickEntries = entries;
         const view = this.currentView;
-        if (view) {
-          this.renderFunctionPane(view);
-          this.renderQuickLane(view);
-        }
+        if (view) this.renderFunctionPane(view);
       });
     }
     this.ready = this.attach();
@@ -391,7 +389,6 @@ export class V12FormalUi {
     }
     this.renderCandidatePane(view);
     this.renderFunctionPane(view);
-    this.renderQuickLane(view);
     this.renderModal();
   }
 
@@ -402,11 +399,10 @@ export class V12FormalUi {
     if (this.layout !== "advanced") return;
     const ordered = [...this.quickEntries].sort((a, b) => a.row - b.row || a.x - b.x);
     const enabled = ordered.filter((entry) => entry.enabled);
-    const disabled = ordered.filter((entry) => !entry.enabled);
-    if (ordered.length === 0) return;
+    if (enabled.length === 0) return;
     const managedPanel = this.functionPane.querySelector<HTMLElement>(".v12-bubble-panel");
     if (managedPanel) {
-      this.renderQuickBubblesInManagedPanel(managedPanel, enabled, disabled);
+      this.renderQuickBubblesInManagedPanel(managedPanel, enabled);
       return;
     }
     const lane = this.document.createElement("div");
@@ -418,28 +414,6 @@ export class V12FormalUi {
     title.style.cssText = "flex:none;color:#55c6c0;font-weight:600";
     lane.appendChild(title);
     for (const entry of enabled) lane.appendChild(this.createQuickBubble(entry));
-    if (disabled.length > 0) {
-      const parked = this.document.createElement("span");
-      parked.className = "v12-quick-disabled";
-      parked.textContent = "已停用";
-      parked.style.cssText = "flex:none;color:#8b909d;margin-left:6px;font-size:10px";
-      lane.appendChild(parked);
-      for (const entry of disabled) {
-        const restore = this.document.createElement("button");
-        restore.type = "button";
-        restore.className = "v12-quick-restore";
-        restore.dataset.quickRestore = entry.id;
-        restore.textContent = `↺ ${entry.target}`;
-        restore.title = "恢复已停用的快捷建议气泡，保留原行位与颜色";
-        restore.style.cssText = "flex:none;cursor:pointer;border:1px dotted #657080;border-radius:12px;background:transparent;color:#9299a8;padding:2px 8px;font:11px system-ui,'Microsoft YaHei UI',sans-serif";
-        restore.addEventListener("click", (event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          this.client.restoreQuickSuggestion?.(entry.id);
-        });
-        lane.appendChild(restore);
-      }
-    }
     this.functionPane.appendChild(lane);
   }
 
@@ -470,7 +444,7 @@ export class V12FormalUi {
    * Managed ordinary bubbles own the same three-row geometry. Quick bubbles
    * share that panel instead of painting a second strip over its red hint line.
    */
-  private renderQuickBubblesInManagedPanel(panel: HTMLElement, enabled: readonly (typeof this.quickEntries)[number][], disabled: readonly (typeof this.quickEntries)[number][]): void {
+  private renderQuickBubblesInManagedPanel(panel: HTMLElement, enabled: readonly (typeof this.quickEntries)[number][]): void {
     const layer = this.document.createElement("div");
     layer.className = "v12-quick-lane v12-quick-lane-panel";
     layer.style.cssText = "position:absolute;inset:0;z-index:6;pointer-events:none;font:11px system-ui,'Microsoft YaHei UI',sans-serif";
@@ -480,20 +454,9 @@ export class V12FormalUi {
       const row = Math.max(0, Math.min(2, Math.round((Number.parseFloat(ordinary.style.top) || 0) / 22)));
       cursor[row] = Math.max(cursor[row]!, (Number.parseFloat(ordinary.style.left) || 0) + ordinary.offsetWidth + 9);
     });
-    for (const entry of [...enabled, ...disabled]) {
+    for (const entry of enabled) {
       const row = Math.max(0, Math.min(2, entry.row));
-      const button = entry.enabled ? this.createQuickBubble(entry) : this.document.createElement("button");
-      if (!entry.enabled) {
-        button.type = "button";
-        button.className = "v12-quick-restore";
-        button.dataset.quickRestore = entry.id;
-        button.textContent = `↺ ${entry.target}`;
-        button.title = "恢复已停用的快捷建议气泡，保留原行位与颜色";
-        button.style.cssText = "cursor:pointer;border:1px dotted #657080;border-radius:12px;background:transparent;color:#9299a8;padding:2px 8px;font:11px system-ui,'Microsoft YaHei UI',sans-serif";
-        button.addEventListener("click", (event) => {
-          event.preventDefault(); event.stopPropagation(); this.client.restoreQuickSuggestion?.(entry.id);
-        });
-      }
+      const button = this.createQuickBubble(entry);
       button.dataset.row = String(row);
       button.style.position = "absolute";
       button.style.display = "inline-flex";
@@ -627,7 +590,7 @@ export class V12FormalUi {
         <div class="fn-reverse-l">
           <div class="rl-top">${suites}${fenceBadge}<span class="top-push"></span><button class="top-chip v12-layout-btn" type="button" data-action="set-layout" data-value="novice" title="切换到新手模式">新手模式</button><button class="top-help" type="button" data-action="help" title="帮助与操作表">?</button></div>
           <div class="rl-column">
-            <div class="rl-row v12-rl-hint">替换：Tab 到「替换…」再按 Enter</div>
+            <div class="rl-row v12-rl-hint" title="Tab 到「替换…」再按 Enter 打开替换面板">Tab 替换…</div>
             <div class="rl-enter-row">${managed ? "" : pronoun}<button class="rl-row enter" type="button" data-action="enter" title="Enter 出栈"><span class="kbd">Enter</span><span>出栈</span></button></div>
           </div>
         </div>`;
@@ -666,7 +629,11 @@ export class V12FormalUi {
         this.mountAliasSortable(tray);
       }
     }
+    if (this.layout === "advanced") {
+      this.functionPane.insertAdjacentHTML("beforeend", this.renderDormantQuickFolder(view));
+    }
     this.renderExtensionControls(view);
+    this.renderQuickLane(view);
   }
 
   /** Compact advanced-only controls. Deliberately outside the Tab sequence. */
@@ -780,7 +747,7 @@ export class V12FormalUi {
     const caps = dormant.slice(0, 4).map((item, index) =>
       `<button type="button" class="v12-folder-cap p${index + 1}" style="--c:${item.color}" data-action="restore-dormant-bubble" data-bubble="${esc(item.entry.identity)}" title="点选或拖出恢复：${esc(item.entry.target)}" aria-label="恢复停用气泡 ${esc(item.entry.target)}"></button>`,
     ).join("");
-    const icon = `<div class="v12-folder${this.bubbleFolderOpen ? " is-open" : ""}" data-bubble-folder aria-label="停用气泡文件夹"><span class="tab"></span><span class="frame"></span><span class="bunch">${caps}</span><span class="lip"></span><span class="badge">${dormant.length}</span><button type="button" class="v12-folder-toggle" data-action="toggle-bubble-folder" aria-expanded="${this.bubbleFolderOpen}" title="停用气泡文件夹：点击展开；露出的颜色可直接点选恢复"></button></div>`;
+    const icon = `<div class="v12-folder v12-folder-compact${this.bubbleFolderOpen ? " is-open" : ""}" data-bubble-folder aria-label="停用气泡文件夹"><span class="tab"></span><span class="frame"></span><span class="bunch">${caps}</span><span class="lip"></span><span class="badge">${dormant.length}</span><button type="button" class="v12-folder-toggle" data-action="toggle-bubble-folder" aria-expanded="${this.bubbleFolderOpen}" title="停用气泡文件夹：点击展开；露出的颜色可直接点选恢复"></button></div>`;
     if (!this.bubbleFolderOpen) return icon;
     const items = dormant.length
       ? dormant.map((item) =>
@@ -788,6 +755,26 @@ export class V12FormalUi {
         ).join("")
       : '<div class="v12-dormant-empty">文件夹是空的</div>';
     return `${icon}<div class="v12-folder-drawer" role="dialog" aria-label="停用气泡"><div class="otab"></div><div class="ohead"><span class="ficon"><svg width="19" height="18" viewBox="0 0 29 27"><path d="M2.5 5.6A3.1 3.1 0 0 1 5.6 2.5h6.7l3 3.1h8.1a3.1 3.1 0 0 1 3.1 3.1v11.7a3.1 3.1 0 0 1-3.1 3.1H5.6a3.1 3.1 0 0 1-3.1-3.1z" fill="#ffb1b4"/><path d="M2.5 10h24v10.4a3.1 3.1 0 0 1-3.1 3.1H5.6a3.1 3.1 0 0 1-3.1-3.1z" fill="#ff8f94"/></svg></span><span class="otitle">停用气泡 <span class="ocount">${dormant.length}</span></span><span class="osub">点选恢复 · 可拖出</span><button type="button" class="collapse-pill" data-action="close-bubble-folder" aria-label="收起文件夹"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="rule"></div><div class="open-note"><i></i>颜色对应气泡 · 当前显示词不算错字</div><div class="items">${items}</div><div class="lip2"></div></div>`;
+  }
+
+  /** Dormant quick suggestions use their own smaller folder beneath the ordinary one. */
+  private renderDormantQuickFolder(view: FormalView): string {
+    const dormant = this.quickEntries.filter((entry) => !entry.enabled);
+    const caps = dormant.slice(0, 4).map((entry, index) => {
+      const color = entry.color && /^#[0-9a-fA-F]{3,8}$/.test(entry.color) ? entry.color : entry.row === 2 ? "#f5b85c" : "#55c6c0";
+      return `<button type="button" class="v12-folder-cap p${index + 1}" style="--c:${color}" data-action="restore-dormant-quick" data-quick="${esc(entry.id)}" title="点选恢复快捷建议：${esc(entry.target)}" aria-label="恢复停用快捷建议 ${esc(entry.target)}"></button>`;
+    }).join("");
+    const alone = view.state.managedActivation === true ? "" : " v12-quick-folder-top";
+    const icon = `<div class="v12-folder v12-folder-compact v12-quick-folder${alone}${this.quickFolderOpen ? " is-open" : ""}" data-quick-folder aria-label="停用快捷建议文件夹"><span class="tab"></span><span class="frame"></span><span class="bunch">${caps}</span><span class="lip"></span><span class="badge">${dormant.length}</span><button type="button" class="v12-folder-toggle" data-action="toggle-quick-folder" aria-expanded="${this.quickFolderOpen}" title="停用快捷建议文件夹：点击展开；露出的颜色可直接点选恢复"></button></div>`;
+    if (!this.quickFolderOpen) return icon;
+    const items = dormant.length
+      ? dormant.map((entry) => {
+        const color = entry.color && /^#[0-9a-fA-F]{3,8}$/.test(entry.color) ? entry.color : entry.row === 2 ? "#f5b85c" : "#55c6c0";
+        const glyph = entry.origin === "auto" ? "✦" : entry.origin === "manual" ? "＋" : "◈";
+        return `<button type="button" class="v12-dormant-item" style="--c:${color}" data-action="restore-dormant-quick" data-quick="${esc(entry.id)}" title="点选恢复快捷建议，保留原行位与颜色"><span class="dot"></span><span class="word">${glyph} ${esc(entry.target)}</span></button>`;
+      }).join("")
+      : '<div class="v12-dormant-empty">文件夹是空的</div>';
+    return `${icon}<div class="v12-folder-drawer v12-quick-folder-drawer" role="dialog" aria-label="停用快捷建议"><div class="otab"></div><div class="ohead"><span class="ficon" style="color:#8ce6e0;font-size:16px">◈</span><span class="otitle">停用快捷建议 <span class="ocount">${dormant.length}</span></span><span class="osub">点选恢复</span><button type="button" class="collapse-pill" data-action="close-quick-folder" aria-label="收起快捷建议文件夹"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="rule"></div><div class="open-note"><i></i>快捷建议暂存 · 原行位与颜色保留</div><div class="items">${items}</div><div class="lip2"></div></div>`;
   }
 
   private renderAliasTray(view: FormalView): string {
@@ -1517,6 +1504,7 @@ export class V12FormalUi {
     }
     if (action === "toggle-bubble-folder") {
       this.bubbleFolderOpen = !this.bubbleFolderOpen;
+      this.quickFolderOpen = false;
       const view = this.currentView;
       if (view) this.renderFunctionPane(view);
       return;
@@ -1525,6 +1513,25 @@ export class V12FormalUi {
       this.bubbleFolderOpen = false;
       const view = this.currentView;
       if (view) this.renderFunctionPane(view);
+      return;
+    }
+    if (action === "toggle-quick-folder") {
+      this.quickFolderOpen = !this.quickFolderOpen;
+      this.bubbleFolderOpen = false;
+      const view = this.currentView;
+      if (view) this.renderFunctionPane(view);
+      return;
+    }
+    if (action === "close-quick-folder") {
+      this.quickFolderOpen = false;
+      const view = this.currentView;
+      if (view) this.renderFunctionPane(view);
+      return;
+    }
+    if (action === "restore-dormant-quick") {
+      event.stopPropagation();
+      const id = button.dataset.quick ?? "";
+      if (id) this.client.restoreQuickSuggestion?.(id);
       return;
     }
     if (action === "restore-dormant-bubble") {

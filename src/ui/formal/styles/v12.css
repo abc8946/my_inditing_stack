@@ -410,3 +410,45 @@
 .v12-root .v12-folder-drawer .items::-webkit-scrollbar-track{background:transparent}
 .v12-root .v12-folder-drawer .items::-webkit-scrollbar-thumb{background:rgba(255,170,175,.48);border-radius:4px}
 .v12-root .v12-folder-drawer .items:focus{outline:none}
+
+/* Compact dual-folder rail: ordinary bubbles above, quick suggestions below. */
+.v12-root .app.adv .rl-column { padding:5px 10px 5px 57px; gap:3px; overflow:hidden; }
+.v12-root .app.adv .rl-column::before { content:""; position:absolute; left:51px; top:6px; bottom:6px; width:1px; background:linear-gradient(180deg,rgba(86,198,192,.05),rgba(116,141,151,.2),rgba(86,198,192,.05)); pointer-events:none; }
+.v12-root .app.adv .rl-enter-row { height:26px; }
+.v12-root .app.adv .rl-enter-row > .rl-row.enter { height:24px; padding:0 9px; gap:6px; border:1px solid #3c5678; border-radius:6px; background:linear-gradient(180deg,#2d496d,#233953); color:#e6effb; font-size:10.5px; font-weight:500; box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 2px 5px rgba(0,0,0,.2); }
+.v12-root .app.adv .rl-enter-row > .rl-row.enter .kbd { background:#1a2b43; border-color:#4b6c96; color:#dceafa; }
+.v12-root .app.adv .rl-row.v12-rl-hint { color:#74808e; font-size:9px; }
+.v12-root .v12-folder.v12-folder-compact { left:auto; right:164px; top:29px; bottom:auto; width:44px; height:30px; z-index:41; filter:drop-shadow(0 2px 4px rgba(20,5,12,.5)); }
+.v12-root .v12-folder.v12-folder-compact.v12-quick-folder { top:63px; z-index:40; filter:drop-shadow(0 2px 4px rgba(5,17,22,.55)); }
+.v12-root .v12-folder.v12-folder-compact.v12-quick-folder.v12-quick-folder-top { top:29px; }
+.v12-root .v12-folder.v12-folder-compact .tab { left:3px; top:0; width:19px; height:8px; border-radius:4px 6px 0 0; }
+.v12-root .v12-folder.v12-folder-compact .frame { top:4px; border-width:1px; border-radius:4px 6px 7px 7px; }
+.v12-root .v12-folder.v12-folder-compact .bunch { left:2px; right:0; top:9px; height:16px; }
+.v12-root .v12-folder.v12-folder-compact .v12-folder-cap { width:18px; height:15px; border-radius:8px 8px 5px 5px; }
+.v12-root .v12-folder.v12-folder-compact .v12-folder-cap:after { left:4px; top:2px; width:5px; height:1.5px; }
+.v12-root .v12-folder.v12-folder-compact .v12-folder-cap.p1 { left:1px; }
+.v12-root .v12-folder.v12-folder-compact .v12-folder-cap.p2 { left:8px; }
+.v12-root .v12-folder.v12-folder-compact .v12-folder-cap.p3 { left:15px; }
+.v12-root .v12-folder.v12-folder-compact .v12-folder-cap.p4 { left:22px; }
+.v12-root .v12-folder.v12-folder-compact .lip { left:1px; right:1px; bottom:1px; height:12px; border-radius:3px 5px 6px 6px; }
+.v12-root .v12-folder.v12-folder-compact .lip:after { bottom:4px; width:12px; height:1px; }
+.v12-root .v12-folder.v12-folder-compact .badge { right:-4px; top:-2px; min-width:13px; height:12px; padding:0 2px; border-radius:6px; font-size:7px; }
+.v12-root .v12-quick-folder .tab { background:linear-gradient(#2d9297,#1d6973); border-color:rgba(147,235,229,.55); }
+.v12-root .v12-quick-folder .frame { border-color:#64d8d1; background:linear-gradient(155deg,#1e5f68 0%,#174750 51%,#102e39 100%); box-shadow:inset 0 1px 0 rgba(201,250,246,.23),inset 0 5px 10px rgba(102,227,221,.08),0 0 0 2px rgba(85,198,192,.055); }
+.v12-root .v12-quick-folder .lip { border-top-color:rgba(164,239,234,.62); background:linear-gradient(180deg,#2b858d 0%,#1d606b 42%,#15414c 100%); box-shadow:inset 0 1px 0 rgba(207,250,247,.12); }
+.v12-root .v12-quick-folder .lip:after { background:rgba(193,246,242,.24); }
+.v12-root .v12-quick-folder .badge { background:#c8f8f3; color:#14545c; border-color:rgba(235,255,253,.6); }
+.v12-root .v12-quick-folder.is-drop-target { filter:drop-shadow(0 0 8px rgba(85,198,192,.9)) brightness(1.14); }
+.v12-root .v12-folder-drawer.v12-quick-folder-drawer { border-color:#59cfc9; background:radial-gradient(220px 170px at 87% 96%,rgba(104,230,222,.13),transparent 72%),linear-gradient(155deg,#19515a 0%,#133b45 48%,#0d2833 100%); box-shadow:0 14px 34px rgba(5,19,25,.64),0 0 0 4px rgba(85,198,192,.06),inset 0 1px 0 rgba(208,250,246,.14); }
+.v12-root .v12-quick-folder-drawer .otab { background:linear-gradient(#2b8e94,#206c76); border-color:rgba(148,231,227,.45); }
+.v12-root .v12-quick-folder-drawer .ficon { border-color:rgba(142,231,225,.22); background:rgba(127,225,219,.1); }
+.v12-root .v12-quick-folder-drawer .otitle { color:#e7fffb; }
+.v12-root .v12-quick-folder-drawer .ocount { border-color:rgba(148,231,227,.32); background:rgba(127,225,219,.12); color:#bdf6f1; }
+.v12-root .v12-quick-folder-drawer .rule { background:linear-gradient(90deg,rgba(139,234,228,.25),rgba(139,234,228,.04)); }
+.v12-root .v12-quick-folder-drawer .open-note { color:#9fd6d6; }
+.v12-root .v12-quick-folder-drawer .open-note i { background:#8de8e1; box-shadow:0 0 5px rgba(91,216,207,.45); }
+.v12-root .v12-quick-folder-drawer .collapse-pill { background:rgba(125,225,219,.1); border-color:rgba(143,231,225,.2); color:#b7ede8; }
+.v12-root .v12-quick-folder-drawer .lip2 { border-top-color:rgba(160,236,231,.2); background:linear-gradient(180deg,rgba(58,139,140,.5),rgba(17,60,69,.2)); }
+.v12-root .v12-quick-folder-drawer:after { background:#12333e; border-color:#59cfc9; }
+.v12-root .v12-quick-folder-drawer .items { scrollbar-color:rgba(126,221,215,.48) transparent; }
+.v12-root .v12-quick-folder-drawer .dormant-item, .v12-root .v12-quick-folder-drawer .v12-dormant-item { color:#e4fbf8; }

@@ -129,10 +129,24 @@ try {
   assert.deepEqual(laneInfo.bubbles.map((b) => b.text), ["✦ 妊娠", "＋ 璀璨"]);
   assert.ok(laneInfo.bubbles.every((b) => b.border === "dashed"), "captured bubbles have independent dashed visual language");
   assert.deepEqual(laneInfo.bubbles.map((b) => b.row), ["0", "1"]);
-  assert.equal(await page.locator(".v12-quick-restore").count(), 1);
-  assert.match(await page.locator(".v12-quick-restore").innerText(), /停用词/);
-  await page.locator(".v12-quick-restore").click();
-  assert.equal(await page.evaluate(() => window.__qsRestore), "hidden-3", "disabled quick bubble can be restored from lane");
+  assert.equal(await page.locator(".v12-quick-restore").count(), 0, "no bottom disabled quick pill");
+  assert.equal(await page.locator(".v12-quick-bubble").count(), 2, "only enabled quick suggestions live in the lane");
+  const quickFolder = page.locator(".v12-quick-folder");
+  assert.equal(await quickFolder.count(), 1);
+  assert.equal((await quickFolder.locator(".badge").innerText()).trim(), "1");
+  assert.equal(await quickFolder.locator(".v12-folder-cap").count(), 1);
+  await quickFolder.locator(".v12-folder-cap").click();
+  assert.equal(await page.evaluate(() => window.__qsRestore), "hidden-3", "disabled quick suggestion restores from its folder cap");
+  await page.locator(".v12-quick-folder .v12-folder-toggle").click({ force: true });
+  const quickDrawer = page.locator(".v12-quick-folder-drawer");
+  await quickDrawer.waitFor({ state: "visible" });
+  assert.match(await quickDrawer.innerText(), /停用快捷建议/);
+  assert.match(await quickDrawer.innerText(), /停用词/);
+  await page.evaluate(() => { window.__qsRestore = null; });
+  await quickDrawer.locator("[data-action='restore-dormant-quick']").click();
+  assert.equal(await page.evaluate(() => window.__qsRestore), "hidden-3", "dormant quick item restores from folder drawer list");
+  await page.locator(".v12-quick-folder-drawer [data-action='close-quick-folder']").click();
+  assert.equal(await page.locator(".v12-quick-folder-drawer").count(), 0);
   await page.locator(".v12-quick-bubble[data-quick-suggestion='captured-1']").click({ button: "right" });
   assert.equal(await page.evaluate(() => window.__qsTrash), "captured-1", "right-click on enabled quick bubble requests disable without deleting data");
   await page.locator(".v12-quick-bubble[data-quick-suggestion='captured-1']").click();
@@ -223,7 +237,7 @@ try {
     const rect = (el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; };
     const panel = document.querySelector(".v12-bubble-panel");
     const divider = document.querySelector(".v12-bubble-divider");
-    const quick = [...document.querySelectorAll(".v12-quick-bubble, .v12-quick-restore")];
+    const quick = [...document.querySelectorAll(".v12-quick-bubble")];
     const ordinary = [...document.querySelectorAll(".v12-bubble-panel > .v12-bubble")];
     return {
       managed: window.__stateFormalDev.ui.currentView.state.managedActivation,
@@ -233,6 +247,10 @@ try {
       divider: divider ? { ...rect(divider), background: getComputedStyle(divider).backgroundColor } : null,
       quick: quick.map((el) => ({ text: el.textContent, row: el.dataset.row, ...rect(el) })),
       ordinary: ordinary.map((el) => ({ text: el.textContent, ...rect(el) })),
+      ordinaryFolder: rect(document.querySelector("[data-bubble-folder]")),
+      quickFolder: rect(document.querySelector("[data-quick-folder]")),
+      quickFolderBadge: document.querySelector("[data-quick-folder] .badge")?.textContent?.trim(),
+      enter: (() => { const b = document.querySelector(".rl-enter-row .rl-row.enter"); return b ? { ...rect(b), right: getComputedStyle(b.closest(".rl-column")).paddingLeft } : null; })(),
       topBorder: getComputedStyle(document.querySelector(".rl-top")).borderBottom,
     };
   });
@@ -242,7 +260,14 @@ try {
   assert.ok(managed.divider && managed.divider.background === "rgb(224, 87, 87)" && managed.divider.h === 1, "red third-row hint divider restored");
   assert.equal(managed.divider.y + managed.panel.y * 0, managed.panel.y + 43, "red divider sits at the original third-row threshold");
   assert.match(managed.topBorder, /^1px solid/);
-  assert.ok(managed.quick.length >= 3);
+  assert.ok(managed.quick.length >= 2);
+  assert.ok(managed.ordinaryFolder.w <= 44 && managed.ordinaryFolder.h <= 31, "ordinary folder is compact");
+  assert.ok(managed.quickFolder.w <= 44 && managed.quickFolder.h <= 31, "quick folder is compact");
+  assert.equal(managed.quickFolderBadge, "1", "dormant quick suggestion is represented in its folder count");
+  assert.ok(managed.ordinaryFolder.y + managed.ordinaryFolder.h <= managed.quickFolder.y, "two folders are vertically stacked without overlap");
+  assert.ok(managed.quickFolder.y + managed.quickFolder.h <= managed.panel.y + managed.panel.h, "folders fit inside the panel");
+  assert.ok(managed.enter && managed.enter.right === "57px", "right column reserves a left rail for folders");
+  for (const folder of [managed.ordinaryFolder, managed.quickFolder]) assert.ok(folder.x + folder.w <= managed.enter.x || folder.x >= managed.enter.x + managed.enter.w || folder.y + folder.h <= managed.enter.y || folder.y >= managed.enter.y + managed.enter.h, "folders do not overlap the Enter action");
   for (const q of managed.quick) {
     assert.equal(q.y, managed.panel.y + Number(q.row) * 22, `quick bubble ${q.text} aligned to persisted row`);
     for (const o of managed.ordinary) assert.ok(q.x + q.w <= o.x || o.x + o.w <= q.x || q.y + q.h <= o.y || o.y + o.h <= q.y, `quick ${q.text} overlaps ordinary ${o.text}`);
