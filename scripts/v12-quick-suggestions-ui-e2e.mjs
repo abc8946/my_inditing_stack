@@ -166,7 +166,9 @@ try {
 
   // Advanced-only compact toolbar controls and their transient popovers.
   const quickMenuBtn = page.locator(".v12-quick-menu-btn");
-  assert.equal(await quickMenuBtn.getAttribute("tabindex"), "-1", "new toolbar controls stay outside existing Tab order");
+  assert.equal(await quickMenuBtn.getAttribute("tabindex"), "0", "quick command button is reachable in ambient Tab order");
+  assert.equal(await page.locator(".v12-voice-toggle-btn").getAttribute("tabindex"), "0", "voice main button is one ambient stop");
+  assert.equal(await page.locator(".v12-voice-menu-btn").getAttribute("tabindex"), "-1", "voice dropdown arrow stays outside ambient Tab");
   const toolbar = await page.evaluate(() => {
     const top = document.querySelector(".rl-top");
     return { ys: [...top.children].filter((el) => el.getBoundingClientRect().width > 0).map((el) => Math.round(el.getBoundingClientRect().y + el.getBoundingClientRect().height / 2)), scrollWidth: top.scrollWidth, clientWidth: top.clientWidth, deleteText: top.querySelector(".v12-delete-unit-btn")?.textContent, deleteLabel: top.querySelector(".v12-delete-unit-btn")?.getAttribute("aria-label") };

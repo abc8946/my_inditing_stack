@@ -23,6 +23,7 @@ export type KernelCommand =
   | { type: "dismiss-match"; matchId: string }
   | { type: "cycle-default-pronoun" }
   | { type: "cycle-alias-default"; aliasKey: string }
+  | { type: "set-alias-default"; aliasKey: string; target: string }
   | { type: "set-pinned-aliases"; aliases: string[] }
   | {
       type: "set-bubble-layout";

@@ -354,6 +354,7 @@ export class StateSessionHost implements vscode.Disposable {
 
     if (
       command.type === "cycle-alias-default" ||
+      command.type === "set-alias-default" ||
       command.type === "cycle-default-pronoun" ||
       command.type === "set-pinned-aliases"
     ) {

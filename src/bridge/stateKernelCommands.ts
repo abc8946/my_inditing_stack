@@ -124,6 +124,9 @@ export function applyStateKernelCommand(
     case "cycle-alias-default":
       runtime.cycleAliasDefault(command.aliasKey);
       return {};
+    case "set-alias-default":
+      runtime.setAliasDefault(command.aliasKey, command.target);
+      return {};
     case "set-pinned-aliases":
       runtime.setPinnedAliases(command.aliases);
       return {};

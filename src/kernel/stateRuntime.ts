@@ -1159,6 +1159,19 @@ export class StateRuntime {
     this.rescan();
   }
 
+  /** Explicitly choose an existing target as an alias default; same history/persistence semantics as cycling. */
+  setAliasDefault(aliasKey: string, target: string): boolean {
+    const item = this.config.items.find((candidate) => candidate.kind === "alias" && candidate.key === aliasKey);
+    if (!item || !item.targets.includes(target) || this.effectiveAliasDefault(item.key, item.targets) === target) return false;
+    const before = this.captureSnapshot();
+    this.settings.aliasDefaults = { ...this.settings.aliasDefaults, [aliasKey]: target };
+    if (aliasKey === "ta") this.aliasDefault = target;
+    this.historyForce = true;
+    this.rescan();
+    this.recordHistory(before);
+    return true;
+  }
+
   setPinnedAliases(keys: readonly string[]): void {
     this.settings.pinnedAliases = [...keys];
   }

@@ -102,6 +102,10 @@ export class V12FormalUi {
   private pendingAliasFocusKey: string | null = null;
   private bubbleFolderOpen = false;
   private quickFolderOpen = false;
+  private bubbleLayerActive = false;
+  private bubbleLayerKey: string | null = null;
+  private aliasSettingsKey: string | null = null;
+  private aliasSettingsReturnKey: string | null = null;
   private aliasSortable: Sortable | null = null;
   private aliasJustDragged = false;
   private contextMenuEl: HTMLElement | null = null;
@@ -199,6 +203,7 @@ export class V12FormalUi {
     this.root.addEventListener("pointermove", this.handleRootPointerMove);
     this.root.addEventListener("pointerup", this.handleRootPointerUp);
     this.root.addEventListener("pointercancel", this.handleRootPointerUp);
+    this.root.addEventListener("focusin", this.handleRootFocusIn);
     this.document.addEventListener("mousedown", this.handleDocumentMouseDown, true);
     this.document.addEventListener("keydown", this.handleGlobalKeyDown, true);
     window.addEventListener("resize", this.handleResize);
@@ -239,6 +244,7 @@ export class V12FormalUi {
     this.root.removeEventListener("pointermove", this.handleRootPointerMove);
     this.root.removeEventListener("pointerup", this.handleRootPointerUp);
     this.root.removeEventListener("pointercancel", this.handleRootPointerUp);
+    this.root.removeEventListener("focusin", this.handleRootFocusIn);
     this.document.removeEventListener("mousedown", this.handleDocumentMouseDown, true);
     this.document.removeEventListener("keydown", this.handleGlobalKeyDown, true);
     window.removeEventListener("resize", this.handleResize);
@@ -377,9 +383,13 @@ export class V12FormalUi {
   }
 
   private renderChrome(view: FormalView): void {
-    if (this.layout !== "advanced" && (this.quickActive || this.quickMenuOpen || this.voiceMenuOpen)) {
+    if (this.layout !== "advanced" && (this.quickActive || this.quickMenuOpen || this.voiceMenuOpen || this.bubbleLayerActive)) {
       this.quickMenuOpen = false;
       this.voiceMenuOpen = false;
+      this.bubbleLayerActive = false;
+      this.bubbleLayerKey = null;
+      this.aliasSettingsKey = null;
+      this.aliasSettingsReturnKey = null;
       this.hideQuickSuggestions();
     }
     this.appEl.className = `app ${this.layout === "novice" ? "novice" : "adv"}`;
@@ -420,6 +430,8 @@ export class V12FormalUi {
   private createQuickBubble(entry: (typeof this.quickEntries)[number]): HTMLButtonElement {
     const bubble = this.document.createElement("button");
     bubble.type = "button";
+    bubble.tabIndex = -1;
+    bubble.dataset.layerKey = `quick:${entry.id}`;
     bubble.className = "v12-quick-bubble";
     bubble.dataset.quickSuggestion = entry.id;
     bubble.dataset.row = String(entry.row);
@@ -639,9 +651,120 @@ export class V12FormalUi {
     }
     this.renderExtensionControls(view);
     this.renderQuickLane(view);
+    this.renderAliasEditor();
+    if (this.aliasSettingsKey !== null) this.focusAliasEditor();
+    else if (this.bubbleLayerActive) this.focusBubbleLayer();
   }
 
-  /** Compact advanced-only controls. Deliberately outside the Tab sequence. */
+  /** Ordered keyboard targets inside the explicit bubble handoff layer. */
+  private bubbleLayerTargets(): HTMLElement[] {
+    if (!this.bubbleLayerActive) return [];
+    const drawerKey = this.bubbleFolderOpen ? "drawer:ordinary:" : this.quickFolderOpen ? "drawer:quick:" : "";
+    if (drawerKey) {
+      const drawer = this.functionPane.querySelector<HTMLElement>(".v12-folder-drawer");
+      const items = [...(drawer?.querySelectorAll<HTMLElement>(`[data-layer-key^="${drawerKey}"]`) ?? [])];
+      if (items.length > 0) return items;
+      const toggle = this.functionPane.querySelector<HTMLElement>(`[data-layer-key="${this.bubbleFolderOpen ? "folder:ordinary" : "folder:quick"}"]`);
+      return toggle ? [toggle] : [];
+    }
+    const position = (el: HTMLElement) => [Number.parseFloat(el.style.top) || Number(el.dataset.row ?? 0), el.getBoundingClientRect().left] as const;
+    const ordinary = [...this.functionPane.querySelectorAll<HTMLElement>(".v12-bubble.is-alias[data-layer-key]")].sort((a, b) => position(a)[0] - position(b)[0] || position(a)[1] - position(b)[1]);
+    const quick = [...this.functionPane.querySelectorAll<HTMLElement>(".v12-quick-bubble[data-layer-key]")].sort((a, b) => position(a)[0] - position(b)[0] || position(a)[1] - position(b)[1]);
+    const targets: Array<HTMLElement | null> = [...ordinary, this.functionPane.querySelector(".v12-folder-toggle[data-layer-key='folder:ordinary']"), ...quick, this.functionPane.querySelector(".v12-folder-toggle[data-layer-key='folder:quick']"), this.appEl.querySelector(".v12-layer-alias-settings")];
+    return targets.filter((item): item is HTMLElement => item !== null && item.isConnected);
+  }
+
+  private focusBubbleLayer(): void {
+    if (!this.bubbleLayerActive || this.aliasSettingsKey !== null) return;
+    const targets = this.bubbleLayerTargets();
+    const target = targets.find((item) => item.dataset.layerKey === this.bubbleLayerKey) ?? targets[0];
+    if (!target) return;
+    this.bubbleLayerKey = target.dataset.layerKey ?? null;
+    target.focus({ preventScroll: true });
+  }
+
+  private moveBubbleLayerFocus(direction: 1 | -1): void {
+    const targets = this.bubbleLayerTargets();
+    if (targets.length === 0) return;
+    const current = targets.indexOf(this.document.activeElement as HTMLElement);
+    const next = targets[(Math.max(0, current) + direction + targets.length) % targets.length]!;
+    this.bubbleLayerKey = next.dataset.layerKey ?? null;
+    next.focus({ preventScroll: true });
+  }
+
+  private enterBubbleLayer(): void {
+    if (this.layout !== "advanced") return;
+    this.quickMenuOpen = false;
+    this.voiceMenuOpen = false;
+    this.bubbleLayerActive = true;
+    this.bubbleFolderOpen = false;
+    this.quickFolderOpen = false;
+    const view = this.currentView;
+    if (view) this.renderFunctionPane(view);
+    this.focusBubbleLayer();
+  }
+
+  private exitBubbleLayer(): void {
+    if (!this.bubbleLayerActive) return;
+    this.bubbleLayerActive = false;
+    this.bubbleLayerKey = null;
+    this.aliasSettingsKey = null;
+    this.aliasSettingsReturnKey = null;
+    this.bubbleFolderOpen = false;
+    this.quickFolderOpen = false;
+    const view = this.currentView;
+    if (view) this.renderFunctionPane(view);
+    this.functionPane.querySelector<HTMLElement>(".v12-bubble-gateway-btn")?.focus({ preventScroll: true });
+  }
+
+  private openAliasSettings(key: string): void {
+    const items = this.currentView?.state.aliasItems ?? [];
+    const selected = items.find((item) => item.key === key) ?? items[0];
+    if (!selected) return;
+    if (this.aliasSettingsKey === null) this.aliasSettingsReturnKey = this.bubbleLayerKey ?? "alias-settings";
+    this.aliasSettingsKey = selected.key;
+    const view = this.currentView;
+    if (view) this.renderFunctionPane(view);
+    this.focusAliasEditor();
+  }
+
+  private closeAliasSettings(): void {
+    if (this.aliasSettingsKey === null) return;
+    this.aliasSettingsKey = null;
+    this.bubbleLayerKey = this.aliasSettingsReturnKey ?? this.bubbleLayerKey;
+    this.aliasSettingsReturnKey = null;
+    const view = this.currentView;
+    if (view) this.renderFunctionPane(view);
+    this.focusBubbleLayer();
+  }
+
+  private aliasEditorControls(): HTMLElement[] {
+    return [...this.appEl.querySelectorAll<HTMLElement>(".v12-alias-editor button:not([disabled])")];
+  }
+
+  private focusAliasEditor(): void {
+    if (this.aliasSettingsKey === null) return;
+    const controls = this.aliasEditorControls();
+    const preferred = controls.find((item) => item.hasAttribute("data-alias-editor-focus") && item.classList.contains("is-default")) ?? controls.find((item) => item.hasAttribute("data-alias-editor-focus")) ?? controls[0];
+    preferred?.focus({ preventScroll: true });
+  }
+
+  /** Direct alias settings editor: switch alias group and choose its saved default target. */
+  private renderAliasEditor(): void {
+    this.appEl.querySelectorAll(".v12-alias-editor").forEach((node) => node.remove());
+    if (this.aliasSettingsKey === null || this.layout !== "advanced") return;
+    const items = this.currentView?.state.aliasItems ?? [];
+    const selected = items.find((item) => item.key === this.aliasSettingsKey) ?? items[0];
+    if (!selected) { this.aliasSettingsKey = null; return; }
+    this.aliasSettingsKey = selected.key;
+    const anchor = this.functionPane.querySelector<HTMLElement>(".v12-bubble-gateway-btn");
+    const rect = anchor?.getBoundingClientRect();
+    const groups = items.map((item) => `<button type="button" data-action="alias-editor-group" data-alias-key="${esc(item.key)}" aria-pressed="${item.key === selected.key}" title="别名组：${esc(item.key)}" style="font:10px system-ui,'Microsoft YaHei UI',sans-serif;border:1px solid ${item.key === selected.key ? "#d8b94e" : "#46505e"};border-radius:5px;padding:1px 6px;cursor:pointer;background:${item.key === selected.key ? "rgba(232,200,75,.15)" : "#1b212c"};color:${item.key === selected.key ? "#f4dfa0" : "#a8b2bf"}">${esc(item.key)}</button>`).join("");
+    const targets = selected.targets.map((target, index) => `<button type="button" data-action="alias-editor-default" data-alias-editor-focus data-alias-key="${esc(selected.key)}" data-target="${esc(target)}" aria-pressed="${target === selected.defaultTarget}" title="设为默认用词：${esc(target)}" style="display:flex;align-items:center;gap:7px;width:100%;text-align:left;font:11px system-ui,'Microsoft YaHei UI',sans-serif;border:1px solid ${target === selected.defaultTarget ? "#d8b94e" : "#3d4654"};border-radius:5px;padding:3px 7px;margin:2px 0;cursor:pointer;background:${target === selected.defaultTarget ? "rgba(232,200,75,.13)" : "#1b212c"};color:${target === selected.defaultTarget ? "#f5e2aa" : "#c7ced8"}"><span style="color:#7d8996;font-size:9px">${index + 1}</span><span>${esc(target)}</span>${target === selected.defaultTarget ? '<span style="margin-left:auto;font-size:9px;color:#e9cf73">● 默认</span>' : ""}</button>`).join("");
+    this.appEl.insertAdjacentHTML("beforeend", `<div class="v12-ext-menu v12-alias-editor" data-alias-editor role="dialog" aria-label="别名设置" style="position:fixed;z-index:10003;border-radius:7px;box-shadow:0 6px 22px rgba(0,0,0,.48);font:11px/1.45 system-ui,'Microsoft YaHei UI',sans-serif;color:#d9dde6;padding:7px 9px;width:225px;border:1px solid rgba(232,200,75,.55);background:#1d2027;right:${Math.max(8, Math.round(window.innerWidth - (rect?.right ?? window.innerWidth - 8)))}px;top:${Math.round((rect?.bottom ?? 30) + 4)}px"><div style="display:flex;align-items:center;gap:7px;margin-bottom:5px"><span style="color:#e9d58e">别名设置</span><span style="color:#8d99a6;font-size:9px">选择即保存默认词</span><button type="button" tabindex="0" data-action="close-alias-editor" aria-label="关闭别名设置" style="margin-left:auto;border:0;background:transparent;color:#929ca9;cursor:pointer;font-size:11px">×</button></div><div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:5px">${groups}</div>${targets}</div>`);
+  }
+
+  /** Compact advanced-only controls. Ambient Tab reaches command buttons; bubbles use the gateway layer. */
   private renderExtensionControls(view: FormalView): void {
     this.appEl.querySelectorAll(".v12-ext-menu").forEach((node) => node.remove());
     if (this.layout !== "advanced") return;
@@ -654,7 +777,7 @@ export class V12FormalUi {
     const voiceWrapStyle = `display:inline-flex;align-items:stretch;line-height:17px;border-radius:10px;overflow:hidden;border:1px solid ${voiceOn ? "#ef6b73" : "rgba(239,107,115,.46)"};background:${voiceOn ? "rgba(239,107,115,.24)" : "rgba(239,107,115,.06)"};color:${voiceOn ? "#ffd0d3" : high ? "#d69da1" : "#96777a"};opacity:${high ? "1" : ".62"}`;
     const voicePart = `font:10px system-ui,'Microsoft YaHei UI',sans-serif;line-height:17px;border:0;background:transparent;color:inherit;padding:0;margin:0;`;
     const voiceIcon = `<span style="display:inline-block;width:5px;height:5px;border-radius:50%;vertical-align:1px;margin-right:3px;background:${voiceOn ? "#ff8e95" : "transparent"};border:1px solid ${voiceOn ? "#ff8e95" : "#c58388"};box-shadow:${voiceOn ? "0 0 5px rgba(255,142,149,.7)" : "none"}"></span>`;
-    const controlsHtml = `<span class="v12-ext-controls" style="display:inline-flex;align-items:center;gap:4px;flex:none;margin-left:4px"><button class="v12-quick-menu-btn" type="button" tabindex="-1" data-action="toggle-quick-menu" aria-haspopup="dialog" aria-expanded="${this.quickMenuOpen}" aria-label="快捷建议管理，已启用 ${enabledCount} 项" title="快捷建议管理（已启用 ${enabledCount} 项）" style="${quickStyle}">◈ 快捷建议${enabledCount > 0 ? ` <b>${enabledCount}</b>` : ""}</button><span class="v12-voice-split" style="${voiceWrapStyle}"><button class="v12-voice-toggle-btn" type="button" tabindex="-1" data-action="toggle-voice-suite" aria-pressed="${voiceOn}" ${high ? "" : "disabled"} aria-label="语音优化${voiceOn ? "已开启，点击关闭" : "已关闭，点击开启"}" title="${high ? (voiceOn ? "语音优化已开启，点击一次关闭" : "语音优化已关闭，点击一次开启") : "先开启高谬模式"}" style="${voicePart}cursor:${high ? "pointer" : "default"};padding:0 4px 0 6px">${voiceIcon}语音优化</button><button class="v12-voice-menu-btn" type="button" tabindex="-1" data-action="toggle-voice-menu" aria-haspopup="dialog" aria-expanded="${this.voiceMenuOpen}" ${high ? "" : "disabled"} aria-label="打开语音优化设置" title="打开语音优化下拉设置" style="${voicePart}cursor:${high ? "pointer" : "default"};padding:0 5px 0 4px;border-left:1px solid rgba(239,107,115,.3)">▾</button></span></span>`;
+    const controlsHtml = `<span class="v12-ext-controls" style="display:inline-flex;align-items:center;gap:4px;flex:none;margin-left:4px"><button class="v12-quick-menu-btn" type="button" tabindex="0" data-action="toggle-quick-menu" aria-haspopup="dialog" aria-expanded="${this.quickMenuOpen}" aria-label="快捷建议管理，已启用 ${enabledCount} 项" title="快捷建议管理（已启用 ${enabledCount} 项）" style="${quickStyle}">◈ 快捷建议${enabledCount > 0 ? ` <b>${enabledCount}</b>` : ""}</button><span class="v12-voice-split" style="${voiceWrapStyle}"><button class="v12-voice-toggle-btn" type="button" tabindex="0" data-action="toggle-voice-suite" aria-pressed="${voiceOn}" ${high ? "" : "disabled"} aria-label="语音优化${voiceOn ? "已开启，点击关闭" : "已关闭，点击开启"}" title="${high ? (voiceOn ? "语音优化已开启，点击一次关闭" : "语音优化已关闭，点击一次开启") : "先开启高谬模式"}" style="${voicePart}cursor:${high ? "pointer" : "default"};padding:0 4px 0 6px">${voiceIcon}语音优化</button><button class="v12-voice-menu-btn" type="button" tabindex="-1" data-action="toggle-voice-menu" aria-haspopup="dialog" aria-expanded="${this.voiceMenuOpen}" ${high ? "" : "disabled"} aria-label="打开语音优化设置" title="打开语音优化下拉设置" style="${voicePart}cursor:${high ? "pointer" : "default"};padding:0 5px 0 4px;border-left:1px solid rgba(239,107,115,.3)">▾</button></span><button class="v12-bubble-gateway-btn" type="button" tabindex="0" data-action="enter-bubble-layer" aria-controls="v12-bubble-layer" aria-expanded="${this.bubbleLayerActive}" title="移交焦点到气泡与别名（Esc 返回）" style="font:10px system-ui,'Microsoft YaHei UI',sans-serif;line-height:17px;padding:1px 6px;border-radius:10px;cursor:pointer;border:1px solid ${this.bubbleLayerActive ? "#9db8ff" : "rgba(157,184,255,.46)"};background:${this.bubbleLayerActive ? "rgba(157,184,255,.2)" : "rgba(157,184,255,.07)"};color:${this.bubbleLayerActive ? "#e0eaff" : "#b4c7ee"}">↹ 气泡</button>${this.bubbleLayerActive ? `<button class="v12-layer-alias-settings" type="button" tabindex="-1" data-layer-key="alias-settings" data-action="open-alias-settings" title="打开别名设置" style="font:10px system-ui,'Microsoft YaHei UI',sans-serif;line-height:17px;padding:1px 6px;border-radius:10px;cursor:pointer;border:1px dashed rgba(232,200,75,.5);background:rgba(232,200,75,.06);color:#e7d89f">别名设置…</button>` : ""}</span>`;
     const push = top.querySelector(".top-push");
     if (push) push.insertAdjacentHTML("beforebegin", controlsHtml);
     else top.insertAdjacentHTML("beforeend", controlsHtml);
@@ -727,7 +850,7 @@ export class V12FormalUi {
           entry.kind === "alias"
             ? `${entry.text}（别名）：左键切换默认用词；右键撤销上一次自动替换；拖动摆放，拖到右侧红文件夹停用`
             : `${entry.text}（锚点）：右键撤销上一次自动替换；拖动摆放，拖到右侧红文件夹停用`;
-        return `<button class="v12-bubble${entry.kind === "normal" ? " is-anchor" : " is-alias"}" type="button" data-bubble="${esc(identity)}" data-alias="${entry.kind === "alias" ? esc(entry.itemKey) : ""}" data-action="${entry.kind === "alias" ? "cycle-alias-default" : "noop-bubble"}" title="${esc(title)}" style="left:${left}px;top:${row * 22}px;--bubble-color:${color};"><span class="v12-bubble-label">${esc(entry.target || "—")}</span></button>`;
+        return `<button class="v12-bubble${entry.kind === "normal" ? " is-anchor" : " is-alias"}" type="button" tabindex="-1" data-layer-key="${entry.kind === "alias" ? `ordinary:${esc(identity)}` : ""}" data-bubble="${esc(identity)}" data-alias="${entry.kind === "alias" ? esc(entry.itemKey) : ""}" data-action="${entry.kind === "alias" ? "cycle-alias-default" : "noop-bubble"}" title="${esc(title)}" style="left:${left}px;top:${row * 22}px;--bubble-color:${color};"><span class="v12-bubble-label">${esc(entry.target || "—")}</span></button>`;
       })
       .join("");
     const error =
@@ -752,16 +875,16 @@ export class V12FormalUi {
             : entry.kind === "alias" ? "#bba8ff" : "#45d6e6",
       }));
     const caps = dormant.slice(0, 4).map((item, index) =>
-      `<button type="button" class="v12-folder-cap p${index + 1}" style="--c:${item.color}" data-action="restore-dormant-bubble" data-bubble="${esc(item.entry.identity)}" title="点选或拖出恢复：${esc(item.entry.target)}" aria-label="恢复停用气泡 ${esc(item.entry.target)}"></button>`,
+      `<button type="button" tabindex="-1" class="v12-folder-cap p${index + 1}" style="--c:${item.color}" data-action="restore-dormant-bubble" data-bubble="${esc(item.entry.identity)}" title="点选或拖出恢复：${esc(item.entry.target)}" aria-label="恢复停用气泡 ${esc(item.entry.target)}"></button>`,
     ).join("");
-    const icon = `<div class="v12-folder v12-folder-compact${this.bubbleFolderOpen ? " is-open" : ""}" data-bubble-folder aria-label="停用气泡文件夹"><span class="tab"></span><span class="frame"></span><span class="bunch">${caps}</span><span class="lip"></span><span class="badge">${dormant.length}</span><button type="button" class="v12-folder-toggle" data-action="toggle-bubble-folder" aria-expanded="${this.bubbleFolderOpen}" title="停用气泡文件夹：点击展开；露出的颜色可直接点选恢复"></button></div>`;
+    const icon = `<div class="v12-folder v12-folder-compact${this.bubbleFolderOpen ? " is-open" : ""}" data-bubble-folder aria-label="停用气泡文件夹"><span class="tab"></span><span class="frame"></span><span class="bunch">${caps}</span><span class="lip"></span><span class="badge">${dormant.length}</span><button type="button" tabindex="-1" data-layer-key="folder:ordinary" class="v12-folder-toggle" data-action="toggle-bubble-folder" aria-expanded="${this.bubbleFolderOpen}" title="停用气泡文件夹：点击展开；露出的颜色可直接点选恢复"></button></div>`;
     if (!this.bubbleFolderOpen) return icon;
     const items = dormant.length
       ? dormant.map((item) =>
-          `<button type="button" class="v12-dormant-item${item.entry.kind === "normal" ? " anchor" : ""}" style="--c:${item.color}" data-action="restore-dormant-bubble" data-bubble="${esc(item.entry.identity)}" title="点选恢复或拖出到气泡轨道"><span class="dot"></span><span class="word">${esc(item.entry.target || item.entry.text)}</span></button>`,
+          `<button type="button" tabindex="-1" data-layer-key="drawer:ordinary:${esc(item.entry.identity)}" class="v12-dormant-item${item.entry.kind === "normal" ? " anchor" : ""}" style="--c:${item.color}" data-action="restore-dormant-bubble" data-bubble="${esc(item.entry.identity)}" title="点选恢复或拖出到气泡轨道"><span class="dot"></span><span class="word">${esc(item.entry.target || item.entry.text)}</span></button>`,
         ).join("")
       : '<div class="v12-dormant-empty">文件夹是空的</div>';
-    return `${icon}<div class="v12-folder-drawer" role="dialog" aria-label="停用气泡"><div class="otab"></div><div class="ohead"><span class="ficon"><svg width="19" height="18" viewBox="0 0 29 27"><path d="M2.5 5.6A3.1 3.1 0 0 1 5.6 2.5h6.7l3 3.1h8.1a3.1 3.1 0 0 1 3.1 3.1v11.7a3.1 3.1 0 0 1-3.1 3.1H5.6a3.1 3.1 0 0 1-3.1-3.1z" fill="#ffb1b4"/><path d="M2.5 10h24v10.4a3.1 3.1 0 0 1-3.1 3.1H5.6a3.1 3.1 0 0 1-3.1-3.1z" fill="#ff8f94"/></svg></span><span class="otitle">停用气泡 <span class="ocount">${dormant.length}</span></span><span class="osub">点选恢复 · 可拖出</span><button type="button" class="collapse-pill" data-action="close-bubble-folder" aria-label="收起文件夹"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="rule"></div><div class="open-note"><i></i>颜色对应气泡 · 当前显示词不算错字</div><div class="items">${items}</div><div class="lip2"></div></div>`;
+    return `${icon}<div class="v12-folder-drawer" role="dialog" aria-label="停用气泡"><div class="otab"></div><div class="ohead"><span class="ficon"><svg width="19" height="18" viewBox="0 0 29 27"><path d="M2.5 5.6A3.1 3.1 0 0 1 5.6 2.5h6.7l3 3.1h8.1a3.1 3.1 0 0 1 3.1 3.1v11.7a3.1 3.1 0 0 1-3.1 3.1H5.6a3.1 3.1 0 0 1-3.1-3.1z" fill="#ffb1b4"/><path d="M2.5 10h24v10.4a3.1 3.1 0 0 1-3.1 3.1H5.6a3.1 3.1 0 0 1-3.1-3.1z" fill="#ff8f94"/></svg></span><span class="otitle">停用气泡 <span class="ocount">${dormant.length}</span></span><span class="osub">点选恢复 · 可拖出</span><button type="button" tabindex="-1" class="collapse-pill" data-action="close-bubble-folder" aria-label="收起文件夹"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="rule"></div><div class="open-note"><i></i>颜色对应气泡 · 当前显示词不算错字</div><div class="items">${items}</div><div class="lip2"></div></div>`;
   }
 
   /** Dormant quick suggestions use their own smaller folder beneath the ordinary one. */
@@ -769,19 +892,19 @@ export class V12FormalUi {
     const dormant = this.quickEntries.filter((entry) => !entry.enabled);
     const caps = dormant.slice(0, 4).map((entry, index) => {
       const color = entry.color && /^#[0-9a-fA-F]{3,8}$/.test(entry.color) ? entry.color : entry.row === 2 ? "#f5b85c" : "#55c6c0";
-      return `<button type="button" class="v12-folder-cap p${index + 1}" style="--c:${color}" data-action="restore-dormant-quick" data-quick="${esc(entry.id)}" title="点选恢复快捷建议：${esc(entry.target)}" aria-label="恢复停用快捷建议 ${esc(entry.target)}"></button>`;
+      return `<button type="button" tabindex="-1" class="v12-folder-cap p${index + 1}" style="--c:${color}" data-action="restore-dormant-quick" data-quick="${esc(entry.id)}" title="点选恢复快捷建议：${esc(entry.target)}" aria-label="恢复停用快捷建议 ${esc(entry.target)}"></button>`;
     }).join("");
     const alone = view.state.managedActivation === true ? "" : " v12-quick-folder-top";
-    const icon = `<div class="v12-folder v12-folder-compact v12-quick-folder${alone}${this.quickFolderOpen ? " is-open" : ""}" data-quick-folder aria-label="停用快捷建议文件夹"><span class="tab"></span><span class="frame"></span><span class="bunch">${caps}</span><span class="lip"></span><span class="badge">${dormant.length}</span><button type="button" class="v12-folder-toggle" data-action="toggle-quick-folder" aria-expanded="${this.quickFolderOpen}" title="停用快捷建议文件夹：点击展开；露出的颜色可直接点选恢复"></button></div>`;
+    const icon = `<div class="v12-folder v12-folder-compact v12-quick-folder${alone}${this.quickFolderOpen ? " is-open" : ""}" data-quick-folder aria-label="停用快捷建议文件夹"><span class="tab"></span><span class="frame"></span><span class="bunch">${caps}</span><span class="lip"></span><span class="badge">${dormant.length}</span><button type="button" tabindex="-1" data-layer-key="folder:quick" class="v12-folder-toggle" data-action="toggle-quick-folder" aria-expanded="${this.quickFolderOpen}" title="停用快捷建议文件夹：点击展开；露出的颜色可直接点选恢复"></button></div>`;
     if (!this.quickFolderOpen) return icon;
     const items = dormant.length
       ? dormant.map((entry) => {
         const color = entry.color && /^#[0-9a-fA-F]{3,8}$/.test(entry.color) ? entry.color : entry.row === 2 ? "#f5b85c" : "#55c6c0";
         const glyph = entry.origin === "auto" ? "✦" : entry.origin === "manual" ? "＋" : "◈";
-        return `<button type="button" class="v12-dormant-item" style="--c:${color}" data-action="restore-dormant-quick" data-quick="${esc(entry.id)}" title="点选恢复快捷建议，保留原行位与颜色"><span class="dot"></span><span class="word">${glyph} ${esc(entry.target)}</span></button>`;
+        return `<button type="button" tabindex="-1" data-layer-key="drawer:quick:${esc(entry.id)}" class="v12-dormant-item" style="--c:${color}" data-action="restore-dormant-quick" data-quick="${esc(entry.id)}" title="点选恢复快捷建议，保留原行位与颜色"><span class="dot"></span><span class="word">${glyph} ${esc(entry.target)}</span></button>`;
       }).join("")
       : '<div class="v12-dormant-empty">文件夹是空的</div>';
-    return `${icon}<div class="v12-folder-drawer v12-quick-folder-drawer" role="dialog" aria-label="停用快捷建议"><div class="otab"></div><div class="ohead"><span class="ficon" style="color:#8ce6e0;font-size:16px">◈</span><span class="otitle">停用快捷建议 <span class="ocount">${dormant.length}</span></span><span class="osub">点选恢复</span><button type="button" class="collapse-pill" data-action="close-quick-folder" aria-label="收起快捷建议文件夹"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="rule"></div><div class="open-note"><i></i>快捷建议暂存 · 原行位与颜色保留</div><div class="items">${items}</div><div class="lip2"></div></div>`;
+    return `${icon}<div class="v12-folder-drawer v12-quick-folder-drawer" role="dialog" aria-label="停用快捷建议"><div class="otab"></div><div class="ohead"><span class="ficon" style="color:#8ce6e0;font-size:16px">◈</span><span class="otitle">停用快捷建议 <span class="ocount">${dormant.length}</span></span><span class="osub">点选恢复</span><button type="button" tabindex="-1" class="collapse-pill" data-action="close-quick-folder" aria-label="收起快捷建议文件夹"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="rule"></div><div class="open-note"><i></i>快捷建议暂存 · 原行位与颜色保留</div><div class="items">${items}</div><div class="lip2"></div></div>`;
   }
 
   private renderAliasTray(view: FormalView): string {
@@ -1034,6 +1157,41 @@ export class V12FormalUi {
     if (this.composing || event.isComposing) {
       return;
     }
+    if (this.aliasSettingsKey !== null) {
+      if (event.key === "Escape") {
+        event.preventDefault(); event.stopPropagation(); this.closeAliasSettings();
+      } else if (event.key === "Tab") {
+        event.preventDefault(); event.stopPropagation();
+        const controls = this.aliasEditorControls();
+        if (controls.length === 0) return;
+        const current = controls.indexOf(this.document.activeElement as HTMLElement);
+        const next = controls[(Math.max(0, current) + (event.shiftKey ? -1 : 1) + controls.length) % controls.length]!;
+        next.focus({ preventScroll: true });
+      }
+      return;
+    }
+    if (this.bubbleLayerActive) {
+      if (event.key === "Tab") {
+        event.preventDefault(); event.stopPropagation(); this.moveBubbleLayerFocus(event.shiftKey ? -1 : 1); return;
+      }
+      if (event.key === "Escape") {
+        event.preventDefault(); event.stopPropagation();
+        if (this.bubbleFolderOpen || this.quickFolderOpen) {
+          const key = this.bubbleFolderOpen ? "folder:ordinary" : "folder:quick";
+          this.bubbleFolderOpen = false; this.quickFolderOpen = false; this.bubbleLayerKey = key;
+          const view = this.currentView;
+          if (view) this.renderFunctionPane(view);
+          this.focusBubbleLayer();
+        } else this.exitBubbleLayer();
+        return;
+      }
+      if (event.key === "F2" && !event.ctrlKey && !event.altKey) {
+        const alias = (this.document.activeElement as HTMLElement | null)?.closest?.(".v12-bubble.is-alias") as HTMLElement | null;
+        const aliasKey = alias?.dataset.alias ?? "";
+        if (aliasKey) { event.preventDefault(); event.stopPropagation(); this.openAliasSettings(aliasKey); }
+        return;
+      }
+    }
     if (event.key === "Escape" && (this.quickMenuOpen || this.voiceMenuOpen)) {
       event.preventDefault();
       event.stopPropagation();
@@ -1250,6 +1408,12 @@ export class V12FormalUi {
     }
   };
 
+  private readonly handleRootFocusIn = (event: FocusEvent): void => {
+    if (!this.bubbleLayerActive || this.aliasSettingsKey !== null) return;
+    const target = (event.target as HTMLElement | null)?.closest?.("[data-layer-key]") as HTMLElement | null;
+    if (target?.dataset.layerKey) this.bubbleLayerKey = target.dataset.layerKey;
+  };
+
   private bubbleDragAllowed(event: PointerEvent): HTMLElement | null {
     if (event.button !== 0) return null;
     const target = event.target as HTMLElement | null;
@@ -1397,6 +1561,17 @@ export class V12FormalUi {
     const target = event.target as Element | null;
     const button = target?.closest?.("[data-action]") as HTMLElement | null;
     if (!button) {
+      if (this.aliasSettingsKey !== null && !target?.closest?.("[data-alias-editor]")) {
+        this.closeAliasSettings();
+        return;
+      }
+      if (this.bubbleLayerActive && !target?.closest?.("[data-layer-key]")) {
+        this.bubbleLayerActive = false;
+        this.bubbleLayerKey = null;
+        this.bubbleFolderOpen = false;
+        this.quickFolderOpen = false;
+        return;
+      }
       if (this.quickMenuOpen || this.voiceMenuOpen) {
         this.quickMenuOpen = false;
         this.voiceMenuOpen = false;
@@ -1408,6 +1583,33 @@ export class V12FormalUi {
     const action = button.dataset.action;
     if (!action) {
       return;
+    }
+    if (action === "enter-bubble-layer") {
+      if (this.bubbleLayerActive) this.exitBubbleLayer(); else this.enterBubbleLayer();
+      return;
+    }
+    if (action === "open-alias-settings") {
+      this.openAliasSettings(button.dataset.aliasKey ?? this.currentView?.state.aliasItems?.[0]?.key ?? "");
+      return;
+    }
+    if (action === "close-alias-editor") {
+      this.closeAliasSettings();
+      return;
+    }
+    if (action === "alias-editor-group") {
+      const key = button.dataset.aliasKey ?? "";
+      if (key) this.openAliasSettings(key);
+      return;
+    }
+    if (action === "alias-editor-default") {
+      const aliasKey = button.dataset.aliasKey ?? "";
+      const target = button.dataset.target ?? "";
+      if (aliasKey && target) this.dispatch({ type: "set-alias-default", aliasKey, target });
+      return;
+    }
+    if (this.bubbleLayerActive && !["cycle-alias-default", "toggle-bubble-folder", "close-bubble-folder", "restore-dormant-bubble", "toggle-quick-folder", "close-quick-folder", "restore-dormant-quick"].includes(action)) {
+      this.bubbleLayerActive = false;
+      this.bubbleLayerKey = null;
     }
     if (action === "toggle-quick-menu") {
       this.quickMenuOpen = !this.quickMenuOpen;

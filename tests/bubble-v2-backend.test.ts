@@ -51,6 +51,20 @@ describe("bubble v2 config prefixes and JSONC", () => {
   });
 });
 
+describe("explicit alias default selection for focused alias settings", () => {
+  it("chooses an existing candidate non-cyclically, persists in settings, is undoable and rejects non-targets", () => {
+    const runtime = new StateRuntime({ text: "", settings: { aliasDefaults: { "li,si": "李肆" } } });
+    runtime.setConfig({ aliases: { 李四: ["李四", "李肆", "里寺"] } });
+    expect(runtime.setAliasDefault("li,si", "里寺")).toBe(true);
+    expect(runtime.settings.aliasDefaults["li,si"]).toBe("里寺");
+    expect(runtime.getAliasItems().find((item) => item.key === "li,si")?.defaultTarget).toBe("里寺");
+    expect(runtime.setAliasDefault("li,si", "不存在")).toBe(false);
+    expect(runtime.setAliasDefault("li,si", "里寺")).toBe(false);
+    expect(runtime.undo()).toBe(true);
+    expect(runtime.settings.aliasDefaults["li,si"]).toBe("李肆");
+  });
+});
+
 describe("bubble v2 managed activation and priority", () => {
   const config = {
     replacements: ["张三", "_李四", "#王五", "#_赵六"],
