@@ -1556,6 +1556,7 @@ export class V12FormalUi {
       row.className = `v12-quick-row ${preview ? "is-next-page" : "is-current-page"}`;
       row.style.cssText = "display:flex;gap:5px;overflow-x:auto;padding-bottom:2px;align-items:center;min-height:24px";
       if (!preview) row.appendChild(led);
+      if (preview && items.length === 0) return row;
       if (preview) {
         const marker = this.document.createElement("span");
         marker.className = "v12-quick-next-label";
@@ -1573,7 +1574,7 @@ export class V12FormalUi {
         button.dataset.quickIndex = String(rowOffset + pageIndex);
         const tones = (candidate.kind === "lexicon" ? candidate.entry.tones : candidate.tones ?? []).join("");
         const label = `${candidate.kind === "captured" ? "★ " : ""}${candidate.target}${tones ? ` · ${tones}` : ""}`;
-        button.textContent = preview ? label : `${pageIndex + 1} ${label}`;
+        button.textContent = `${pageIndex + 1} ${label}`;
         button.title = candidate.kind === "captured" ? "已捕获快捷建议：优先显示" : "Rime 严格拼音词库（实验声调）";
         button.style.cssText = `flex:none;cursor:pointer;border:1px ${candidate.kind === "captured" ? "solid #55c6c0" : "dashed #596171"};border-radius:12px;background:${candidate.kind === "captured" ? "#173b3b" : "#252a35"};color:${preview ? "#9ba8b3" : "#e6e8ee"};opacity:${preview ? "0.72" : "1"};padding:2px 9px;font:12px system-ui,'Microsoft YaHei UI',sans-serif`;
         button.addEventListener("mousedown", (event) => event.preventDefault());
@@ -1586,11 +1587,18 @@ export class V12FormalUi {
       }
       return row;
     };
-    popup.appendChild(addRow(pageItems, offset, false));
-    if (pageCount > 1) {
-      const nextPage = (this.quickPage + 1) % pageCount;
-      const nextOffset = nextPage * V12FormalUi.QUICK_PAGE_SIZE;
-      popup.appendChild(addRow(this.quickCandidates.slice(nextOffset, nextOffset + V12FormalUi.QUICK_PAGE_SIZE), nextOffset, true));
+    const nextPage = this.quickPage + 1;
+    const previewItems = nextPage < pageCount
+      ? this.quickCandidates.slice(nextPage * V12FormalUi.QUICK_PAGE_SIZE, (nextPage + 1) * V12FormalUi.QUICK_PAGE_SIZE)
+      : [];
+    // Even pages highlight the top row; odd pages highlight the bottom row.
+    // The other row previews the next page, or stays blank at the last page.
+    if (this.quickPage % 2 === 0) {
+      popup.appendChild(addRow(pageItems, offset, false));
+      if (pageCount > 1) popup.appendChild(addRow(previewItems, nextPage * V12FormalUi.QUICK_PAGE_SIZE, true));
+    } else {
+      popup.appendChild(addRow(previewItems, nextPage * V12FormalUi.QUICK_PAGE_SIZE, true));
+      popup.appendChild(addRow(pageItems, offset, false));
     }
     this.positionQuickPopup(popup);
   }
