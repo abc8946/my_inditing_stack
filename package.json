@@ -2,10 +2,16 @@
   "name": "text-creation-input-stack",
   "displayName": "文本创作输入栈",
   "version": "0.1.0",
-  "publisher": "local",
+  "publisher": "abc8946",
   "type": "module",
   "description": "在 VS Code 中辅助中文写作的输入栈：拼音锚点与别名替换、高谬检查、可拖放气泡。",
   "license": "AGPL-3.0-only",
+  "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#1F2026",
+    "theme": "dark"
+  },
+  "pricing": "Free",
   "keywords": [
     "中文写作",
     "输入法",
@@ -149,7 +155,7 @@
     "adversarial:e2e": "node scripts/adversarial-e2e.mjs",
     "adversarial:v12": "node scripts/v12-adversarial-e2e.mjs",
     "keys:probe": "node scripts/key-availability-probe.mjs",
-    "package:vsix": "pnpm build && pnpm dlx @vscode/vsce package --no-rewrite-relative-links --no-dependencies --out artifacts/text-creation-input-stack.vsix",
+    "package:vsix": "pnpm build && node scripts/package-vsix.mjs",
     "check": "pnpm typecheck && pnpm test && pnpm build"
   },
   "dependencies": {

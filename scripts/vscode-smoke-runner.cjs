@@ -16,7 +16,8 @@ async function waitFor(predicate, label, timeout = 8000) {
 
 async function run() {
   const expectedKernel = process.env.INPUT_STACK_SMOKE_KERNEL ?? "next";
-  const extension = vscode.extensions.getExtension("local.text-creation-input-stack");
+  const manifest = require("../package.json");
+  const extension = vscode.extensions.getExtension(`${manifest.publisher}.${manifest.name}`);
   assert.ok(extension, "development extension is discoverable");
 
   const api = await extension.activate();
