@@ -56,4 +56,18 @@ describe("out-stack directives R/C", () => {
     expect(committed?.directives?.map((d) => d.kind)).toEqual(["track", "correct"]);
     expect(runtime.text).toContain("￥R@100@");
   });
+
+  it("M removes its shell, writes the target word, and emits a manual quick-suggestion capture", () => {
+    const result = expandDirectives("甲￥M@妊娠@乙¥M@璀璨@丙");
+    expect(result.text).toBe("甲妊娠乙璀璨丙");
+    expect(result.directives).toEqual([
+      { kind: "suggest", raw: "￥M@妊娠@", target: "妊娠", start: 1 },
+      { kind: "suggest", raw: "¥M@璀璨@", target: "璀璨", start: 4 },
+    ]);
+    for (const invalid of ["￥M", "￥M@@", "￥M@半个", "￥M@a\nb@", "￥m@小写@"]) {
+      expect(expandDirectives(invalid).text).toBe(invalid);
+    }
+    // M targets are prose, not R captures: repeated target text never becomes a tracker.
+    expect(expandDirectives("￥M@妊娠@以后还是妊娠").directives.some((d) => d.kind === "track")).toBe(false);
+  });
 });

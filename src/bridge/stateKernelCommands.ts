@@ -139,6 +139,9 @@ export function applyStateKernelCommand(
     case "set-quick-symbols":
       runtime.setQuickSymbols(command.quickSymbols);
       return {};
+    case "set-voice-suite":
+      runtime.setVoiceSuite({ enabled: command.enabled, punctuation: command.punctuation, numbers: command.numbers });
+      return {};
     case "set-bubble-entry-enabled":
       runtime.setBubbleEntryEnabled(command.identity, command.enabled);
       return {};

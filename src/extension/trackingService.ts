@@ -57,7 +57,7 @@ export class TrackingService implements vscode.Disposable {
 
   /** Called only after targetTracker.commit succeeded. */
   registerCommitted(commit: CommitResult, document: vscode.TextDocument, insertedStartOffset: number): TrackingAnchor[] {
-    const directives = commit.directives ?? [];
+    const directives = (commit.directives ?? []).filter((directive) => directive.kind !== "suggest");
     if (directives.length === 0) return [];
     const uri = document.uri.toString();
     const text = document.getText();

@@ -1,0 +1,80 @@
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+
+export interface QuickSuggestion {
+  id: string;
+  target: string;
+  /** Raw released Latin strings that produced this target. */
+  triggers: string[];
+  /** Missing entries were captured automatically, explicit includes M directive. */
+  origin: "auto" | "manual" | "both";
+  count: number;
+  /** Active in quick suggestions. Third row additionally enables high-error auto replacement. */
+  enabled: boolean;
+  row: 0 | 1 | 2;
+  x: number;
+  color?: string;
+  createdAt: number;
+  updatedAt: number;
+}
+export interface QuickSuggestionData { version: 1; entries: QuickSuggestion[]; }
+export function emptyQuickSuggestionData(): QuickSuggestionData { return { version: 1, entries: [] }; }
+export function parseQuickSuggestionData(text: string): QuickSuggestionData {
+  try {
+    const value: unknown = JSON.parse(text);
+    if (value && typeof value === "object" && (value as { version?: unknown }).version === 1 && Array.isArray((value as { entries?: unknown }).entries)) return value as QuickSuggestionData;
+  } catch { /* corrupt private learning data must never affect prose */ }
+  return emptyQuickSuggestionData();
+}
+
+/** Own quick-suggestion learning/bubble data, separate from replacement config. */
+export class QuickSuggestionStore {
+  private data: QuickSuggestionData;
+  constructor(readonly filePath: string) {
+    this.data = existsSync(filePath) ? parseQuickSuggestionData(readFileSync(filePath, "utf8")) : emptyQuickSuggestionData();
+  }
+  snapshot(): QuickSuggestionData { return { version: 1, entries: this.data.entries.map((entry) => ({ ...entry, triggers: [...entry.triggers] })) }; }
+  save(): void {
+    mkdirSync(dirname(this.filePath), { recursive: true });
+    const temp = `${this.filePath}.tmp`;
+    writeFileSync(temp, JSON.stringify(this.data, null, 2), "utf8");
+    renameSync(temp, this.filePath);
+  }
+  /** Auto capture: same source→target increments usage, never duplicates a bubble. */
+  capture(source: string, target: string, id: string, now = Date.now()): QuickSuggestion {
+    const existing = this.data.entries.find((entry) => entry.target === target && entry.triggers.includes(source));
+    if (existing) {
+      existing.count++;
+      existing.updatedAt = now;
+      if (existing.origin === "manual") existing.origin = "both";
+      this.save(); return existing;
+    }
+    const sameTarget = this.data.entries.find((entry) => entry.target === target);
+    if (sameTarget) {
+      sameTarget.triggers.push(source); sameTarget.count++; sameTarget.updatedAt = now;
+      if (sameTarget.origin === "manual") sameTarget.origin = "both";
+      this.save(); return sameTarget;
+    }
+    const created: QuickSuggestion = { id, target, triggers: [source], origin: "auto", count: 1, enabled: true, row: 0, x: 0, createdAt: now, updatedAt: now };
+    this.data.entries.push(created); this.save(); return created;
+  }
+  /**
+   * Explicit ￥M@target@ registration. Idempotent per target; a manually
+   * re-added disabled suggestion is reactivated in its remembered row.
+   */
+  registerManual(target: string, derivedTrigger: string, id: string, now = Date.now()): { entry: QuickSuggestion; created: boolean; reactivated: boolean } {
+    const existing = this.data.entries.find((entry) => entry.target === target);
+    if (existing) {
+      const reactivated = !existing.enabled;
+      existing.enabled = true; existing.updatedAt = now;
+      if (existing.origin === "auto") existing.origin = "both";
+      if (derivedTrigger && !existing.triggers.includes(derivedTrigger)) existing.triggers.push(derivedTrigger);
+      this.save(); return { entry: existing, created: false, reactivated };
+    }
+    const entry: QuickSuggestion = { id, target, triggers: derivedTrigger ? [derivedTrigger] : [], origin: "manual", count: 0, enabled: true, row: 0, x: 0, createdAt: now, updatedAt: now };
+    this.data.entries.push(entry); this.save(); return { entry, created: true, reactivated: false };
+  }
+  pendingEntries(): QuickSuggestion[] { return this.data.entries.filter((entry) => entry.enabled); }
+  autoReplaceTargets(): QuickSuggestion[] { return this.data.entries.filter((entry) => entry.enabled && entry.row === 2); }
+  trash(id: string): boolean { const entry = this.data.entries.find((e) => e.id === id); if (!entry) return false; entry.enabled = false; entry.updatedAt = Date.now(); this.save(); return true; }
+}

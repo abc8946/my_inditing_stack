@@ -12,6 +12,8 @@ import { registerStateMachineHandlers, STATE_HANDLER_IDS } from "./stateHandlers
 import { tokenizeText } from "./tokenizer";
 import { normalizeQuickSymbols, type QuickSymbols } from "./quickSymbols";
 import { expandDirectives } from "./directives";
+import { transformVoiceClosure, type VoicePunctuationMode } from "./voiceClosure";
+import type { VoiceNumberMode } from "./voiceNumbers";
 import type {
   BackspaceSuite,
   CandidateQueueRow,
@@ -184,6 +186,10 @@ export interface RuntimeSettings {
   highMissAutoReplaceEnabled: boolean;
   /** Ctrl+5…= plain-string macros (ordinary text, never key events). */
   quickSymbols: QuickSymbols;
+  /** Explicit opt-in inside high-error mode; never auto-detected. */
+  voiceSuiteEnabled: boolean;
+  voicePunctuationMode: VoicePunctuationMode;
+  voiceNumberMode: VoiceNumberMode;
 }
 
 export interface StateContainerOps {
@@ -341,6 +347,9 @@ export class StateRuntime {
       highMissAutoReplaceEnabled:
         options.settings?.highMissAutoReplaceEnabled ?? true,
       quickSymbols: normalizeQuickSymbols(options.settings?.quickSymbols),
+      voiceSuiteEnabled: options.settings?.voiceSuiteEnabled ?? false,
+      voicePunctuationMode: options.settings?.voicePunctuationMode ?? "keep",
+      voiceNumberMode: options.settings?.voiceNumberMode ?? "keep",
     };
     this.config = parseReplacementConfig(options.config ?? {});
     this.index = new ReplacementIndex(this.config);
@@ -664,6 +673,56 @@ export class StateRuntime {
 
   setQuickSymbols(symbols: unknown): void {
     this.settings.quickSymbols = normalizeQuickSymbols(symbols);
+  }
+
+  setVoiceSuite(settings: { enabled?: boolean; punctuation?: VoicePunctuationMode; numbers?: VoiceNumberMode }): void {
+    if (settings.enabled !== undefined) this.settings.voiceSuiteEnabled = settings.enabled === true;
+    if (settings.punctuation === "keep" || settings.punctuation === "clear") this.settings.voicePunctuationMode = settings.punctuation;
+    if (settings.numbers === "keep" || settings.numbers === "chinese") this.settings.voiceNumberMode = settings.numbers;
+  }
+
+  /**
+   * Voice-suite closure hook, called directly after H2 opens the standard H3
+   * window. It rewrites only the open window's text once, restores the same
+   * fence lifecycle with rebuilt token elements, and puts the caret at the
+   * window's left edge. No separate confirmation state is introduced.
+   */
+  prepareVoiceReview(): boolean {
+    const fence = this.activeFence;
+    if (!fence || fence.lifecycle !== "window" || !this.settings.voiceSuiteEnabled) return false;
+    const start = this.windowStartOf(fence);
+    const originalWindow = this.text.slice(start);
+    const nextWindow = transformVoiceClosure(originalWindow, {
+      punctuation: this.settings.voicePunctuationMode,
+      numbers: this.settings.voiceNumberMode,
+    });
+    if (nextWindow !== originalWindow) {
+      this.text = this.text.slice(0, start) + nextWindow;
+      const id = fence.id;
+      const sentinel = this.tailSentinel;
+      this.containers = this.buildSegmentContainers(0, start);
+      const rebuilt: StateContainer = {
+        kind: "fence",
+        lifecycle: "window",
+        fenceStart: start,
+        elements: this.buildSegmentElements(start, this.text.length),
+      };
+      if (id !== undefined) rebuilt.id = id;
+      this.containers.push(rebuilt);
+      if (sentinel) this.containers.push(sentinel);
+      this.mode = "T";
+      this.active = null;
+      this.focus = null;
+      this.editTokenRange = null;
+      this.windowOldDraftRanges = [];
+      this.windowOverwriteStarted = false;
+      this.matches = [];
+      this.syncHandlerActivation();
+    }
+    const active = this.activeFence;
+    this.cursor = active ? this.windowStartOf(active) : start;
+    this.selectionAnchor = null;
+    return true;
   }
 
   /** Toggle one configured entry's enabled state (trash / re-enable). */

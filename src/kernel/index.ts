@@ -24,6 +24,10 @@ export {
   isQuickSymbolKey,
 } from "./quickSymbols";
 export type { QuickSymbolKey, QuickSymbols } from "./quickSymbols";
+export { normalizeVoiceNumbers, integerToChinese } from "./voiceNumbers";
+export type { VoiceNumberMode } from "./voiceNumbers";
+export { transformVoiceClosure } from "./voiceClosure";
+export type { VoiceClosureOptions, VoicePunctuationMode } from "./voiceClosure";
 export {
   DEFAULT_TRACKING_PLACEHOLDER,
   expandDirectives,
@@ -35,6 +39,7 @@ export type {
   ExpandedDirective,
   TrackDirective,
   TrackingMember,
+  SuggestDirective,
 } from "./directives";
 export type {
   AdoptTextRejection,

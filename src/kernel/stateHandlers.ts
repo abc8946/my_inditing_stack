@@ -77,7 +77,11 @@ export function createWindowFenceControlHandler(): EventHandler<StateEvent, Stat
       }
       if (event.key === "Space") {
         if (runtime.openFence) {
-          return runtime.openWindowFromFence() ? handled() : unhandled();
+          const opened = runtime.openWindowFromFence();
+          if (opened && runtime.settings.errorMode === "high" && runtime.settings.voiceSuiteEnabled) {
+            runtime.prepareVoiceReview();
+          }
+          return opened ? handled() : unhandled();
         }
         if (runtime.activeFence?.lifecycle === "window") {
           runtime.autoReplaceInWindow();

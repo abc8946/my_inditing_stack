@@ -11,7 +11,8 @@ export const DEFAULT_TRACKING_PLACEHOLDER = "【待追踪】";
 
 export type DirectiveToken =
   | { kind: "track"; letter: "R"; raw: string; value: string; parameter?: string }
-  | { kind: "correct"; letter: "C"; raw: string; name?: string };
+  | { kind: "correct"; letter: "C"; raw: string; name?: string }
+  | { kind: "suggest"; letter: "M"; raw: string; target: string };
 
 export interface TrackingMember {
   start: number;
@@ -43,7 +44,16 @@ export interface CorrectDirective {
   lineText: string;
 }
 
-export type ExpandedDirective = TrackDirective | CorrectDirective;
+export interface SuggestDirective {
+  kind: "suggest";
+  raw: string;
+  /** The word written to the prose and explicitly added to quick suggestions. */
+  target: string;
+  /** UTF-16 offset in the expanded text where the target was written. */
+  start: number;
+}
+
+export type ExpandedDirective = TrackDirective | CorrectDirective | SuggestDirective;
 
 export interface DirectiveExpansion {
   text: string;
@@ -67,9 +77,10 @@ function parseAt(raw: string, start: number): { token: DirectiveToken; end: numb
   if (symbol !== "￥" && symbol !== "¥") return null;
   const letter = raw[start + 1];
   if (!letter || !/^[A-Z]$/.test(letter)) return null;
-  if (letter !== "R" && letter !== "C") return null;
+  if (letter !== "R" && letter !== "C" && letter !== "M") return null;
   const next = raw[start + 2];
   if (next !== "@") {
+    if (letter === "M") return null;
     return {
       token: letter === "R"
         ? { kind: "track", letter: "R", raw: raw.slice(start, start + 2), value: DEFAULT_TRACKING_PLACEHOLDER }
@@ -85,7 +96,9 @@ function parseAt(raw: string, start: number): { token: DirectiveToken; end: numb
   const end = close + 1;
   const token: DirectiveToken = letter === "R"
     ? { kind: "track", letter: "R", raw: raw.slice(start, end), value: parameter, parameter }
-    : { kind: "correct", letter: "C", raw: raw.slice(start, end), name: parameter };
+    : letter === "C"
+      ? { kind: "correct", letter: "C", raw: raw.slice(start, end), name: parameter }
+      : { kind: "suggest", letter: "M", raw: raw.slice(start, end), target: parameter };
   return { token, end };
 }
 
@@ -128,6 +141,7 @@ export function expandDirectives(raw: string): DirectiveExpansion {
     const start = output.length;
     let emitted = "";
     if (parsed.token.kind === "track") emitted = parsed.token.value;
+    else if (parsed.token.kind === "suggest") emitted = parsed.token.target;
     output += emitted;
     segments.push({
       kind: "directive",
@@ -208,5 +222,15 @@ export function expandDirectives(raw: string): DirectiveExpansion {
       lineText: output.slice(lineStart, lineEnd),
     });
   }
+  for (const segment of segments) {
+    if (segment.kind !== "directive" || segment.token?.kind !== "suggest") continue;
+    directives.push({
+      kind: "suggest",
+      raw: segment.token.raw,
+      target: segment.token.target,
+      start: segment.outputStart,
+    });
+  }
+  directives.sort((a, b) => a.start - b.start);
   return { text: output, directives };
 }
