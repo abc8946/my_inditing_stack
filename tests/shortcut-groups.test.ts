@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { createDefaultShortcutGroups, cycleShortcutGroup, emptyQuickSymbols, effectiveShortcutSymbols, normalizeShortcutGroups, shortcutGroupLabel, shortcutGroupQueue } from "../src/kernel/shortcutGroups";
+import { createDefaultShortcutGroups, cycleShortcutGroup, emptyQuickSymbols, effectiveShortcutSymbols, normalizeShortcutGroups, shortcutGroupLabel, shortcutGroupName, shortcutGroupQueue } from "../src/kernel/shortcutGroups";
 import { ShortcutGroupsStore } from "../src/extension/shortcutGroupsStore";
 
 const group = (id: string, five: string) => ({ id, symbols: { ...emptyQuickSymbols(), "5": five } });
@@ -48,8 +48,22 @@ describe("global shortcut character groups", () => {
   it("uses full first non-empty option as label and sanitizes malformed persisted data", () => {
     expect(shortcutGroupLabel({ ...emptyQuickSymbols(), "6": "(￣▽￣)ノ", "7": "其他" })).toBe("(￣▽￣)ノ");
     expect(shortcutGroupLabel(emptyQuickSymbols())).toBe("空白组");
-    expect(createDefaultShortcutGroups().groups).toHaveLength(1);
+    expect(createDefaultShortcutGroups().groups).toHaveLength(4);
     expect(() => normalizeShortcutGroups({ groups: "bad", placements: null })).not.toThrow();
+  });
+  it("ships named built-in groups dormant except the classic group and accepts user names", () => {
+    const initial = createDefaultShortcutGroups();
+    expect(initial.groups.map((g) => g.name)).toEqual(["经典颜文字", "开心庆祝", "卖萌日常", "无奈吐槽"]);
+    expect(shortcutGroupQueue(initial).map((e) => e.label)).toHaveLength(1);
+    expect(initial.placements["builtin-cheerful"]).toBeUndefined();
+    const named = normalizeShortcutGroups({ ...initial, groups: [{ ...initial.groups[0]!, name: "  我的工作颜文字  " }], builtinCatalogVersion: 1 });
+    expect(named.groups[0]!.name).toBe("我的工作颜文字");
+    expect(shortcutGroupName(named.groups[0]!)).toBe("我的工作颜文字");
+    const old = normalizeShortcutGroups({ schema: 1, initialized: true, groups: [{ id: "default", symbols: { ...emptyQuickSymbols(), "5": "旧内容" } }], placements: { default: { enabled: true, row: 2, x: 8 } }, activeId: "default" });
+    expect(old.builtinCatalogVersion).toBe(1);
+    expect(old.groups).toHaveLength(4);
+    expect(old.groups[0]).toMatchObject({ name: "经典颜文字", symbols: { "5": "旧内容" } });
+    expect(old.placements.default!.row).toBe(1);
   });
   it("seeds global JSON once from legacy workspace symbols, then keeps the global file authoritative", () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dsh-groups-"));

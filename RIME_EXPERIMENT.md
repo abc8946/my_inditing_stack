@@ -217,3 +217,10 @@
 - package.json activitybar容器 textCreationInputStackSettings 增加根视图 shortcutGroupsView（快捷字符组）、lexiconPluginsView（词库插件）；工作区 settingsView 恢复纯工作区配置并移除旧单键快捷符号输入。
 - globalSettingsViews.ts 独立提供 ShortcutGroupsViewProvider（全局草稿/标签/新建复制恢复删除保存/通知runtime）和 LexiconPluginsViewProvider（全局开关/固定版本与许可/刷新）。extension注册与持久层回调独立；workspace保存不再携带global编辑。
 - 测试更新到新视图：38文件450项，typecheck通过。VSIX0.12.2 18,025,058 bytes，已安装。
+
+## 0.13.0 命名字符组与两行限制
+- ShortcutGroup.name可选；shortcutGroupName优先trim名称否则第一首项。气泡显示gid+名称；提示栏当前组名称。
+- BUILTIN_NAMED_GROUPS经典/开心/卖萌/无奈四组，仅经典启用；builtinCatalogVersion1一次性迁移添加缺失内置为停用，保留旧组内容，不自动复活已删除内置（版本已标记）。
+- normalize placements row2折叠到row1；拖拽计算row clamp0..1，普通快捷气泡仍三行。
+- 快捷字符组根视图增加名称输入、新建/复制带名、导入JSON按钮：解析groups或数组，最多40字符名称，缺键为空，空组跳过，新id停用不覆盖，保存才写全局。
+- typecheck/全量38文件451项通过。VSIX0.13.0 18,028,125 bytes已安装。说明：导入文件脚本及新版拖拽仅单测/语法校验，未做真实VS Code点验；旧 browser groups E2E因内置组/行约束未更新，不是全通过状态。

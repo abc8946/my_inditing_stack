@@ -2,7 +2,7 @@ import { buildEditorModel } from "../../projection/editorModel";
 import type { FormalView } from "../../projection/formalView";
 import type { CandidateQueueRow, ReplacementMatch } from "../../kernel";
 import { QUICK_SYMBOL_KEYS, type QuickSymbolKey } from "../../kernel/quickSymbols";
-import { shortcutGroupLabel, shortcutGroupQueue, type ShortcutGroupsState } from "../../kernel/shortcutGroups";
+import { shortcutGroupName, shortcutGroupQueue, type ShortcutGroupsState } from "../../kernel/shortcutGroups";
 import Sortable from "sortablejs";
 import type { KernelClient, KernelCommand } from "./bridge/kernelClient";
 import { EditorSurface } from "./editor/editorSurface";
@@ -550,7 +550,7 @@ export class V12FormalUi {
       bubble.draggable = true;
       bubble.className = `v12-shortcut-bubble v12-group-bubble${entry.active ? " is-active" : ""}`;
       bubble.dataset.shortcutGroup = entry.group.id; bubble.dataset.gid = String(entry.gid);
-      bubble.textContent = `${entry.gid} ${entry.label}`;
+      bubble.textContent = `${entry.gid} ${shortcutGroupName(entry.group)}`;
       bubble.title = `快捷字符组 ${entry.gid}${entry.active ? "（当前组）" : ""}：${entry.label}\\nCtrl+↑↓ 切换当前组`;
       bubble.style.cssText = `position:absolute;display:inline-flex;align-items:center;height:20px;max-width:150px;padding:0 8px;box-sizing:border-box;border:1px solid ${entry.active ? "#ece8ff" : "#a39ae3"};border-radius:10px;background:${entry.active ? "rgba(128,112,214,.48)" : "rgba(128,112,214,.17)"};color:#f0ecff;font:10.5px/18px system-ui,'Microsoft YaHei UI',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;pointer-events:auto;box-shadow:${entry.active ? "0 0 0 1px rgba(236,232,255,.35),0 0 8px rgba(150,132,255,.4)" : "0 1px 4px rgba(0,0,0,.22)"}`;
       bubble.addEventListener("click", (event) => { event.preventDefault(); event.stopPropagation(); this.dispatch({ type: "set-shortcut-groups", state: { ...state, activeId: entry.group.id } }); this.editor.focusEditor(); });
@@ -581,7 +581,7 @@ export class V12FormalUi {
         return;
       }
       const rect = panel.getBoundingClientRect();
-      const row = Math.max(0, Math.min(2, Math.floor((event.clientY - rect.top) / 22))) as 0 | 1 | 2;
+      const row = Math.max(0, Math.min(1, Math.floor((event.clientY - rect.top) / 22))) as 0 | 1;
       const x = Math.max(8, Math.round(event.clientX - rect.left - offsetX));
       this.dispatch({ type: "set-shortcut-groups", state: { ...state, placements: { ...state.placements, [id]: { enabled: true, row, x, ...(old?.color ? { color: old.color } : {}) } } } });
     };
@@ -673,7 +673,7 @@ export class V12FormalUi {
     const lead = this.document.createElement("span");
     lead.className = "v12-ctrl-hint-lead";
     const activeGroup = view.state.shortcutGroups ? shortcutGroupQueue(view.state.shortcutGroups).find((item) => item.active) : undefined;
-    lead.textContent = activeGroup ? `按住 Ctrl · 当前组 ${activeGroup.gid} ${activeGroup.label} · Ctrl+↑↓ 切换组` : "按住 Ctrl";
+    lead.textContent = activeGroup ? `按住 Ctrl · 当前组 ${activeGroup.gid} ${shortcutGroupName(activeGroup.group)} · Ctrl+↑↓ 切换组` : "按住 Ctrl";
     bar.appendChild(lead);
     for (const item of items) {
       const chip = this.document.createElement("span");
@@ -1237,11 +1237,11 @@ export class V12FormalUi {
     if (!state) return "";
     const dormant = state.groups.filter((group) => state.placements[group.id]?.enabled !== true);
     const colors = ["#a39ae3", "#8b82d9", "#b8adf0", "#7b70c9"];
-    const caps = dormant.slice(0, 4).map((group, index) => `<button type="button" tabindex="-1" draggable="true" data-drag-group="${esc(group.id)}" class="v12-folder-cap p${index + 1}" style="--c:${colors[index % colors.length]}" data-action="enable-shortcut-group" data-shortcut-group="${esc(group.id)}" title="启用快捷字符组：${esc(shortcutGroupLabel(group.symbols))}" aria-label="启用快捷字符组 ${esc(shortcutGroupLabel(group.symbols))}"></button>`).join("");
+    const caps = dormant.slice(0, 4).map((group, index) => `<button type="button" tabindex="-1" draggable="true" data-drag-group="${esc(group.id)}" class="v12-folder-cap p${index + 1}" style="--c:${colors[index % colors.length]}" data-action="enable-shortcut-group" data-shortcut-group="${esc(group.id)}" title="启用快捷字符组：${esc(shortcutGroupName(group))}" aria-label="启用快捷字符组 ${esc(shortcutGroupName(group))}"></button>`).join("");
     const alone = view.state.managedActivation === true ? "" : " v12-group-folder-top";
     const icon = `<div class="v12-folder v12-folder-compact v12-group-folder${alone}${this.groupFolderOpen ? " is-open" : ""}" data-shortcut-group-folder aria-label="停用快捷字符组文件夹"><span class="tab"></span><span class="frame"></span><span class="bunch">${caps}</span><span class="lip"></span><span class="badge">${dormant.length}</span><button type="button" tabindex="-1" class="v12-folder-toggle" data-action="toggle-group-folder" aria-expanded="${this.groupFolderOpen}" title="快捷字符组文件夹：停用组无 gid，以 x 占位；点击展开或直接拖入气泡栏"></button></div>`;
     if (!this.groupFolderOpen) return icon;
-    const items = dormant.length ? dormant.map((group) => `<button type="button" tabindex="-1" draggable="true" data-drag-group="${esc(group.id)}" class="v12-dormant-item v12-group-dormant-item" data-action="enable-shortcut-group" data-shortcut-group="${esc(group.id)}" title="拖入气泡栏或点击启用，并动态分配 gid"><span class="x-placeholder">x</span><span class="word">${esc(shortcutGroupLabel(group.symbols))}</span></button>`).join("") : '<div class="v12-dormant-empty">文件夹是空的</div>';
+    const items = dormant.length ? dormant.map((group) => `<button type="button" tabindex="-1" draggable="true" data-drag-group="${esc(group.id)}" class="v12-dormant-item v12-group-dormant-item" data-action="enable-shortcut-group" data-shortcut-group="${esc(group.id)}" title="拖入气泡栏或点击启用，并动态分配 gid"><span class="x-placeholder">x</span><span class="word">${esc(shortcutGroupName(group))}</span></button>`).join("") : '<div class="v12-dormant-empty">文件夹是空的</div>';
     return `${icon}<div class="v12-folder-drawer v12-group-folder-drawer" role="dialog" aria-label="停用快捷字符组"><div class="otab"></div><div class="ohead"><span class="ficon" style="color:#d8d1ff;font-size:16px">⌘</span><span class="otitle">快捷字符组 <span class="ocount">${dormant.length}</span></span><span class="osub">x = 尚未分配 gid</span><button type="button" tabindex="-1" class="collapse-pill" data-action="close-group-folder" aria-label="收起快捷字符组文件夹"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="rule"></div><div class="open-note"><i></i>停用组退出队列 · 启用后自动计算 gid</div><div class="items">${items}</div><div class="lip2"></div></div>`;
   }
 

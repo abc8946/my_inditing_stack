@@ -23,7 +23,7 @@ describe("root-level global settings views", () => {
     const state = { ...initial, groups: [...initial.groups, { id: "g-test", symbols: { ...initial.groups[0]!.symbols, "5": "自定义" } }] };
     receive({ type: "save-groups", state });
     expect(save).toHaveBeenCalledWith(state); expect(notify).toHaveBeenCalledTimes(1); await Promise.resolve();
-    expect(posted).toContainEqual({ type: "saved", ok: true, message: "已保存全局快捷字符组：2 组" });
+    expect(posted).toContainEqual({ type: "saved", ok: true, message: `已保存全局快捷字符组：${state.groups.length} 组` });
   });
   it("plugins live in their own root view, show pinned metadata and persist toggle", async () => {
     const manifest = { schema: 1, id: "rime-ice", title: "雾凇拼音（雾凇词库）", kind: "general-lexicon", version: "1b6b7d8", upstream: "https://github.com/iDvel/rime-ice", commit: "1b6b7d8f02889df9a7fb17e6597bcb4b3835c8f9", archive: "upstream.tar.gz", archiveBytes: 100, archiveSha256: "a".repeat(64), license: "GPL-3.0-only", bundled: true, enabledByDefault: false, adapter: "rime-ice-v1", sourceUnmodified: true, runtimeBoundary: "只读纯文本词表，不执行 Lua。" } as const;

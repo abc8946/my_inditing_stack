@@ -1,7 +1,7 @@
 import { DEFAULT_QUICK_SYMBOLS, QUICK_SYMBOL_KEYS, normalizeQuickSymbols, type QuickSymbolKey, type QuickSymbols } from "./quickSymbols";
 
 /** Persistent identity only; the public gid is always derived from queue order. */
-export interface ShortcutGroup { id: string; symbols: QuickSymbols; }
+export interface ShortcutGroup { id: string; name?: string; symbols: QuickSymbols; }
 export interface ShortcutGroupPlacement { enabled: boolean; row: 0 | 1 | 2; x: number; color?: string; }
 export interface ShortcutGroupsState {
   schema: 1;
@@ -9,14 +9,33 @@ export interface ShortcutGroupsState {
   groups: ShortcutGroup[];
   placements: Record<string, ShortcutGroupPlacement>;
   activeId: string | null;
+  /** Version of the named built-in catalog already offered in this global store. */
+  builtinCatalogVersion?: 1;
 }
 export interface ShortcutGroupQueueEntry { group: ShortcutGroup; placement: ShortcutGroupPlacement; gid: number; active: boolean; label: string; }
 
 export const SHORTCUT_GROUP_COLOR = "#a39ae3";
 export const emptyQuickSymbols = (): QuickSymbols => Object.fromEntries(QUICK_SYMBOL_KEYS.map((key) => [key, ""])) as unknown as QuickSymbols;
 
+/** Native named presets offered once; only the classic group is initially pinned. */
+export const BUILTIN_NAMED_GROUPS: ReadonlyArray<{ id: string; name: string; symbols: QuickSymbols; enabled: boolean }> = [
+  { id: "default", name: "经典颜文字", enabled: true, symbols: { ...DEFAULT_QUICK_SYMBOLS } },
+  { id: "builtin-cheerful", name: "开心庆祝", enabled: false, symbols: { "5": "ヽ(✿ﾟ▽ﾟ)ノ", "6": "\\(≧▽≦)/", "7": "ヾ(≧▽≦*)o", "8": "(*^▽^*)", "9": "ヽ(o＾▽＾o)ノ", "0": "(๑˃ᴗ˂)ﻭ", "-": "＼(＾▽＾)／", "=": "✧*｡٩(ˊᗜˋ*)و✧*｡" } },
+  { id: "builtin-cute", name: "卖萌日常", enabled: false, symbols: { "5": "(｡･ω･｡)ﾉ♡", "6": "(๑•́ ₃ •̀๑)", "7": "(づ｡◕‿‿◕｡)づ", "8": "(｡•̀ᴗ-)✧", "9": "ฅ^•ﻌ•^ฅ", "0": "(｡>﹏<｡)", "-": "(´,,•ω•,,)♡", "=": "(≧ω≦)" } },
+  { id: "builtin-shrug", name: "无奈吐槽", enabled: false, symbols: { "5": "(￣▽￣)\"", "6": "╮(╯▽╰)╭", "7": "(；一_一)", "8": "(╯‵□′)╯︵┻━┻", "9": "(｡･∀･)ﾉﾞ", "0": "(￣ω￣;)", "-": "（´Д`）", "=": "(ノへ￣、)" } },
+];
+
+export function shortcutGroupName(group: Pick<ShortcutGroup, "name" | "symbols">): string {
+  const name = typeof group.name === "string" ? group.name.trim() : "";
+  return name || shortcutGroupLabel(group.symbols);
+}
+
 export function createDefaultShortcutGroups(symbols: QuickSymbols = { ...DEFAULT_QUICK_SYMBOLS }, id = "default"): ShortcutGroupsState {
-  return { schema: 1, initialized: true, groups: [{ id, symbols: normalizeQuickSymbols(symbols) }], placements: { [id]: { enabled: true, row: 0, x: 8, color: SHORTCUT_GROUP_COLOR } }, activeId: id };
+  if (id !== "default") return { schema: 1, initialized: true, builtinCatalogVersion: 1, groups: [{ id, name: "自定义组", symbols: normalizeQuickSymbols(symbols) }], placements: { [id]: { enabled: true, row: 0, x: 8, color: SHORTCUT_GROUP_COLOR } }, activeId: id };
+  const groups: ShortcutGroup[] = BUILTIN_NAMED_GROUPS.map((preset) => ({ id: preset.id, name: preset.name, symbols: preset.id === id ? normalizeQuickSymbols(symbols) : { ...preset.symbols } }));
+  const placements: Record<string, ShortcutGroupPlacement> = {};
+  for (const preset of BUILTIN_NAMED_GROUPS) if (preset.enabled) placements[preset.id] = { enabled: true, row: 0, x: 8, color: SHORTCUT_GROUP_COLOR };
+  return { schema: 1, initialized: true, builtinCatalogVersion: 1, groups, placements, activeId: id };
 }
 
 export function normalizeShortcutGroups(input: unknown): ShortcutGroupsState {
@@ -30,24 +49,33 @@ export function normalizeShortcutGroups(input: unknown): ShortcutGroupsState {
     const id = typeof item.id === "string" && item.id.length > 0 && item.id.length <= 80 ? item.id : `group-${groups.length + 1}`;
     if (seen.has(id)) continue;
     seen.add(id);
-    groups.push({ id, symbols: normalizeQuickSymbols(item.symbols) });
+    const name = typeof item.name === "string" ? item.name.trim().slice(0, 40) : "";
+    groups.push({ id, ...(name ? { name } : {}), symbols: normalizeQuickSymbols(item.symbols) });
   }
-  if (groups.length === 0) groups.push({ id: "default", symbols: { ...DEFAULT_QUICK_SYMBOLS } });
+  if (groups.length === 0) groups.push({ id: "default", name: "经典颜文字", symbols: { ...DEFAULT_QUICK_SYMBOLS } });
+  let catalog = raw.builtinCatalogVersion === 1 ? 1 : 0;
+  if (catalog === 0) {
+    // One-time upgrade: native named presets appear dormant; never overwrite existing groups.
+    const defaultGroup = groups.find((g) => g.id === "default"); if (defaultGroup && !defaultGroup.name) defaultGroup.name = "经典颜文字";
+    for (const preset of BUILTIN_NAMED_GROUPS) if (!groups.some((g) => g.id === preset.id)) { groups.push({ id: preset.id, name: preset.name, symbols: { ...preset.symbols } }); catalog = 1; }
+    if (groups.some((g) => BUILTIN_NAMED_GROUPS.some((p) => p.id === g.id))) catalog = 1;
+  }
   const placements: Record<string, ShortcutGroupPlacement> = {};
   const rawPlacements = typeof raw.placements === "object" && raw.placements !== null ? raw.placements : {};
   for (const group of groups) {
     const value = (rawPlacements as Record<string, unknown>)[group.id];
     if (typeof value !== "object" || value === null) continue;
     const p = value as Partial<ShortcutGroupPlacement>;
+    const row = p.row === 2 || p.row === 1 ? 1 : 0; // no third-row placement: legacy row 2 folds back into row 1
     placements[group.id] = {
       enabled: p.enabled === true,
-      row: p.row === 1 || p.row === 2 ? p.row : 0,
+      row,
       x: typeof p.x === "number" && Number.isFinite(p.x) ? Math.max(0, Math.round(p.x)) : 8,
       ...(typeof p.color === "string" && /^#[0-9a-fA-F]{3,8}$/.test(p.color) ? { color: p.color } : {}),
     };
   }
   const activeId = typeof raw.activeId === "string" && groups.some((g) => g.id === raw.activeId) ? raw.activeId : (groups.find((g) => placements[g.id]?.enabled)?.id ?? null);
-  return { schema: 1, initialized: raw.initialized !== false, groups, placements, activeId };
+  return { schema: 1, initialized: raw.initialized !== false, ...(catalog === 1 ? { builtinCatalogVersion: 1 as const } : {}), groups, placements, activeId };
 }
 
 export function shortcutGroupLabel(symbols: Partial<QuickSymbols>): string {
