@@ -1,0 +1,93 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><style>
+*{box-sizing:border-box}html,body{margin:0}body{width:1500px;height:800px;overflow:hidden;background:#0d0f15;color:#edf0f7;font-family:"Microsoft YaHei UI","Microsoft YaHei","Segoe UI",sans-serif}
+.board{position:relative;width:1500px;height:800px;overflow:hidden;background:radial-gradient(720px 390px at 13% 0%,rgba(102,129,255,.11),transparent 68%),radial-gradient(700px 390px at 90% 4%,rgba(239,100,104,.11),transparent 67%),linear-gradient(155deg,#11141c,#0c0e14)}
+.board:before{content:"";position:absolute;inset:0;opacity:.12;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:40px 40px;mask-image:linear-gradient(to bottom,black,transparent 85%)}
+.head{position:absolute;left:64px;right:64px;top:32px;height:44px;display:flex;align-items:center}.mark{width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(145deg,#5576ec,#8d67e9 55%,#d96670);box-shadow:0 7px 18px rgba(85,103,230,.3);font:700 23px Georgia,serif;padding-bottom:2px}.brand{margin-left:12px;font:650 21px "Segoe UI",sans-serif}.sub{margin-left:11px;color:#9fa9be;font-size:14px}.tag{margin-left:19px;padding-left:19px;border-left:1px solid #343b4b;color:#8793ab;font-size:13px;letter-spacing:.4px}.pill{margin-left:auto;border:1px solid rgba(239,100,104,.34);background:rgba(239,100,104,.075);border-radius:99px;padding:7px 13px;color:#ffb4b7;font-size:12px}
+.title{position:absolute;left:64px;top:104px;font-size:27px;font-weight:650;letter-spacing:.4px}.title span{color:#ff9da1}.lead{position:absolute;left:64px;top:148px;color:#8d98ad;font-size:14.5px;letter-spacing:.3px}
+.flow{position:absolute;left:64px;top:202px;width:1372px;height:390px;display:flex;align-items:stretch;gap:0}
+.step{position:relative;width:410px;height:390px;border-radius:20px;border:1px solid #2d3545;background:linear-gradient(160deg,#1d2230,#151923);box-shadow:0 14px 34px rgba(0,0,0,.26)}
+.step.red{border-color:rgba(239,100,104,.38);background:linear-gradient(160deg,#271a24,#17171f)}
+.arrow{width:71px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;color:#8594af;font-size:12px}.arrow svg{filter:drop-shadow(0 3px 5px rgba(100,140,255,.25))}
+.step-no{position:absolute;left:20px;top:19px;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:#293248;border:1px solid #435375;color:#d6e0ff;font:700 13px "Segoe UI",sans-serif}.step.red .step-no{background:rgba(255,153,158,.13);border-color:rgba(255,166,169,.32);color:#ffc4c6}
+.step h3{position:absolute;left:58px;top:20px;margin:0;font-size:18px;font-weight:650;letter-spacing:.25px}.step.red h3{color:#ffd4d5}
+.step p{position:absolute;left:24px;top:330px;right:24px;margin:0;font-size:13px;line-height:1.7;color:#8e9ab0}.step p b{color:#d6def0;font-weight:500}
+/* active bubble samples: real design language, enlarged for the diagram */
+.lane{position:absolute;left:24px;right:24px;top:86px;height:112px;border-radius:12px;border:1px solid rgba(81,94,120,.42);background:rgba(12,15,22,.35);box-shadow:inset 0 2px 10px rgba(0,0,0,.17)}
+.lane .line{position:absolute;left:0;right:0;top:56px;border-top:1px dashed rgba(108,123,150,.2)}
+.demo-bubble{position:absolute;height:34px;display:inline-flex;align-items:center;gap:7px;padding:0 14px 0 11px;border-radius:17px;border:1px solid color-mix(in srgb,var(--c) 82%,white 0%);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 22%,#202633),color-mix(in srgb,var(--c) 11%,#181c26));color:#f3f5fa;font-size:14.5px;font-weight:500;box-shadow:0 2px 7px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.07);white-space:nowrap}
+.grip{display:grid;grid-template-columns:repeat(2,2.5px);gap:2.5px;opacity:.64}.grip i{display:block;width:2.5px;height:2.5px;border-radius:50%;background:var(--c)}
+.demo-bubble.under .txt{text-decoration:underline;text-decoration-color:var(--c);text-decoration-thickness:1.4px;text-underline-offset:4px}
+.no-check{position:absolute;left:25px;top:220px;height:44px;display:flex;align-items:center;gap:11px;padding:0 15px;border:1px solid rgba(255,160,164,.25);border-radius:11px;background:rgba(239,104,110,.07);color:#e9b6b9;font-size:14px;z-index:3}.no-check .cross{width:22px;height:22px;border-radius:6px;border:1px solid #e97378;display:grid;place-items:center;color:#ffadb1;font-size:15px;line-height:1;background:rgba(239,104,110,.13)}
+.note-small{position:absolute;left:25px;top:278px;color:#73819a;font-size:12px;letter-spacing:.25px}
+/* folder closed enlarged to 2x for schematic clarity only */
+.folder-demo{position:absolute;left:50%;top:100px;transform:translateX(-50%) scale(2);transform-origin:center top;filter:drop-shadow(0 6px 9px rgba(29,5,12,.55));font-family:"Microsoft YaHei UI","Microsoft YaHei","Segoe UI",sans-serif}
+.folder-demo .tab{position:absolute;left:4px;top:0;width:27px;height:10px;border-radius:6px 8px 0 0;background:linear-gradient(#bd4650,#98323f);border:1px solid rgba(255,168,172,.5);border-bottom:0}
+.folder-demo .frame{position:absolute;left:0;right:0;top:5px;bottom:0;border-radius:5px 7px 9px 9px;border:1.15px solid #ff7379;background:linear-gradient(155deg,#7c2836 0%,#541d2a 51%,#391622 100%);box-shadow:inset 0 1px 0 rgba(255,211,213,.22),inset 0 7px 13px rgba(255,134,141,.085),0 0 0 2.5px rgba(239,104,110,.06)}
+.folder-demo .badge{position:absolute;z-index:20;right:-4px;top:1px;min-width:15px;height:14px;padding:0 3px;display:grid;place-items:center;border-radius:8px;background:#ffd0d2;color:#621f2c;font:700 8px "Segoe UI",sans-serif;border:.8px solid rgba(255,255,255,.55);box-shadow:0 2px 4px rgba(0,0,0,.32);font-style:normal}
+.folder-demo .bunch{position:absolute;left:3px;right:0;top:11px;height:21px;z-index:4}
+.cap{position:absolute;bottom:0;width:25px;height:21px;border-radius:11px 11px 12px 8px;background:linear-gradient(155deg,color-mix(in srgb,var(--c) 94%,white 0%) 0%,var(--c) 32%,color-mix(in srgb,var(--c) 62%,#251825) 100%);border:.9px solid color-mix(in srgb,var(--c) 55%,white 16%);border-bottom-color:rgba(29,12,19,.48);box-shadow:-1px 0 3px rgba(16,5,10,.23),inset 0 1px 0 rgba(255,255,255,.3);opacity:.96}
+.cap:after{content:"";position:absolute;left:6px;top:3px;width:7px;height:2.5px;border-radius:8px;background:rgba(255,255,255,.26)}
+.cap.p1{--c:#42d2e4;left:0;z-index:1}.cap.p2{--c:#e77af5;left:9px;z-index:2}.cap.p3{--c:#ff6c7e;left:18px;z-index:3}.cap.p4{--c:#bba8ff;left:27px;z-index:4}
+.folder-demo .lip{position:absolute;z-index:8;left:1.5px;right:1.5px;bottom:1px;height:16px;border-radius:4px 6px 8px 8px;border-top:.9px solid rgba(255,170,174,.62);background:linear-gradient(180deg,#9b3442 0%,#6d2634 42%,#51202b 100%);box-shadow:inset 0 1px 0 rgba(255,213,215,.13)}
+.folder-demo .lip:after{content:"";position:absolute;left:50%;bottom:5px;width:16px;height:1.5px;border-radius:2px;background:rgba(255,198,201,.22);transform:translateX(-50%)}
+.folder-demo .click-unused{position:absolute;z-index:30;left:20px;top:29px;font-size:9px;color:#ffd9da;letter-spacing:.2px;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.callout{position:absolute;left:50%;transform:translateX(-50%);top:207px;padding:8px 13px;border-radius:9px;border:1px solid rgba(255,171,175,.26);background:rgba(70,25,37,.72);color:#ffc4c6;font-size:12.5px;white-space:nowrap}.callout b{color:#fff0f0;font-weight:600}
+.dormant-names{position:absolute;left:48px;right:48px;top:259px;display:flex;justify-content:center;gap:9px}.dormant-names span{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:99px;border:1px solid color-mix(in srgb,var(--c) 48%,transparent);background:color-mix(in srgb,var(--c) 9%,#1a1b24);color:#d9e0ee;font-size:12px}.dormant-names i{display:block;width:9px;height:9px;border-radius:50%;background:var(--c)}
+/* stacked mini folders in step 3? use capacity strip bottom */
+.capacity{position:absolute;left:64px;right:64px;top:624px;height:113px;border-radius:18px;border:1px solid #2c3444;background:linear-gradient(160deg,rgba(27,32,44,.88),rgba(20,24,34,.88));display:flex;align-items:center;padding:0 27px;gap:21px}
+.capacity-title{width:166px}.capacity-title b{display:block;font-size:15px;font-weight:650;color:#e8ecf6}.capacity-title span{display:block;margin-top:7px;color:#7e8aa1;font-size:12px;line-height:1.6}
+.slots{position:relative;width:78px;height:104px;display:flex;flex-direction:column;align-items:center;gap:5px;justify-content:center;border-left:1px dashed #3d495d;border-right:1px dashed #3d495d}
+.slots .slot{position:relative;height:42px;display:flex;align-items:center;justify-content:center;color:#627189;font-size:11px}.slots .slot.ghost{border:1px dashed rgba(255,138,143,.47);border-radius:8px;width:61px;background:rgba(255,139,145,.04);color:#b5676f}
+.measure{width:76px;color:#92a0b8;font-size:12px;line-height:1.7}.measure b{color:#cbd6eb;font-weight:500}.measure code{font:600 12px "Segoe UI",sans-serif;color:#ffb7ba;background:rgba(239,100,104,.09);border-radius:4px;padding:1px 4px}
+.rules{flex:1;margin-left:10px;padding-left:26px;border-left:1px solid #303b4d;display:grid;grid-template-columns:1fr 1fr;gap:9px 26px;color:#9aa6bb;font-size:12.5px;line-height:1.45}.rules b{color:#dfe5f1;font-weight:600}.rules i{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:5px;margin-right:6px;font:700 11px "Segoe UI",sans-serif;font-style:normal;background:#293550;color:#d3dfff}.rules .red i{background:rgba(255,144,149,.13);color:#ffc0c3}
+.foot{position:absolute;left:65px;right:65px;top:760px;display:flex;color:#505d75;font-size:11px;letter-spacing:.35px}.foot b{font:650 9.5px "Segoe UI",sans-serif;color:#7889a5;letter-spacing:1.1px}.foot .r{margin-left:auto;color:#596780}
+</style></head><body><div class="board">
+<div class="head"><div class="mark">I</div><div class="brand">Inditing</div><div class="sub">文本创作输入栈</div><div class="tag">气泡回收 · 交互示意图</div><span class="pill">交互示意 · 不是比例截图</span></div>
+<div class="title">位置就是开关，<span>文件夹不是垃圾桶</span></div>
+<div class="lead">上屏气泡没有启用复选框；拖入红文件夹只是停用并保留身份，随时可以点选或拖回。</div>
+<div class="flow">
+  <div class="step"><span class="step-no">1</span><h3>上屏气泡 · 在轨道上即启用</h3>
+    <div class="lane"><div class="line"></div>
+      <div class="demo-bubble" style="--c:#60a5fa;left:22px;top:11px"><span class="grip"><i></i><i></i><i></i><i></i></span><span class="txt">缓缓</span></div>
+      <div class="demo-bubble under" style="--c:#94d17e;left:132px;top:11px"><span class="grip"><i></i><i></i><i></i><i></i></span><span class="txt">夜色</span></div>
+      <div class="demo-bubble" style="--c:#c4b5fd;left:105px;top:57px"><span class="grip"><i></i><i></i><i></i><i></i></span><span class="txt">应当</span></div>
+      <div class="demo-bubble" style="--c:#f6a35c;left:251px;top:57px"><span class="grip"><i></i><i></i><i></i><i></i></span><span class="txt">不过</span></div>
+    </div>
+    <div class="no-check"><span class="cross">×</span>这里没有“启用”勾选框</div><div class="note-small">下划线仍只提示锚点／别名类别，不再写文字标签</div>
+    <p><b>在面板上 ＝ 生效。</b>可以直接点击别名气泡循环默认词，或拖动改变行与横向位置。</p>
+  </div>
+  <div class="arrow"><svg width="48" height="28" viewBox="0 0 48 28"><path d="M3 14h37m-9-8l9 8-9 8" fill="none" stroke="#8da7ff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg><span>拖入</span></div>
+  <div class="step red"><span class="step-no">2</span><h3>拖入红文件夹 · 只停用不删除</h3>
+    <div class="folder-demo" aria-hidden="true"><div class="tab"></div><div class="frame"></div><div class="bunch"><i class="cap p1"></i><i class="cap p2"></i><i class="cap p3"></i><i class="cap p4"></i></div><div class="lip"></div><div class="badge">4</div></div>
+    <div class="callout"><b>4 个停用气泡重叠</b> · 每个露出的色帽都能单独点选</div>
+    <div class="dormant-names"><span style="--c:#bba8ff"><i></i>它</span><span style="--c:#45d6e6"><i></i>倾听</span><span style="--c:#e879f9"><i></i>已经</span><span style="--c:#ff6b7a"><i></i>其实</span></div>
+    <p>松手即收进右下红文件夹：<b>不丢名称、颜色、默认词或配置</b>。它不再占上屏轨道，只留下重叠的颜色耳标。</p>
+  </div>
+  <div class="arrow"><svg width="48" height="28" viewBox="0 0 48 28"><path d="M3 14h37m-9-8l9 8-9 8" fill="none" stroke="#ffa0a6" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg><span>点击展开／取出</span></div>
+  <div class="step"><span class="step-no">3</span><h3>点选或拖出 · 恢复上屏</h3>
+    <div style="position:absolute;left:48px;top:85px;display:flex;gap:28px;align-items:center">
+      <div style="position:relative;width:92px;height:140px;border:1px solid rgba(255,137,143,.33);border-radius:14px;background:linear-gradient(160deg,#4d202c,#281720);box-shadow:0 10px 22px rgba(0,0,0,.25)">
+        <div style="position:absolute;left:10px;right:10px;top:12px;color:#ffd1d3;font-size:11px;font-weight:650">停用气泡 <span style="color:#ff9da1">4</span></div>
+        <div style="position:absolute;left:9px;top:38px;display:flex;flex-direction:column;gap:7px">
+          <span style="height:19px;width:70px;display:flex;align-items:center;gap:5px;padding:0 7px;border-radius:10px;border:1px solid rgba(187,168,255,.62);background:rgba(187,168,255,.09);font-size:10px;color:#f4efff"><i style="width:8px;height:8px;border-radius:50%;background:#bba8ff"></i>它</span>
+          <span style="height:19px;width:70px;display:flex;align-items:center;gap:5px;padding:0 7px;border-radius:10px;border:1px solid rgba(69,214,230,.57);background:rgba(69,214,230,.08);font-size:10px;color:#effdff;text-decoration:underline;text-decoration-color:#45d6e6;text-underline-offset:2px"><i style="width:8px;height:8px;border-radius:50%;background:#45d6e6"></i>倾听</span>
+          <span style="height:19px;width:70px;display:flex;align-items:center;gap:5px;padding:0 7px;border-radius:10px;border:1px solid rgba(232,121,249,.56);background:rgba(232,121,249,.08);font-size:10px;color:#fff">已经</span>
+          <span style="height:19px;width:70px;display:flex;align-items:center;gap:5px;padding:0 7px;border-radius:10px;border:1px solid rgba(255,107,122,.56);background:rgba(255,107,122,.08);font-size:10px;color:#fff">其实</span>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;color:#cad5e9;font-size:13px;line-height:1.5">
+        <div><b style="color:#ffd0d2">点选</b><br><span style="color:#8d9bb2">立即恢复上屏</span></div>
+        <div><b style="color:#ffd0d2">拖出</b><br><span style="color:#8d9bb2">放回任意一行任意位置</span></div>
+        <div><b style="color:#ffd0d2">再按一次文件夹</b><br><span style="color:#8d9bb2">收起抽屉，回到色帽</span></div>
+      </div>
+    </div>
+    <p><b>点选恢复</b>：抽屉内仍用颜色＋下划线区分原有类别；恢复后从文件夹消失，重新出现在上屏区域。</p>
+  </div>
+</div>
+<div class="capacity"><div class="capacity-title"><b>右侧功能区竖向可放两枚</b><span>不占中央气泡区 · 不撑高第三行</span></div>
+  <div class="slots"><div class="slot"><span style="transform:scale(.77);transform-origin:center"><span style="display:inline-block;width:61px;height:42px;border-radius:8px;border:1.5px solid #ff7379;background:linear-gradient(155deg,#7c2836,#541d2a);position:relative"><span style="position:absolute;left:15px;top:8px;width:22px;height:18px;border-radius:10px;background:linear-gradient(#42d2e4,#2a99af)"></span><span style="position:absolute;left:24px;top:8px;width:22px;height:18px;border-radius:10px;background:linear-gradient(#bba8ff,#7958cf)"></span><span style="position:absolute;left:5px;right:5px;bottom:4px;height:14px;border-radius:5px;background:#6d2634"></span></span></span></div><div class="slot ghost">+ 第二枚</div></div>
+  <div class="measure"><code>42px</code> 第一枚<br><code> 4px </code> 间距<br><code>42px</code> 第二枚<br><b>合计 88px</b> ≤ 约90px留白</div>
+  <div class="rules"><div><i>1</i><b>拖入即停用</b>　高亮红文件夹，松开收进去</div><div><i>2</i><b>颜色只用于辨认</b>　停用气泡不显示文字，点色帽即可恢复</div><div><i>3</i><b>不占上屏空间</b>　只影响文件夹内的收纳，不改变三行布局</div><div class="red"><i>4</i><b>不再有垃圾桶／反转按钮</b>　原先的启用勾选逻辑也由位置取代</div></div>
+</div>
+<div class="foot"><b>INDITING / INTERACTION SCHEMATIC 02</b><span style="margin:0 8px">·</span>上屏＝启用，入夹＝停用，点选／拖出＝恢复<span class="r">示意图中的图标与气泡为辨读放大展示；最终尺寸、位置以界面效果图为准</span></div>
+</div></body></html>
