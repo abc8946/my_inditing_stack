@@ -149,3 +149,11 @@
 - 去掉顶层及键盘层独立「别名设置…」节点；别名设置入口仅保留在别名气泡上的 F2（Enter 仍快速循环默认词）。
 - 层顺序：普通别名气泡 → 红色普通停用文件夹 → 启用的快捷建议气泡 → 青色快捷停用文件夹 → 回绕。E2E同步断言无独立节点。
 - 复核 Ctrl+5…=：默认颜文字已在 kernel/quickSymbols.ts 与 V12 handleQuickHotkey 实现，工作区配置可改写；v12-quick-hotkeys-e2e（22 checks）通过，并支持 V12_HOTKEYS_URL。
+
+## 最终综合用户场景回归
+
+- 新增独立重写的 `scripts/final-user-scenarios-e2e.mjs`（`pnpm scenarios:final`，可用 `V12_SCENARIOS_URL` 指向隔离实例）；每个场景使用全新浏览器上下文，监听未捕获页面错误。
+- 11 个真实 Chromium 场景全部通过：1）直接英文不触发、IME 组合中不查询不弹层、最终释放查询与两行候选；2）逗号交接高亮、末页空预览保留行高、数字只选高亮行、一步撤销；3）Esc 不捕获、绿色灯关闭后只替换不学习、偏好跨刷新保留；4）仅在当前拉丁串区间替换，周围文字与光标正确；5）顶排单行、明确标签、Backspace 不显示“跟随”、语音普通禁用、高谬一键开关/配置/跨刷新持久化；6）常驻 Tab 完整序列、气泡层顺序/回绕、快捷气泡 Enter 行位、青文件夹抽屉恢复与 Esc 分层；7）别名 Enter 循环、F2 设置已有默认、Tab 受控；8）普通锚点红文件夹展开/真实恢复、红分割线与不重叠布局；9）快捷右键停用进文件夹、抽屉恢复、菜单恢复、左键行位、无底部灰气泡且不改正文；10）新手模式全部隔离与切回恢复；11）Ctrl+5 颜文字与替换面板原三步 Tab 路径。
+- 同时通过：`pnpm typecheck`；单元/组件 Vitest 32 文件 422 项；`pnpm suggest:ui`；`pnpm gateway:v12`；`pnpm hotkeys:v12`（22 checks）；`pnpm voice:kernel`；`pnpm replacement:v12`（18 assertions）；V12 workflow E2E；V12 resilience E2E（5 suites，含900步混合操作不变量）。
+- 旧 `scripts/v12-scenario-e2e.mjs` 首个 character-token 族仍断言 Token 模式下从字符游标4按右移到5（逐字保护），与当前内核单测 `v2-editor-units.test.ts` 中 `你好世界` 按词 token →6 的现行规则不符；属遗留断言，未为通过而更改内核或整套旧脚本。
+- 测试中确认：多个停用项叠为颜色帽时，最上层帽可直接点选；被其覆盖的下层项通过展开文件夹抽屉列表恢复，避免强制点击假通过。
