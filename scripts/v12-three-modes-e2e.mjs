@@ -70,7 +70,7 @@ try {
     const { context, page } = await open("novice-full");
     try {
       const cls = await page.locator(".app").getAttribute("class");
-      assert.match(cls, /\badv\b/); assert.match(cls, /\bguided\b/); assert.match(cls, /has-shortcuts/);
+      assert.match(cls, /\badv\b/); assert.match(cls, /\bguided\b/); assert.doesNotMatch(cls, /has-shortcuts/);
       const table = page.locator(".v12-guided-table");
       await table.waitFor({ state: "visible" });
       const text = await table.innerText();
@@ -78,9 +78,10 @@ try {
       assert.equal(await page.locator(".v12-quick-menu-btn").count(), 1);
       assert.equal(await page.locator(".v12-voice-split").count(), 1);
       assert.equal(await page.locator(".v12-bubble-gateway-btn").count(), 1);
-      const bars = await page.evaluate(() => ({ bottom: document.querySelector(".bottom-row").getBoundingClientRect().height, fn: document.querySelector(".fn-pane").getBoundingClientRect().height, tray: document.querySelector(".v12-shortcut-tray").getBoundingClientRect().toJSON(), table: document.querySelector(".v12-guided-table").getBoundingClientRect().toJSON(), enter: document.querySelector(".rl-row.enter").getBoundingClientRect().toJSON() }));
+      const bars = await page.evaluate(() => ({ bottom: document.querySelector(".bottom-row").getBoundingClientRect().height, fn: document.querySelector(".fn-pane").getBoundingClientRect().height, panel: document.querySelector(".v12-bubble-panel").getBoundingClientRect().toJSON(), shortcut: document.querySelector(".v12-shortcut-bubble").getBoundingClientRect().toJSON(), table: document.querySelector(".v12-guided-table").getBoundingClientRect().toJSON(), enter: document.querySelector(".rl-row.enter").getBoundingClientRect().toJSON() }));
       assert.ok(bars.bottom >= 200, `guided panel must expand for operation table, got ${bars.bottom}`);
-      assert.ok(bars.table.y + bars.table.height <= bars.tray.y, "operation table sits above shortcut tray");
+      assert.ok(bars.table.y >= bars.panel.bottom, "operation table sits below normal bubble rows");
+      assert.ok(bars.shortcut.y >= bars.panel.y && bars.shortcut.bottom <= bars.panel.bottom, "guided shortcut bubble is inside the normal panel");
       const shortcut = page.locator(".v12-shortcut-bubble[data-shortcut-key='5']");
       assert.equal(await shortcut.innerText(), "Ctrl+5 → (๑•̀ㅂ•́)و✧");
       assert.equal(await shortcut.getAttribute("tabindex"), "-1");
@@ -96,10 +97,15 @@ try {
     const { context, page } = await open("advanced");
     try {
       assert.equal(await page.locator(".v12-guided-table").count(), 0, "advanced stays compact without operation table");
-      const tray = page.locator(".v12-shortcut-tray");
-      await tray.waitFor({ state: "visible" });
-      const buttons = tray.locator(".v12-shortcut-bubble");
+      assert.equal(await page.locator(".v12-shortcut-tray").count(), 0, "no dedicated shortcut tray");
+      const panel = page.locator(".v12-bubble-panel");
+      await panel.waitFor({ state: "visible" });
+      const buttons = panel.locator(".v12-shortcut-bubble");
       assert.equal(await buttons.count(), 8);
+      assert.ok(Number(await page.evaluate(() => document.querySelector(".bottom-row").getBoundingClientRect().height)) === 96, "advanced keeps original compact height with default shortcuts");
+      const rounded = await buttons.nth(0).evaluate((el) => { const c = getComputedStyle(el); return { radius: parseFloat(c.borderRadius), top: el.getBoundingClientRect().top, panelTop: el.closest(".v12-bubble-panel").getBoundingClientRect().top }; });
+      assert.ok(rounded.radius >= 10, "shortcut is a normal capsule-shaped bubble");
+      assert.ok([0, 22, 44].some((dy) => Math.abs(rounded.top - rounded.panelTop - dy) < 0.6), "shortcut sits on one of the three ordinary bubble rows");
       assert.deepEqual(await buttons.evaluateAll((els) => els.map((e) => e.dataset.shortcutKey)), ["5", "6", "7", "8", "9", "0", "-", "="]);
       assert.equal(await buttons.nth(0).innerText(), "5> (๑•̀ㅂ•́)و✧");
       assert.equal(await buttons.nth(1).innerText(), "6> =￣ω￣=");
@@ -142,11 +148,11 @@ try {
       assert.equal(await page.evaluate(() => window.__stateFormalDev.runtime.text), "⤙ < ྀི<b>x</b>");
       await page.evaluate(() => window.__stateFormalDev.client.send({ type: "set-quick-symbols", quickSymbols: { "5": "", "6": "", "7": "", "8": "", "9": "", "0": "", "-": "", "=": "" } }));
       await page.waitForTimeout(180);
-      assert.equal(await page.locator(".v12-shortcut-tray").count(), 0);
       assert.equal(await page.locator(".v12-shortcut-bubble").count(), 0);
+      assert.equal(await page.locator(".v12-shortcut-layer").count(), 0);
       assert.doesNotMatch(await page.locator(".app").getAttribute("class"), /has-shortcuts/);
       const height = await page.evaluate(() => document.querySelector(".bottom-row").getBoundingClientRect().height);
-      assert.equal(height, 96, "advanced row returns compact height when no shortcuts configured");
+      assert.equal(height, 96, "advanced row stays compact with shortcuts configured or cleared");
       await page.locator(".editor-content").click();
       const before = await page.evaluate(() => window.__stateFormalDev.runtime.text);
       await page.keyboard.press("Control+5");
@@ -155,7 +161,7 @@ try {
     } finally { await context.close(); }
   });
 
-  await test("进阶快捷键气泡与普通/快捷气泡共同存在：托盘独立不占轨道、仍可切回三模式", async () => {
+  await test("进阶快捷键气泡与普通/快捷气泡共同存在：同用三行面板、自动避让不重叠、仍可切回三模式", async () => {
     const { context, page } = await open("advanced");
     try {
       await page.evaluate(() => {
@@ -166,13 +172,18 @@ try {
         d.ui.renderFunctionPane(d.ui.currentView);
       });
       await page.waitForTimeout(650);
-      const tray = page.locator(".v12-shortcut-tray");
-      await tray.waitFor({ state: "visible" });
       assert.equal(await page.locator(".v12-shortcut-bubble").count(), 8);
       assert.equal(await page.locator(".v12-shortcut-bubble[data-layer-key]").count(), 0, "shortcuts stay outside draggable/gateway bubble layer");
-      const geom = await page.evaluate(() => ({ panel: document.querySelector(".v12-bubble-panel").getBoundingClientRect().toJSON(), tray: document.querySelector(".v12-shortcut-tray").getBoundingClientRect().toJSON(), quick: document.querySelector(".v12-quick-bubble").getBoundingClientRect().toJSON() }));
-      assert.ok(geom.panel.bottom <= geom.tray.y + 1, "tray sits below user bubble panel, not over it");
+      assert.equal(await page.locator(".v12-shortcut-tray").count(), 0, "no separate shortcut rail");
+      const geom = await page.evaluate(() => ({ panel: document.querySelector(".v12-bubble-panel").getBoundingClientRect().toJSON(), quick: document.querySelector(".v12-quick-bubble").getBoundingClientRect().toJSON(), shortcuts: [...document.querySelectorAll(".v12-shortcut-bubble")].map((e) => e.getBoundingClientRect().toJSON()), ordinary: [...document.querySelectorAll(".v12-bubble-panel > .v12-bubble")].map((e) => e.getBoundingClientRect().toJSON()), height: document.querySelector(".bottom-row").getBoundingClientRect().height }));
+      assert.equal(geom.height, 96, "shared panel keeps advanced compact height");
       assert.ok(geom.quick.y >= geom.panel.y && geom.quick.bottom <= geom.panel.bottom);
+      for (const bubble of geom.shortcuts) {
+        assert.ok(bubble.left >= geom.panel.left && bubble.right <= geom.panel.right, "shortcut stays within normal panel horizontally");
+        assert.ok(bubble.top >= geom.panel.top && bubble.bottom <= geom.panel.bottom, "shortcut stays within normal panel vertically");
+        assert.ok([0, 22, 44].some((dy) => Math.abs(bubble.top - geom.panel.top - dy) < 0.6), "shortcut snapped to an ordinary row");
+        for (const other of [...geom.ordinary, geom.quick]) assert.ok(bubble.right <= other.left || other.right <= bubble.left || bubble.bottom <= other.top || other.bottom <= bubble.top, "shortcut must not overlap a user bubble");
+      }
       const before = await page.evaluate(() => window.__stateFormalDev.runtime.text);
       await page.locator(".v12-bubble-gateway-btn").click();
       await page.waitForTimeout(100);

@@ -125,7 +125,7 @@ try {
     ui.renderQuickLane(ui.currentView);
     return { title: ui.functionPane.querySelector(".v12-quick-lane span")?.textContent, bubbles: [...ui.functionPane.querySelectorAll(".v12-quick-bubble")].map((b) => ({ text: b.textContent, id: b.dataset.quickSuggestion, row: b.dataset.row, border: b.style.borderStyle, color: b.style.color })) };
   });
-  assert.equal(laneInfo.title, "◈ 快捷建议");
+  // Quick bubbles now live directly in the normal three-row panel; the old standalone lane title is intentionally gone.
   assert.deepEqual(laneInfo.bubbles.map((b) => b.text), ["✦ 妊娠", "＋ 璀璨"]);
   assert.ok(laneInfo.bubbles.every((b) => b.border === "dashed"), "captured bubbles have independent dashed visual language");
   assert.deepEqual(laneInfo.bubbles.map((b) => b.row), ["0", "1"]);

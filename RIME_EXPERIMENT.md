@@ -166,3 +166,9 @@
 - 快捷键气泡：由 view.state.quickSymbols 按5,6,7,8,9,0,-,=顺序派生非空项。进阶显示 `5> …`，引导显示 `Ctrl+5 → …`；点击发送 insert-text 与 Ctrl+热键同义、一步撤销；不在快捷建议 store、不进入气泡焦点层或拖拽；换行Tab显示可见符号，原始值保存并可插入；HTML只按文本呈现。清空对应值隐藏该气泡，全部为空托盘消失、高度恢复96。
 - 托盘独立在高级气泡区下方；普通/快捷气泡仍占原三轨，红分割线仍可见。独立非受管快捷建议栏在托盘上方停放。
 - 新增 scripts/v12-three-modes-e2e.mjs（pnpm modes:v12）5场景通过；suggest:ui、gateway:v12、hotkeys:v12、voice:kernel、scenarios:final（更新简单新手预期后11场景）通过；typecheck与全量32文件423单测通过。截图 artifacts/three-modes-novice.png、three-modes-guided.png、three-modes-advanced.png。
+
+## 快捷键气泡回归普通气泡面板（0.9.1）
+- 删除独立托盘及增高；进阶恢复96px。完整布局（managed 与非 managed）统一使用同一 .v12-bubble-panel；非 managed 时面板无普通锚点，仍容纳快捷建议与快捷键气泡。
+- 快捷键气泡为淡靛蓝实边圆角胶囊，高20、圆角10，进阶 `5> 内容`／引导 `Ctrl+5 → 内容`。逐行 first-fit 避让普通/快捷气泡，6px间距，自动落在0/22/44三轨；不进入拖拽/焦点层，不捕获，点击插入同 Ctrl 宏可撤销。
+- 配置变更重绘自动重排；清空某项即隐藏并让后续补位，全空无快捷键层也不增高。引导204px仅用于操作表，表格在面板下方，不与气泡重叠。
+- modes:v12 5场景、scenarios:final 11场景、suggest:ui、gateway:v12、hotkeys:v12 22 checks、voice:kernel、typecheck、全量32文件423单测通过。截图 three-modes-advanced.png／three-modes-guided.png 更新为普通气泡布局。

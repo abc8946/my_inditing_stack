@@ -448,6 +448,64 @@ export class V12FormalUi {
     this.functionPane.appendChild(tray);
   }
 
+  /** Shortcut bubbles are ordinary capsule bubbles occupying the same three rows. */
+  private renderShortcutBubbles(panel: HTMLElement, view: FormalView): void {
+    panel.querySelectorAll(".v12-shortcut-layer").forEach((node) => node.remove());
+    if (!this.isFullLayout()) return;
+    const items = this.shortcutItems(view);
+    if (items.length === 0) return;
+    const layer = this.document.createElement("div");
+    layer.className = "v12-shortcut-layer";
+    layer.style.cssText = "position:absolute;inset:0;z-index:5;pointer-events:none";
+    panel.appendChild(layer);
+    const panelRect = panel.getBoundingClientRect();
+    const occupied: Array<Array<[number, number]>> = [[], [], []];
+    panel.querySelectorAll<HTMLElement>(":scope > .v12-bubble, :scope > .v12-quick-lane > .v12-quick-bubble").forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      const row = Math.max(0, Math.min(2, Math.round((rect.top - panelRect.top) / 22)));
+      occupied[row]!.push([rect.left - panelRect.left, rect.right - panelRect.left]);
+    });
+    for (const item of items) {
+      const bubble = this.document.createElement("button");
+      bubble.type = "button";
+      bubble.tabIndex = -1;
+      bubble.className = "v12-shortcut-bubble";
+      bubble.dataset.shortcutKey = item.key;
+      bubble.dataset.shortcutText = item.text;
+      const visibleText = item.text.replace(/\r\n?/g, "↵").replace(/\n/g, "↵").replace(/\t/g, "⇥");
+      bubble.textContent = this.isGuidedLayout() ? `Ctrl+${item.key} → ${visibleText}` : `${item.key}> ${visibleText}`;
+      bubble.title = `Ctrl+${item.key} 插入：${item.text}`;
+      bubble.setAttribute("aria-label", `Ctrl+${item.key} 插入 ${item.text}`);
+      bubble.style.cssText = `position:absolute;display:inline-flex;align-items:center;height:20px;max-width:${this.isGuidedLayout() ? 180 : 150}px;padding:0 8px;box-sizing:border-box;border:1px solid #a39ae3;border-radius:10px;background:rgba(128,112,214,.17);color:#ded7ff;font:11px/18px system-ui,'Microsoft YaHei UI',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;pointer-events:auto;box-shadow:0 1px 4px rgba(0,0,0,.22)`;
+      bubble.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        this.dispatch({ type: "insert-text", text: item.text });
+        this.editor.focusEditor();
+      });
+      layer.appendChild(bubble);
+      const width = bubble.offsetWidth;
+      let placed = false;
+      for (let row = 0; row < 3 && !placed; row++) {
+        const ranges = occupied[row]!.sort((a, b) => a[0] - b[0]);
+        let x = 8;
+        for (const [left, right] of ranges) {
+          if (right + 6 <= x) continue;
+          if (left - x >= width) break;
+          x = right + 6;
+        }
+        if (x + width <= panel.clientWidth - 6) {
+          bubble.style.top = `${row * 22}px`;
+          bubble.style.left = `${x}px`;
+          occupied[row]!.push([x, x + width]);
+          placed = true;
+        }
+      }
+      if (!placed) bubble.remove();
+    }
+    if (!layer.querySelector(".v12-shortcut-bubble")) layer.remove();
+  }
+
   /** Guided mode reuses advanced template and exposes the full operation table on-panel. */
   private renderGuidedTable(): void {
     this.functionPane.querySelector(".v12-guided-table")?.remove();
@@ -477,12 +535,11 @@ export class V12FormalUi {
       this.aliasSettingsKey = null;
       this.aliasSettingsReturnKey = null;
     }
-    const hasShortcuts = this.isFullLayout() && this.shortcutItems(view).length > 0;
-    this.appEl.className = `app ${this.layout === "novice" ? "novice" : this.isGuidedLayout() ? "adv guided" : "adv"}${hasShortcuts ? " has-shortcuts" : ""}`;
-    // Guided mode needs room for the always-visible operation table; advanced
-    // grows only while at least one shortcut bubble is configured.
-    this.appEl.style.height = this.isGuidedLayout() || hasShortcuts ? "auto" : "";
-    this.bottomEl.style.height = this.isGuidedLayout() ? "204px" : hasShortcuts ? "122px" : "";
+    this.appEl.className = `app ${this.layout === "novice" ? "novice" : this.isGuidedLayout() ? "adv guided" : "adv"}`;
+    // Guided mode is the only taller layout, reserved for its on-panel table.
+    // Advanced returns to its original compact 96px height with no shortcut tray.
+    this.appEl.style.height = this.isGuidedLayout() ? "auto" : "";
+    this.bottomEl.style.height = this.isGuidedLayout() ? "204px" : "";
     this.renderTopBar(view);
     if (this.devBar) {
       this.devBar.innerHTML = `<span class="proto-title">V12 · 正式内核接入</span><button class="proto-btn ${this.layout === "novice" ? "active" : ""}" type="button" data-action="set-layout" data-value="novice">新手模式</button><button class="proto-btn ${this.layout === "novice-full" ? "active" : ""}" type="button" data-action="set-layout" data-value="novice-full">新手完整模式</button><button class="proto-btn ${this.layout === "advanced" ? "active" : ""}" type="button" data-action="set-layout" data-value="advanced">进阶模式</button><span class="proto-toast">${esc(this.modal ? "弹层已打开" : "原型布局 · 数据来自真实内核")}</span>`;
@@ -704,6 +761,14 @@ export class V12FormalUi {
     }
     this.aliasSortable?.destroy();
     this.aliasSortable = null;
+    if (!managed && this.isFullLayout()) {
+      // Full layouts always use the normal bubble panel. Non-managed users
+      // simply have no ordinary bubbles in it; quick and shortcut bubbles share it.
+      const panel = this.document.createElement("div");
+      panel.className = "v12-bubble-panel";
+      panel.dataset.bubblePanel = "";
+      this.functionPane.append(panel);
+    }
     if (managed) {
       // Generic bubbles exist only in advanced mode. Novice mode keeps only
       // the existing fixed third-person pronoun learning button.
@@ -741,7 +806,8 @@ export class V12FormalUi {
     }
     this.renderExtensionControls(view);
     this.renderQuickLane(view);
-    this.renderShortcutTray(view);
+    const bubblePanel = this.functionPane.querySelector<HTMLElement>(".v12-bubble-panel");
+    if (bubblePanel) this.renderShortcutBubbles(bubblePanel, view);
     this.renderGuidedTable();
     this.renderAliasEditor();
     if (this.aliasSettingsKey !== null) this.focusAliasEditor();
