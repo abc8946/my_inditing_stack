@@ -121,6 +121,7 @@ try {
       { id: "manual-2", target: "璀璨", triggers: ["cuican"], origin: "manual", count: 0, enabled: true, row: 1, x: 40, createdAt: 1, updatedAt: 1 },
       { id: "hidden-3", target: "停用词", triggers: ["x"], origin: "auto", count: 1, enabled: false, row: 2, x: 0, createdAt: 1, updatedAt: 1 },
     ];
+    ui.renderFunctionPane(ui.currentView);
     ui.renderQuickLane(ui.currentView);
     return { title: ui.functionPane.querySelector(".v12-quick-lane span")?.textContent, bubbles: [...ui.functionPane.querySelectorAll(".v12-quick-bubble")].map((b) => ({ text: b.textContent, id: b.dataset.quickSuggestion, row: b.dataset.row, border: b.style.borderStyle, color: b.style.color })) };
   });
@@ -148,6 +149,57 @@ try {
   assert.equal(promoted.row, "2");
   assert.match(promoted.title, /第三行：具备高谬自动替换资格/);
   assert.match(promoted.background, /rgba\(85, 198, 192, 0\.18\)/);
+
+  // Advanced-only compact toolbar controls and their transient popovers.
+  const quickMenuBtn = page.locator(".v12-quick-menu-btn");
+  assert.equal(await quickMenuBtn.getAttribute("tabindex"), "-1", "new toolbar controls stay outside existing Tab order");
+  assert.match(await quickMenuBtn.innerText(), /快捷建议\s+2/, "enabled quick suggestion count");
+  await quickMenuBtn.click();
+  const quickPop = page.locator(".v12-quick-menu-pop");
+  await quickPop.waitFor({ state: "visible" });
+  assert.equal(await quickMenuBtn.getAttribute("aria-expanded"), "true");
+  assert.equal(await quickPop.locator("button[data-action='quick-menu-cycle']").count(), 2);
+  assert.equal(await quickPop.locator("button[data-action='quick-menu-restore']").count(), 1);
+  assert.match(await quickPop.innerText(), /停用词/);
+  await quickPop.locator("button[data-action='quick-menu-cycle'][data-id='captured-1']").click();
+  assert.deepEqual(await page.evaluate(() => window.__qsMove), ["captured-1", { row: 0, x: 12, color: "#55c6c0" }], "management popover cycles row 2 back to row 0 while keeping x/color");
+  await quickPop.locator("button[data-action='quick-menu-trash'][data-id='captured-1']").click();
+  assert.equal(await page.evaluate(() => window.__qsTrash), "captured-1");
+  await quickPop.locator("button[data-action='quick-menu-restore'][data-id='hidden-3']").click();
+  assert.equal(await page.evaluate(() => window.__qsRestore), "hidden-3");
+  await page.locator(".editor-content").click({ position: { x: 500, y: 15 } });
+  await page.waitForTimeout(80);
+  assert.equal(await quickPop.count(), 0, "click outside closes management popover");
+
+  const voiceBtn = page.locator(".v12-voice-menu-btn");
+  assert.equal(await voiceBtn.isDisabled(), true, "voice suite control is inactive in normal mode");
+  await page.evaluate(() => window.__stateFormalDev.ui.dispatch({ type: "set-error-mode", mode: "high" }));
+  await page.waitForTimeout(140);
+  assert.equal(await voiceBtn.isEnabled(), true);
+  await voiceBtn.click();
+  const voicePop = page.locator(".v12-voice-menu-pop");
+  await voicePop.waitFor({ state: "visible" });
+  const voiceToggle = voicePop.locator("[data-action='toggle-voice-suite']");
+  assert.equal(await voiceToggle.getAttribute("aria-pressed"), "false");
+  await voiceToggle.click();
+  assert.equal(await page.evaluate(() => window.__stateFormalDev.runtime.settings.voiceSuiteEnabled), true);
+  assert.equal(await page.locator(".v12-voice-menu-pop [data-action='toggle-voice-suite']").getAttribute("aria-pressed"), "true");
+  await page.locator(".v12-voice-menu-pop [data-action='set-voice-punctuation'][data-value='clear']").click();
+  await page.locator(".v12-voice-menu-pop [data-action='set-voice-numbers'][data-value='chinese']").click();
+  const voiceApplied = await page.evaluate(() => ({ settings: window.__stateFormalDev.runtime.settings, saved: JSON.parse(localStorage.getItem("v12.voiceSuite")) }));
+  assert.equal(voiceApplied.settings.voicePunctuationMode, "clear");
+  assert.equal(voiceApplied.settings.voiceNumberMode, "chinese");
+  assert.deepEqual(voiceApplied.saved, { enabled: true, punctuation: "clear", numbers: "chinese" });
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(80);
+  assert.equal(await page.locator(".v12-voice-menu-pop").count(), 0, "Esc closes voice popover");
+
+  // Experimental quick-suggestion UIs are entirely hidden in novice layout.
+  await page.evaluate(() => window.__stateFormalDev.ui.setLayout("novice"));
+  await page.waitForTimeout(100);
+  assert.equal(await page.locator(".v12-ext-controls").count(), 0);
+  assert.equal(await page.locator(".v12-quick-lane").count(), 0);
+  assert.equal(await page.locator(".v12-quick-suggestions:visible").count(), 0);
   console.log("quick suggestion UI E2E: passed");
   await context.close();
 } finally { await browser.close(); }

@@ -84,6 +84,9 @@ export class V12FormalUi {
   private quickPage = 0;
   /** User-controlled auto-capture switch for quick suggestions (default on). */
   private quickCaptureEnabled = true;
+  private quickMenuOpen = false;
+  private voiceMenuOpen = false;
+  private voiceSettings: { enabled: boolean; punctuation: "keep" | "clear"; numbers: "keep" | "chinese" } = { enabled: false, punctuation: "keep", numbers: "keep" };
   private static readonly QUICK_PAGE_SIZE = 4;
   private quickSequence = 0;
   private pendingNativeText: string | null = null;
@@ -123,6 +126,14 @@ export class V12FormalUi {
     try {
       this.quickCaptureEnabled = this.document.defaultView?.localStorage.getItem("v12.quickCaptureEnabled") !== "false";
     } catch { this.quickCaptureEnabled = true; }
+    try {
+      const saved = JSON.parse(this.document.defaultView?.localStorage.getItem("v12.voiceSuite") ?? "null") as Partial<typeof this.voiceSettings> | null;
+      if (saved && typeof saved === "object") {
+        this.voiceSettings.enabled = saved.enabled === true;
+        if (saved.punctuation === "keep" || saved.punctuation === "clear") this.voiceSettings.punctuation = saved.punctuation;
+        if (saved.numbers === "keep" || saved.numbers === "chinese") this.voiceSettings.numbers = saved.numbers;
+      }
+    } catch { /* defaults */ }
     this.layout = options.layout ?? "novice";
     this.root.classList.add("formal-root", "v12-root");
     if (hasVsCodeApi()) {
@@ -195,7 +206,10 @@ export class V12FormalUi {
       this.unsubscribeQuick = this.client.subscribeQuickSuggestions((entries) => {
         this.quickEntries = entries;
         const view = this.currentView;
-        if (view) this.renderQuickLane(view);
+        if (view) {
+          this.renderFunctionPane(view);
+          this.renderQuickLane(view);
+        }
       });
     }
     this.ready = this.attach();
@@ -205,6 +219,7 @@ export class V12FormalUi {
     try {
       const initial = await this.client.getInitialView();
       this.handleView(initial);
+      this.applyVoiceSuite(false);
     } catch (error) {
       console.error("无法读取输入栈初始状态", error);
     }
@@ -364,6 +379,11 @@ export class V12FormalUi {
   }
 
   private renderChrome(view: FormalView): void {
+    if (this.layout !== "advanced" && (this.quickActive || this.quickMenuOpen || this.voiceMenuOpen)) {
+      this.quickMenuOpen = false;
+      this.voiceMenuOpen = false;
+      this.hideQuickSuggestions();
+    }
     this.appEl.className = `app ${this.layout === "novice" ? "novice" : "adv"}`;
     this.renderTopBar(view);
     if (this.devBar) {
@@ -378,6 +398,8 @@ export class V12FormalUi {
   /** Dedicated user-bubble lane: distinct shape/tone from replacement anchors and aliases. */
   private renderQuickLane(view: FormalView): void {
     this.functionPane.querySelector(".v12-quick-lane")?.remove();
+    // First release exposes these experimental UIs in advanced mode only.
+    if (this.layout !== "advanced") return;
     const ordered = [...this.quickEntries].sort((a, b) => a.row - b.row || a.x - b.x);
     const enabled = ordered.filter((entry) => entry.enabled);
     const disabled = ordered.filter((entry) => !entry.enabled);
@@ -598,6 +620,55 @@ export class V12FormalUi {
         this.mountAliasSortable(tray);
       }
     }
+    this.renderExtensionControls(view);
+  }
+
+  /** Compact advanced-only controls. Deliberately outside the Tab sequence. */
+  private renderExtensionControls(view: FormalView): void {
+    this.appEl.querySelectorAll(".v12-ext-menu").forEach((node) => node.remove());
+    if (this.layout !== "advanced") return;
+    const top = this.functionPane.querySelector(".fn-reverse-l .rl-top");
+    if (!top) return;
+    const enabledCount = this.quickEntries.filter((entry) => entry.enabled).length;
+    const high = view.state.errorMode === "high";
+    const voiceOn = this.voiceSettings.enabled && high;
+    const quickStyle = `font:10px system-ui,'Microsoft YaHei UI',sans-serif;line-height:17px;padding:1px 8px;border-radius:10px;cursor:pointer;border:1px solid ${this.quickMenuOpen ? "#62d7cf" : "rgba(85,198,192,.5)"};background:rgba(85,198,192,.09);color:#a9efea`;
+    const voiceStyle = `font:10px system-ui,'Microsoft YaHei UI',sans-serif;line-height:17px;padding:1px 8px;border-radius:10px;cursor:${high ? "pointer" : "default"};border:1px solid ${voiceOn ? "#ef6b73" : "rgba(239,107,115,.42)"};background:${voiceOn ? "rgba(239,107,115,.24)" : "rgba(239,107,115,.06)"};color:${voiceOn ? "#ffd0d3" : high ? "#d69da1" : "#96777a"};opacity:${high ? "1" : ".62"}`;
+    top.insertAdjacentHTML("beforebegin", `<span class="v12-ext-controls" style="display:inline-flex;align-items:center;gap:4px;margin-left:5px"><button class="v12-quick-menu-btn" type="button" tabindex="-1" data-action="toggle-quick-menu" aria-haspopup="dialog" aria-expanded="${this.quickMenuOpen}" title="快捷建议管理（不加入 Tab 顺序）" style="${quickStyle}">◈ 快捷建议${enabledCount > 0 ? ` <b>${enabledCount}</b>` : ""}</button><button class="v12-voice-menu-btn" type="button" tabindex="-1" data-action="toggle-voice-menu" aria-haspopup="dialog" aria-expanded="${this.voiceMenuOpen}" ${high ? "" : "disabled"} title="${high ? "语音输入优化（高谬套件）" : "先开启高谬模式"}" style="${voiceStyle}"><span style="display:inline-block;width:5px;height:5px;border-radius:50%;vertical-align:1px;margin-right:3px;background:${voiceOn ? "#ff8e95" : "transparent"};border:1px solid ${voiceOn ? "#ff8e95" : "#c58388"};box-shadow:${voiceOn ? "0 0 5px rgba(255,142,149,.7)" : "none"}"></span>语音优化 ▾</button></span>`);
+    const popupBase = "position:fixed;z-index:10002;border-radius:7px;box-shadow:0 6px 22px rgba(0,0,0,.48);font:11px/1.45 system-ui,'Microsoft YaHei UI',sans-serif;color:#d9dde6;padding:7px 9px;";
+    const quickBtn = this.functionPane.querySelector<HTMLElement>(".v12-quick-menu-btn");
+    if (this.quickMenuOpen && quickBtn) {
+      const rect = quickBtn.getBoundingClientRect();
+      const ordered = [...this.quickEntries].sort((a, b) => Number(b.enabled) - Number(a.enabled) || a.row - b.row || a.x - b.x);
+      const rowsHtml = ordered.length === 0
+        ? '<div style="color:#8f99a8;min-width:210px">暂无快捷建议</div>'
+        : ordered.map((entry) => {
+          const glyph = entry.origin === "auto" ? "✦" : entry.origin === "manual" ? "＋" : "◈";
+          const control = "font:10px system-ui,sans-serif;cursor:pointer;border:1px solid #485363;border-radius:4px;background:#202632;color:#b7c0cc;padding:1px 5px";
+          const right = entry.enabled
+            ? `<button type="button" tabindex="-1" data-action="quick-menu-cycle" data-id="${esc(entry.id)}" title="切换到下一行" style="${control}">⇄ 行</button><button type="button" tabindex="-1" data-action="quick-menu-trash" data-id="${esc(entry.id)}" title="停用并保留数据" style="${control}">停用</button>`
+            : `<button type="button" tabindex="-1" data-action="quick-menu-restore" data-id="${esc(entry.id)}" title="恢复原行位与颜色" style="${control}">↺ 恢复</button>`;
+          return `<div style="display:flex;align-items:center;gap:5px;white-space:nowrap;padding:2px 0;opacity:${entry.enabled ? "1" : ".62"}"><span style="color:${entry.enabled ? "#6fd9d2" : "#7f8b98"};min-width:54px">${glyph} ${esc(entry.target)}</span><span style="color:#818d9b;font-size:10px;flex:1">${entry.row === 2 ? "第三行·自动替换" : `第${entry.row + 1}行`} · ${entry.count}次</span>${right}</div>`;
+        }).join("");
+      this.appEl.insertAdjacentHTML("beforeend", `<div class="v12-ext-menu v12-quick-menu-pop" data-extension-menu role="dialog" aria-label="快捷建议管理" style="${popupBase}right:${Math.max(8, Math.round(window.innerWidth - rect.right))}px;top:${Math.round(rect.bottom + 4)}px;width:max-content;max-width:min(390px,calc(100vw - 16px));max-height:220px;overflow-y:auto;border:1px solid rgba(85,198,192,.55);background:#1b222c"><div style="display:flex;align-items:center;justify-content:space-between;gap:14px;color:#9de3de;margin-bottom:3px"><span>◈ 快捷建议</span><button type="button" tabindex="-1" data-action="close-quick-menu" title="关闭" style="border:0;background:transparent;color:#8794a0;cursor:pointer;font-size:11px">×</button></div>${rowsHtml}</div>`);
+    }
+    const voiceBtn = this.functionPane.querySelector<HTMLElement>(".v12-voice-menu-btn");
+    if (this.voiceMenuOpen && high && voiceBtn) {
+      const rect = voiceBtn.getBoundingClientRect();
+      const active = "border-color:#ef6b73;background:rgba(239,107,115,.18);color:#ffd0d3";
+      const idle = "border-color:#4a5360;background:#1c222c;color:#aeb6c1";
+      const option = (action: string, value: string, on: boolean, label: string) => `<button type="button" tabindex="-1" data-action="${action}" data-value="${value}" aria-pressed="${on}" style="font:10px system-ui,sans-serif;border:1px solid;border-radius:4px;padding:1px 7px;cursor:pointer;${on ? active : idle}">${label}</button>`;
+      this.appEl.insertAdjacentHTML("beforeend", `<div class="v12-ext-menu v12-voice-menu-pop" data-extension-menu role="dialog" aria-label="语音输入优化" style="${popupBase}right:${Math.max(8, Math.round(window.innerWidth - rect.right))}px;top:${Math.round(rect.bottom + 4)}px;width:max-content;min-width:180px;border:1px solid rgba(239,107,115,.6);background:#221c24"><div style="display:flex;align-items:center;gap:9px;margin-bottom:5px;color:#ffb6bb"><button type="button" tabindex="-1" data-action="toggle-voice-suite" aria-pressed="${this.voiceSettings.enabled}" title="启用或关闭语音优化；仅高谬模式生效" style="font:10px system-ui,sans-serif;border:1px solid ${this.voiceSettings.enabled ? "#ef6b73" : "#7c5660"};border-radius:10px;padding:1px 8px;cursor:pointer;background:${this.voiceSettings.enabled ? "rgba(239,107,115,.3)" : "#2b222b"};color:${this.voiceSettings.enabled ? "#ffd9dc" : "#ba9298"}">${this.voiceSettings.enabled ? "● 开" : "○ 关"}</button><span>语音输入优化</span><button type="button" tabindex="-1" data-action="close-voice-menu" title="关闭" style="margin-left:auto;border:0;background:transparent;color:#9c818c;cursor:pointer;font-size:11px">×</button></div><div style="display:flex;align-items:center;gap:5px;margin:3px 0"><span style="color:#b69da5;width:31px">标点</span>${option("set-voice-punctuation", "keep", this.voiceSettings.punctuation === "keep", "保留")}${option("set-voice-punctuation", "clear", this.voiceSettings.punctuation === "clear", "闭合清除")}</div><div style="display:flex;align-items:center;gap:5px;margin:3px 0"><span style="color:#b69da5;width:31px">数字</span>${option("set-voice-numbers", "keep", this.voiceSettings.numbers === "keep", "不处理")}${option("set-voice-numbers", "chinese", this.voiceSettings.numbers === "chinese", "中文数字")}</div></div>`);
+    }
+  }
+
+  private saveVoiceSuite(): void {
+    try { this.document.defaultView?.localStorage.setItem("v12.voiceSuite", JSON.stringify(this.voiceSettings)); } catch { /* session only */ }
+  }
+
+  private applyVoiceSuite(persist = true): void {
+    if (persist) this.saveVoiceSuite();
+    this.dispatch({ type: "set-voice-suite", enabled: this.voiceSettings.enabled, punctuation: this.voiceSettings.punctuation, numbers: this.voiceSettings.numbers });
   }
 
   private renderBubblePanel(view: FormalView): string {
@@ -918,6 +989,16 @@ export class V12FormalUi {
    */
   private readonly handleGlobalKeyDown = (event: KeyboardEvent): void => {
     if (this.composing || event.isComposing) {
+      return;
+    }
+    if (event.key === "Escape" && (this.quickMenuOpen || this.voiceMenuOpen)) {
+      event.preventDefault();
+      event.stopPropagation();
+      this.quickMenuOpen = false;
+      this.voiceMenuOpen = false;
+      const view = this.currentView;
+      if (view) this.renderFunctionPane(view);
+      this.editor.focusEditor();
       return;
     }
     if (
@@ -1273,11 +1354,84 @@ export class V12FormalUi {
     const target = event.target as Element | null;
     const button = target?.closest?.("[data-action]") as HTMLElement | null;
     if (!button) {
+      if (this.quickMenuOpen || this.voiceMenuOpen) {
+        this.quickMenuOpen = false;
+        this.voiceMenuOpen = false;
+        const view = this.currentView;
+        if (view) this.renderFunctionPane(view);
+      }
       return;
     }
     const action = button.dataset.action;
     if (!action) {
       return;
+    }
+    if (action === "toggle-quick-menu") {
+      this.quickMenuOpen = !this.quickMenuOpen;
+      this.voiceMenuOpen = false;
+      const view = this.currentView;
+      if (view) this.renderFunctionPane(view);
+      return;
+    }
+    if (action === "toggle-voice-menu") {
+      if (this.currentView?.state.errorMode !== "high") return;
+      this.voiceMenuOpen = !this.voiceMenuOpen;
+      this.quickMenuOpen = false;
+      const view = this.currentView;
+      if (view) this.renderFunctionPane(view);
+      return;
+    }
+    if (action === "close-quick-menu" || action === "close-voice-menu") {
+      this.quickMenuOpen = false;
+      this.voiceMenuOpen = false;
+      const view = this.currentView;
+      if (view) this.renderFunctionPane(view);
+      return;
+    }
+    if (action === "toggle-voice-suite") {
+      this.voiceSettings.enabled = !this.voiceSettings.enabled;
+      this.applyVoiceSuite();
+      const view = this.currentView;
+      if (view) this.renderFunctionPane(view);
+      return;
+    }
+    if (action === "set-voice-punctuation") {
+      const value = button.dataset.value;
+      if (value === "keep" || value === "clear") {
+        this.voiceSettings.punctuation = value;
+        this.applyVoiceSuite();
+        const view = this.currentView;
+        if (view) this.renderFunctionPane(view);
+      }
+      return;
+    }
+    if (action === "set-voice-numbers") {
+      const value = button.dataset.value;
+      if (value === "keep" || value === "chinese") {
+        this.voiceSettings.numbers = value;
+        this.applyVoiceSuite();
+        const view = this.currentView;
+        if (view) this.renderFunctionPane(view);
+      }
+      return;
+    }
+    if (action === "quick-menu-cycle" || action === "quick-menu-trash" || action === "quick-menu-restore") {
+      const id = button.dataset.id ?? "";
+      if (action === "quick-menu-cycle") {
+        const entry = this.quickEntries.find((item) => item.id === id);
+        if (entry) this.client.moveQuickSuggestion?.(id, { row: ((entry.row + 1) % 3) as 0 | 1 | 2, x: entry.x, ...(entry.color ? { color: entry.color } : {}) });
+      } else if (action === "quick-menu-trash") {
+        this.client.trashQuickSuggestion?.(id);
+      } else {
+        this.client.restoreQuickSuggestion?.(id);
+      }
+      return;
+    }
+    if (this.quickMenuOpen || this.voiceMenuOpen) {
+      this.quickMenuOpen = false;
+      this.voiceMenuOpen = false;
+      const view = this.currentView;
+      if (view) this.renderFunctionPane(view);
     }
     if (this.suppressBubbleClick) {
       return;
@@ -1469,7 +1623,7 @@ export class V12FormalUi {
   private detectReleasedLatin(): void {
     const before = this.quickBeforeComposition;
     this.quickBeforeComposition = null;
-    if (!before || this.disposed) return;
+    if (!before || this.disposed || this.layout !== "advanced") return;
     const { text, selection } = this.editor.readTextAndSelection();
     if (!selection || selection.start !== selection.end) return;
     const prefix = before.text.slice(0, before.start);
