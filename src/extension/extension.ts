@@ -190,6 +190,8 @@ export async function activate(
   const settingsProvider = new SettingsWebviewProvider(
     () => readUiConfig(),
     (config) => saveWorkspaceUiConfig(workspaceFolderPath, config),
+    () => shortcutGroups.snapshot(),
+    (state) => { const saved = shortcutGroups.save(state); runtime?.setShortcutGroups(saved); host?.notify(); return saved; },
   );
   const configuredReplacementPath = (): string =>
     vscode.workspace
