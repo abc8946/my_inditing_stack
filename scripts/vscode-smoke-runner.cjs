@@ -271,6 +271,28 @@ async function run() {
     assert.equal(copiedCard.canCommitOnEnter, true);
     assert.ok(Array.isArray(copiedCard.display?.tokens), "copied card includes display projection");
     assert.ok(Array.isArray(copiedCard.containers), "copied card includes containers");
+
+    // Real-host R directive: expanded target text, private metadata, and
+    // live reconciliation on an unsaved editor edit.
+    assert.ok(api.tracking, "tracking service is exported for host smoke");
+    const trackingDoc = await vscode.workspace.openTextDocument({ content: "", language: "plaintext" });
+    await vscode.window.showTextDocument(trackingDoc);
+    await delay(180);
+    api.host.receiveMessage({ type: "command", command: { type: "adopt-text", text: "甲￥R@100@", start: 8, end: 8 } });
+    api.host.receiveMessage({ type: "command", command: { type: "press-enter" } });
+    await waitFor(() => trackingDoc.getText().includes("甲100"), "real target receives expanded R value without raw directive");
+    await waitFor(() => api.tracking.store.forDocument(trackingDoc.uri.toString()).length === 1, "real commit registers one persistent tracking anchor");
+    const registered = api.tracking.store.forDocument(trackingDoc.uri.toString())[0];
+    assert.equal(registered.kind, "track");
+    assert.equal(registered.indexValue, "100");
+    assert.equal(registered.state, 1);
+    const savedVersion = trackingDoc.version;
+    const edit = new vscode.WorkspaceEdit();
+    edit.insert(trackingDoc.uri, new vscode.Position(trackingDoc.lineCount, 0), "后记新增");
+    await vscode.workspace.applyEdit(edit);
+    await waitFor(() => trackingDoc.version > savedVersion, "real buffer changes without saving");
+    await waitFor(() => api.tracking.store.forDocument(trackingDoc.uri.toString())[0].baselineText.includes("后记新增"), "unsaved edit triggers live shadow/baseline maintenance");
+    assert.equal(trackingDoc.isDirty, true, "tracking maintenance runs on dirty in-memory buffer, not only saved/committed files");
   } else {
     const session = api.session;
     await waitFor(

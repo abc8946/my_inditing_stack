@@ -70,6 +70,15 @@ describe("short shadow and correction labels", () => {
     expect(shadow.rI).toBe(4);
   });
 
+  it("does not treat a terminating EOL as a phantom empty context line", () => {
+    const committed = captureShortShadow("甲100\r\n", 0, "100");
+    expect(committed.after).toEqual([]);
+    expect(committed.contextCount).toBe(0);
+    const withBlank = captureShortShadow("甲100\r\n\r\n", 0, "100");
+    expect(withBlank.after.map((line) => line.text)).toEqual([""]);
+    expect(withBlank.contextCount).toBe(1);
+  });
+
   it("uses custom names verbatim and dynamic line number/prefix up to 50 graphemes", () => {
     expect(correctionLabel(128, "他花了一百元", { customName: "核对金额" })).toBe("核对金额");
     expect(correctionLabel(128, "他花了一百元")).toBe("第128行 · 他花了一百元");

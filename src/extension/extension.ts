@@ -46,6 +46,7 @@ export interface ExtensionSmokeApi {
   kernel: KernelChoice;
   host: FormalSessionHost | StateSessionHost;
   targetTracker: TargetEditorTracker;
+  tracking: TrackingService;
   configLoader: ReplacementConfigLoader;
   stateCardPath?: string;
   session?: InputStackSession;
@@ -348,6 +349,7 @@ export async function activate(
     targetTracker,
     configLoader,
     stateCardPath,
+    tracking,
     session,
     runtime,
   };

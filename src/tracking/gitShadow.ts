@@ -2,7 +2,6 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { normalizeTextLines } from "./model";
 
 /**
  * Private Git-backed line relocation. We never touch the user's worktree,
@@ -14,7 +13,7 @@ export type RelocationResult =
   | { status: "unavailable"; reason: string };
 
 export function splitDocumentLines(text: string): string[] {
-  return normalizeTextLines(text);
+  return text.split(/\r\n|\n|\r/);
 }
 
 /** Insert a unique paired sentinel around one 1-based line in a shadow copy. */

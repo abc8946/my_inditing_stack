@@ -42,7 +42,12 @@ export function lineFingerprint(text: string): string {
 }
 
 export function normalizeTextLines(text: string): string[] {
-  return text.split(/\r\n|\n|\r/);
+  const lines = text.split(/\r\n|\n|\r/);
+  // A terminating EOL ends the last real line; it does not create a phantom
+  // extra context line below it (otherwise a trailing newline would make the
+  // very next append look like total context loss).
+  if (lines.length > 1 && lines.at(-1) === "") lines.pop();
+  return lines;
 }
 
 export function makeShadowLine(text: string): ShadowLine {
