@@ -178,7 +178,7 @@ try {
   assert.match(toolbar.deleteLabel, /^Backspace：(跟随)?(字符|Token)/, "accessible title retains full follow semantics");
   assert.match(await quickMenuBtn.innerText(), /^◈\s*快捷建议\s*2$/, "quick suggestion button has explicit text hint plus count");
   assert.match(await quickMenuBtn.getAttribute("aria-label"), /已启用 2 项/);
-  assert.match(await page.locator(".v12-voice-menu-btn").innerText(), /语音优化/, "voice button is not just an indicator light");
+  assert.match(await page.locator(".v12-voice-split").innerText(), /语音优化/, "voice control is not just an indicator light");
   await quickMenuBtn.click();
   const quickPop = page.locator(".v12-quick-menu-pop");
   await quickPop.waitFor({ state: "visible" });
@@ -196,19 +196,33 @@ try {
   await page.waitForTimeout(80);
   assert.equal(await quickPop.count(), 0, "click outside closes management popover");
 
+  const voiceToggleBtn = page.locator(".v12-voice-toggle-btn");
   const voiceBtn = page.locator(".v12-voice-menu-btn");
-  assert.equal(await voiceBtn.isDisabled(), true, "voice suite control is inactive in normal mode");
+  assert.equal(await voiceToggleBtn.isDisabled(), true, "voice toggle is inactive in normal mode");
+  assert.equal(await voiceBtn.isDisabled(), true, "voice config arrow is inactive in normal mode");
   await page.evaluate(() => window.__stateFormalDev.ui.dispatch({ type: "set-error-mode", mode: "high" }));
   await page.waitForTimeout(140);
+  assert.equal(await voiceToggleBtn.isEnabled(), true);
   assert.equal(await voiceBtn.isEnabled(), true);
-  await voiceBtn.click();
+  assert.equal(await voiceToggleBtn.getAttribute("aria-pressed"), "false");
   const voicePop = page.locator(".v12-voice-menu-pop");
+  // Main part toggles in one click and does not open configuration.
+  await voiceToggleBtn.click();
+  await page.waitForTimeout(80);
+  assert.equal(await page.evaluate(() => window.__stateFormalDev.runtime.settings.voiceSuiteEnabled), true, "one click enables voice optimization");
+  assert.equal(await voiceToggleBtn.getAttribute("aria-pressed"), "true");
+  assert.equal(await voicePop.count(), 0, "toggle click does not open dropdown");
+  await voiceToggleBtn.click();
+  await page.waitForTimeout(80);
+  assert.equal(await page.evaluate(() => window.__stateFormalDev.runtime.settings.voiceSuiteEnabled), false, "second click disables voice optimization");
+  assert.equal(await voiceToggleBtn.getAttribute("aria-pressed"), "false");
+  await voiceToggleBtn.click();
+  await page.waitForTimeout(80);
+  // Arrow opens configuration only; the menu reflects current state without duplicating the switch.
+  await voiceBtn.click();
   await voicePop.waitFor({ state: "visible" });
-  const voiceToggle = voicePop.locator("[data-action='toggle-voice-suite']");
-  assert.equal(await voiceToggle.getAttribute("aria-pressed"), "false");
-  await voiceToggle.click();
-  assert.equal(await page.evaluate(() => window.__stateFormalDev.runtime.settings.voiceSuiteEnabled), true);
-  assert.equal(await page.locator(".v12-voice-menu-pop [data-action='toggle-voice-suite']").getAttribute("aria-pressed"), "true");
+  assert.match(await voicePop.innerText(), /已开启/);
+  assert.equal(await voicePop.locator("[data-action='toggle-voice-suite']").count(), 0, "config menu does not duplicate on/off switch");
   await page.locator(".v12-voice-menu-pop [data-action='set-voice-punctuation'][data-value='clear']").click();
   await page.locator(".v12-voice-menu-pop [data-action='set-voice-numbers'][data-value='chinese']").click();
   const voiceApplied = await page.evaluate(() => ({ settings: window.__stateFormalDev.runtime.settings, saved: JSON.parse(localStorage.getItem("v12.voiceSuite")) }));
