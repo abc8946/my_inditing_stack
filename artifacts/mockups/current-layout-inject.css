@@ -1,0 +1,32 @@
+/* Concept-only overlay for the mockup. The real V12 layout stays the base. */
+.app.adv{height:200px!important}
+.app.adv .bottom-row{height:142px!important}
+.v12-bubble-trash{display:none!important}
+.cf-folder{position:absolute;right:223px;bottom:5px;width:76px;height:64px;z-index:40;cursor:pointer;filter:drop-shadow(0 5px 9px rgba(29,5,12,.56));font-family:"Microsoft YaHei UI","Microsoft YaHei","Segoe UI",sans-serif}
+.cf-folder .tab{position:absolute;left:5px;top:0;width:34px;height:15px;border-radius:9px 11px 0 0;background:linear-gradient(#bd4650,#98323f);border:1px solid rgba(255,168,172,.5);border-bottom:0}
+.cf-folder .frame{position:absolute;left:0;right:0;top:7px;bottom:0;border-radius:8px 11px 13px 13px;border:1.3px solid #ff7379;background:linear-gradient(155deg,#7c2836 0%,#541d2a 51%,#391622 100%);box-shadow:inset 0 1px 0 rgba(255,211,213,.22),inset 0 10px 18px rgba(255,134,141,.085),0 0 0 3px rgba(239,104,110,.06)}
+.cf-folder .badge{position:absolute;z-index:20;right:-5px;top:4px;min-width:18px;height:17px;padding:0 4px;display:grid;place-items:center;border-radius:9px;background:#ffd0d2;color:#621f2c;font:700 9.5px "Segoe UI",sans-serif;border:1px solid rgba(255,255,255,.55);box-shadow:0 2px 5px rgba(0,0,0,.32)}
+.cf-folder .bunch{position:absolute;left:4px;right:0;top:17px;height:30px;z-index:4}
+.cf-cap{position:absolute;bottom:0;width:30px;height:28px;border-radius:13px 13px 9px 9px;background:linear-gradient(155deg,color-mix(in srgb,var(--c) 94%,white 0%) 0%,var(--c) 32%,color-mix(in srgb,var(--c) 62%,#251825) 100%);border:1px solid color-mix(in srgb,var(--c) 55%,white 16%);border-bottom-color:rgba(29,12,19,.48);box-shadow:-2px 0 5px rgba(16,5,10,.23),inset 0 1px 0 rgba(255,255,255,.3);opacity:.95}
+.cf-cap:after{content:"";position:absolute;left:7px;top:5px;width:9px;height:3px;border-radius:9px;background:rgba(255,255,255,.25)}
+.cf-cap.p1{--c:#42d2e4;left:0;z-index:1}.cf-cap.p2{--c:#e77af5;left:11px;z-index:2}.cf-cap.p3{--c:#ff6c7e;left:22px;z-index:3}.cf-cap.p4{--c:#bba8ff;left:33px;z-index:4}
+.cf-folder .lip{position:absolute;z-index:8;left:2px;right:2px;bottom:2px;height:23px;border-radius:6px 8px 11px 11px;border-top:1px solid rgba(255,170,174,.62);background:linear-gradient(180deg,#9b3442 0%,#6d2634 42%,#51202b 100%);box-shadow:inset 0 1px 0 rgba(255,213,215,.13)}
+.cf-folder .lip:after{content:"";position:absolute;left:50%;bottom:7px;width:22px;height:2px;border-radius:2px;background:rgba(255,198,201,.22);transform:translateX(-50%)}
+/* Upward flyout: covers part of the editor on demand, never changes layout height. */
+.cf-open{position:absolute;right:223px;top:-48px;width:264px;height:178px;z-index:42;border-radius:15px 17px 18px 18px;border:1.3px solid #f4747a;background:radial-gradient(220px 170px at 87% 96%,rgba(255,140,145,.15),transparent 72%),linear-gradient(155deg,#6e2634 0%,#4c1d29 48%,#35151e 100%);box-shadow:0 14px 34px rgba(19,4,10,.62),0 0 0 4px rgba(239,104,110,.07),inset 0 1px 0 rgba(255,211,213,.16);overflow:hidden;font-family:"Microsoft YaHei UI","Microsoft YaHei","Segoe UI",sans-serif}
+.cf-open .otab{position:absolute;left:15px;top:-1px;width:74px;height:15px;border-radius:9px 13px 0 0;background:linear-gradient(#b5434e,#923241);border:1px solid rgba(255,170,174,.45);border-top:0}
+.cf-open .ohead{position:absolute;left:15px;top:19px;display:flex;align-items:center;gap:8px;width:233px}
+.cf-open .ficon{width:27px;height:27px;border-radius:8px;display:grid;place-items:center;border:1px solid rgba(255,175,179,.21);background:rgba(255,165,169,.115)}
+.cf-open .otitle{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:650;color:#fff0f0;letter-spacing:.2px}
+.cf-open .ocount{display:grid;place-items:center;min-width:19px;height:17px;padding:0 5px;border-radius:9px;border:1px solid rgba(255,180,183,.31);background:rgba(255,170,175,.13);font:650 9px "Segoe UI";color:#ffd1d3}
+.cf-open .osub{margin-left:auto;color:#dd9fa5;font-size:9.5px;letter-spacing:.15px}
+.cf-open .rule{position:absolute;left:15px;right:15px;top:55px;height:1px;background:linear-gradient(90deg,rgba(255,160,165,.25),rgba(255,160,165,.04))}
+.cf-open .open-note{position:absolute;left:16px;top:62px;color:#d9979e;font-size:9.5px;display:flex;align-items:center;gap:5px}.cf-open .open-note i{display:inline-block;width:5px;height:5px;border-radius:50%;background:#ffb6b9;opacity:.8}
+.cf-open .items{position:absolute;left:15px;top:82px;width:233px;display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.cf-item{height:30px;border-radius:15px;display:flex;align-items:center;gap:6px;padding:0 9px 0 7px;border:1px solid color-mix(in srgb,var(--c) 69%,#7b3944 0%);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 19%,#251a24),color-mix(in srgb,var(--c) 9%,#241822));color:#fafffb;font-size:11px;font-weight:500;box-shadow:0 1px 4px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.055);cursor:grab;white-space:nowrap}
+.cf-item .dot{width:15px;height:15px;flex:0 0 15px;border-radius:50%;background:linear-gradient(150deg,color-mix(in srgb,var(--c) 82%,white 12%),var(--c));box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
+.cf-item .tiny-grip{display:grid;grid-template-columns:repeat(2,2px);gap:2px;opacity:.48;margin-left:auto}.cf-item .tiny-grip i{display:block;width:2px;height:2px;border-radius:50%;background:var(--c)}
+.cf-item.anchor span.word{text-decoration:underline;text-decoration-color:var(--c);text-decoration-thickness:1px;text-underline-offset:2px}
+.cf-open .collapse-pill{position:absolute;right:12px;top:22px;width:20px;height:20px;border-radius:7px;background:rgba(255,174,178,.11);border:1px solid rgba(255,174,178,.19);display:grid;place-items:center;color:#ffc4c7}
+.cf-open .lip2{position:absolute;left:0;right:0;bottom:0;height:12px;border-radius:0 0 16px 16px;border-top:1px solid rgba(255,164,168,.22);background:linear-gradient(180deg,rgba(139,48,62,.56),rgba(66,22,34,.2))}
+.cf-open:after{content:"";position:absolute;right:16px;bottom:-6px;width:12px;height:12px;background:#3c1722;border-right:1.3px solid #f4747a;border-bottom:1.3px solid #f4747a;transform:rotate(45deg);border-radius:0 0 3px 0}
