@@ -466,7 +466,7 @@
 .v12-root .app.adv.guided.has-shortcuts .v12-bubble-panel { bottom:auto; height:66px; }
 
 /* Hold-Control peek bar: transient, passive, rises from the bottom without changing layout. */
-.v12-root .v12-ctrl-hint { position:fixed; left:16px; right:16px; bottom:8px; z-index:10050; height:28px; box-sizing:border-box; display:flex; align-items:center; gap:7px; padding:0 10px; border:1px solid rgba(164,154,232,.62); border-radius:9px; background:rgba(24,25,38,.96); color:#d7d0ff; box-shadow:0 5px 20px rgba(0,0,0,.42); font:11px/1.2 system-ui,"Microsoft YaHei UI",sans-serif; white-space:nowrap; overflow-x:auto; overflow-y:hidden; pointer-events:none; animation:v12CtrlHintRise .14s ease-out; }
+.v12-root .v12-ctrl-hint { position:fixed; left:16px; right:auto; top:0; bottom:auto; z-index:10050; height:28px; box-sizing:border-box; display:flex; align-items:center; gap:7px; padding:0 10px; border:1px solid rgba(164,154,232,.62); border-radius:9px; background:rgba(24,25,38,.96); color:#d7d0ff; box-shadow:0 5px 20px rgba(0,0,0,.42); font:11px/1.2 system-ui,"Microsoft YaHei UI",sans-serif; white-space:nowrap; overflow-x:auto; overflow-y:hidden; pointer-events:none; animation:v12CtrlHintRise .14s ease-out; }
 .v12-root .v12-ctrl-hint-lead { flex:none; color:#b6acef; font-size:10px; margin-right:2px; }
 .v12-root .v12-ctrl-hint-item { flex:none; display:inline-flex; align-items:center; gap:4px; color:#e4ddff; }
 .v12-root .v12-ctrl-hint-item kbd { display:inline-grid; place-items:center; min-width:17px; height:17px; padding:0 4px; border:1px solid rgba(193,182,255,.58); border-radius:4px; background:rgba(138,120,230,.23); color:#f4efff; font:600 10px/1 "Cascadia Mono",Consolas,monospace; }

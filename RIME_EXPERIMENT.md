@@ -184,3 +184,8 @@
 - 新增 kernel quickSymbols helpers customQuickSymbolKeys/normalizeQuickSymbolCustomKeys；StateRuntime.settings.quickSymbolCustomKeys、SessionState投影、workspace配置字段/持久化、extension传入运行时。
 - 气泡只渲染自定义且有效的键：未改动的默认颜文字不出现在面板，仍可通过 Ctrl 或提示栏使用。空值禁用，自定义回默认值以后不再作为自定义气泡。
 - E2E modes:v12 6场景通过（新增按住/松键/AltGr/blur、默认提示全8项、自定义仅气泡2项）；hotkeys:v12 22 checks、scenarios:final 11场景、typecheck、全量32文件423单测通过。截图 three-modes-advanced/guided.png 更新为仅自定义气泡。
+
+## Ctrl 提示栏贴输入栈边界（0.10.1）
+- 0.10.0 固定 bottom:8px 是相对 Webview 视口，实测输入栈 app bottom204、viewport420 时栏在412留有208px断层，已修正。
+- renderCtrlHintBar 后 positionCtrlHintBar 读取 appEl rect：left/width 精确等于输入栈，优先 top=app.bottom+5；若下方余量不足（below+28>innerHeight-4），回退为 app.bottom-height-4 在输入栈内底部上浮，保证不被裁切。resize 时重算。
+- E2E 断言 x/width 对齐 app、y=app.bottom+5 且远离视口底；截图 ctrl-hold-hint.png 更新为 y209、宽1178，直接贴在输入栈底(y204)下方。

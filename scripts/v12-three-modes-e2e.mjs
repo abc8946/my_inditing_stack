@@ -224,7 +224,10 @@ try {
       assert.equal((await items.nth(0).innerText()).replace(/\s+/g, " "), "5 (๑•̀ㅂ•́)و✧");
       const box = await hint.boundingBox();
       assert.ok(box.width > 1000, "hint is a long bar across the bottom");
-      assert.ok(Math.abs(box.y + box.height - (420 - 8)) < 1.1, "bar sits at viewport bottom");
+      const stackBox = await page.locator(".app").boundingBox();
+      assert.ok(Math.abs(box.x - stackBox.x) < 1.1 && Math.abs(box.width - stackBox.width) < 1.1, "bar spans the input stack, not the viewport width");
+      assert.ok(Math.abs(box.y - (stackBox.y + stackBox.height + 5)) < 1.1, "bar rises immediately below the input-stack bottom edge");
+      assert.ok(box.y + box.height < 420 - 8, "bar is not anchored to the Webview bottom");
       assert.equal(await hint.evaluate((el) => getComputedStyle(el).pointerEvents), "none", "passive bar never intercepts clicks");
       await page.keyboard.press("5");
       await page.waitForTimeout(120);

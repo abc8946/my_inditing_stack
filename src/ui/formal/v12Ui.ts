@@ -568,6 +568,21 @@ export class V12FormalUi {
     this.ctrlHintBar = null;
   }
 
+  /** Anchor to the input-stack boundary, not the (usually much taller) Webview viewport. */
+  private positionCtrlHintBar(): void {
+    const bar = this.ctrlHintBar;
+    if (!bar) return;
+    const app = this.appEl.getBoundingClientRect();
+    const height = bar.offsetHeight || 28;
+    bar.style.left = `${Math.round(app.left)}px`;
+    bar.style.width = `${Math.round(app.width)}px`;
+    const below = app.bottom + 5;
+    // Prefer the breathing space immediately below the stack. If the user has
+    // dragged the Webview panel almost exactly to the stack height, rise over
+    // its bottom edge instead of getting clipped below the viewport.
+    bar.style.top = `${Math.round(below + height <= window.innerHeight - 4 ? below : Math.max(4, app.bottom - height - 4))}px`;
+  }
+
   /** Passive hold-to-peek bar: all effective mappings, including untouched built-ins. */
   private renderCtrlHintBar(): void {
     if (!this.ctrlHintHeld || this.disposed) return;
@@ -599,6 +614,7 @@ export class V12FormalUi {
       chip.append(key, text);
       bar.appendChild(chip);
     }
+    this.positionCtrlHintBar();
   }
 
   private renderChrome(view: FormalView): void {
@@ -1283,6 +1299,7 @@ export class V12FormalUi {
     this.editor.ensureCaretVisible();
     this.editor.refreshUnderlay();
     this.refreshHint();
+    if (this.ctrlHintHeld) this.positionCtrlHintBar();
   };
 
   private candidateButtons(): HTMLButtonElement[] {
