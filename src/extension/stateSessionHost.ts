@@ -60,6 +60,7 @@ export interface StateSessionHostOptions {
   captureQuickSuggestion?: (source: string, target: string) => void;
   getQuickSuggestions?: () => QuickSuggestion[];
   onShortcutGroupsChange?: (state: import("../kernel/shortcutGroups").ShortcutGroupsState) => void;
+  onGlobalPreferencesChange?: (patch: { voice?: { enabled?: boolean; punctuation?: string; numbers?: string }; quickCaptureEnabled?: boolean }) => void;
   moveQuickSuggestion?: (id: string, placement: { row: 0 | 1 | 2; x?: number; color?: string }) => boolean;
   restoreQuickSuggestion?: (id: string) => boolean;
   trashQuickSuggestion?: (id: string) => boolean;
@@ -265,6 +266,17 @@ export class StateSessionHost implements vscode.Disposable {
     if (message.profile === "novice" || message.profile === "novice-full" || message.profile === "advanced") {
         this.options.onProfileChange?.(message.profile);
       }
+      return;
+    }
+    if (message.type === "save-global-preferences") {
+      const prefsMessage = message as unknown as { voice?: unknown; quickCaptureEnabled?: unknown };
+      const patch: { voice?: { enabled?: boolean; punctuation?: string; numbers?: string }; quickCaptureEnabled?: boolean } = {};
+      if (prefsMessage.voice && typeof prefsMessage.voice === "object") {
+        const v = prefsMessage.voice as Record<string, unknown>;
+        patch.voice = { ...(typeof v.enabled === "boolean" ? { enabled: v.enabled } : {}), ...(typeof v.punctuation === "string" ? { punctuation: v.punctuation } : {}), ...(typeof v.numbers === "string" ? { numbers: v.numbers } : {}) };
+      }
+      if (typeof prefsMessage.quickCaptureEnabled === "boolean") patch.quickCaptureEnabled = prefsMessage.quickCaptureEnabled;
+      if (patch.voice || patch.quickCaptureEnabled !== undefined) this.options.onGlobalPreferencesChange?.(patch);
       return;
     }
     if (message.type !== "command") {

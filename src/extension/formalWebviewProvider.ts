@@ -25,6 +25,7 @@ export class FormalWebviewViewProvider
     private readonly host: FormalViewHost,
     private readonly getLayout: () => UiProfile = () => "novice",
     private readonly useLegacyUi = false,
+    private readonly getPreferences: () => unknown = () => undefined,
   ) {}
 
   resolveWebviewView(view: vscode.WebviewView): void {
@@ -81,7 +82,7 @@ export class FormalWebviewViewProvider
     const layout = this.getLayout();
     html = html.replace(
       '<div id="app"></div>',
-      `<div id="app" data-v12-layout="${layout}" data-ui="${this.useLegacyUi ? "legacy" : "v12"}"></div>`,
+        `<div id="app" data-v12-layout="${layout}" data-ui="${this.useLegacyUi ? "legacy" : "v12"}"${(() => { try { const p = this.getPreferences(); return p === undefined ? "" : ` data-v12-preferences="${encodeURIComponent(JSON.stringify(p))}"`; } catch { return ""; } })()}></div>`,
     );
 
     const csp = [

@@ -22,6 +22,9 @@ function acquireApi(): VsCodeApi | null {
  * snapshots from the extension host, which owns the InputStackSession.
  */
 export class VscodeBridge implements KernelClient {
+  saveGlobalPreferences(patch: { voice?: { enabled: boolean; punctuation: "keep" | "clear"; numbers: "keep" | "chinese" }; quickCaptureEnabled?: boolean }): void {
+    this.api.postMessage({ type: "save-global-preferences", ...patch });
+  }
   private readonly api: VsCodeApi;
   private readonly listeners = new Set<(view: FormalView) => void>();
   private latestView: FormalView | null = null;

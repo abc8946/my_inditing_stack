@@ -56,6 +56,7 @@ export type KernelCommand =
   | { type: "set-config"; config: string | unknown };
 
 export interface KernelClient {
+  saveGlobalPreferences?(patch: { voice?: { enabled: boolean; punctuation: "keep" | "clear"; numbers: "keep" | "chinese" }; quickCaptureEnabled?: boolean }): void;
   getInitialView(): Promise<FormalView>;
   subscribe(listener: (view: FormalView) => void): () => void;
   send(command: KernelCommand): void;

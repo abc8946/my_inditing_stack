@@ -48,6 +48,7 @@ type ModalKind = "help" | "more" | null;
 export interface V12MountOptions {
   layout?: LayoutMode;
   showDevBar?: boolean;
+  preferences?: { voice?: { enabled?: boolean; punctuation?: "keep" | "clear"; numbers?: "keep" | "chinese" }; quickCaptureEnabled?: boolean | null };
 }
 
 /**
@@ -135,12 +136,12 @@ export class V12FormalUi {
     this.document = root.ownerDocument;
     const initialLayout = options.layout ?? "novice";
     try {
-      const storedCapture = this.document.defaultView?.localStorage.getItem("v12.quickCaptureEnabled");
+      const storedCapture = typeof options.preferences?.quickCaptureEnabled === "boolean" ? String(options.preferences.quickCaptureEnabled) : this.document.defaultView?.localStorage.getItem("v12.quickCaptureEnabled");
       // Simple novice starts conservative: explicit opt-in before remembering.
       this.quickCaptureEnabled = storedCapture === null ? initialLayout === "advanced" : storedCapture !== "false";
     } catch { this.quickCaptureEnabled = true; }
     try {
-      const saved = JSON.parse(this.document.defaultView?.localStorage.getItem("v12.voiceSuite") ?? "null") as Partial<typeof this.voiceSettings> | null;
+      const saved = (options.preferences?.voice ?? JSON.parse(this.document.defaultView?.localStorage.getItem("v12.voiceSuite") ?? "null")) as Partial<typeof this.voiceSettings> | null;
       if (saved && typeof saved === "object") {
         this.voiceSettings.enabled = saved.enabled === true;
         if (saved.punctuation === "keep" || saved.punctuation === "clear") this.voiceSettings.punctuation = saved.punctuation;
@@ -1100,6 +1101,7 @@ export class V12FormalUi {
 
   private saveVoiceSuite(): void {
     try { this.document.defaultView?.localStorage.setItem("v12.voiceSuite", JSON.stringify(this.voiceSettings)); } catch { /* session only */ }
+    this.client.saveGlobalPreferences?.({ voice: { ...this.voiceSettings } });
   }
 
   private applyVoiceSuite(persist = true): void {
@@ -2278,6 +2280,7 @@ export class V12FormalUi {
   private setQuickCaptureEnabled(enabled: boolean): void {
     this.quickCaptureEnabled = enabled;
     try { this.document.defaultView?.localStorage.setItem("v12.quickCaptureEnabled", String(enabled)); } catch { /* per-session fallback */ }
+    this.client.saveGlobalPreferences?.({ quickCaptureEnabled: enabled });
     if (this.quickActive) this.renderQuickSuggestionsPage(this.quickActive.raw);
   }
 
@@ -2768,6 +2771,7 @@ export async function mountV12Ui(
   options: V12MountOptions = {},
 ): Promise<V12FormalUi> {
   const ui = new V12FormalUi(root, client, {
+    preferences: (() => { try { return root.dataset.v12Preferences ? JSON.parse(decodeURIComponent(root.dataset.v12Preferences)) : undefined; } catch { return undefined; } })(),
     layout:
       options.layout ??
       (() => {
