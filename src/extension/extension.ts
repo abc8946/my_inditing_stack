@@ -105,12 +105,14 @@ export async function activate(
     host = new StateSessionHost(runtime, targetTracker, {
       stateCardPath,
       queryQuickSuggestions: (raw, tones) => tracking.queryQuickSuggestions(raw, tones),
-      captureQuickSuggestion: (source, target) => { tracking.captureQuickSuggestion(source, target); },
+      captureQuickSuggestion: (source, target) => { tracking.captureQuickSuggestion(source, target); if (host instanceof StateSessionHost) host.postQuickSuggestions(); },
+      getQuickSuggestions: () => tracking.quickSuggestions.snapshot().entries,
       onCommitted: (commit) => {
         const written = targetTracker.lastCommit;
         if (written) {
           tracking.registerCommitted(commit, written.document, written.startOffset);
           runtime?.setQuickSuggestionAutoTargets(tracking.quickSuggestions.autoReplaceTargets().map((entry) => entry.target));
+          if (host instanceof StateSessionHost) host.postQuickSuggestions();
         }
       },
       onProfileChange,

@@ -1,6 +1,7 @@
 import type { HostToWebviewMessage } from "../../../extension/messages";
 import type { FormalView } from "../../../projection/formalView";
 import type { QuickSuggestionCandidate } from "../../../quickSuggestions/query";
+import type { QuickSuggestion } from "../../../quickSuggestions/store";
 import type { KernelClient, KernelCommand } from "./kernelClient";
 
 interface VsCodeApi {
@@ -28,6 +29,7 @@ export class VscodeBridge implements KernelClient {
   private copyTimer: number | null = null;
   private readonly quickQueries = new Map<number, (candidates: QuickSuggestionCandidate[]) => void>();
   private quickQuerySequence = 0;
+  private readonly quickListeners = new Set<(entries: QuickSuggestion[]) => void>();
 
   constructor() {
     const api = acquireApi();
@@ -72,6 +74,10 @@ export class VscodeBridge implements KernelClient {
 
   captureQuickSuggestion(source: string, target: string): void {
     this.api.postMessage({ type: "quick-suggestions-capture", source, target });
+  }
+  subscribeQuickSuggestions(listener: (entries: QuickSuggestion[]) => void): () => void {
+    this.quickListeners.add(listener);
+    return () => { this.quickListeners.delete(listener); };
   }
 
   moveActiveLine(direction: -1 | 1): void {
@@ -137,6 +143,10 @@ export class VscodeBridge implements KernelClient {
       resolve?.(message.candidates ?? []);
       return;
     }
+    if (message.type === "quick-suggestions-state") {
+      for (const listener of this.quickListeners) listener(message.entries);
+      return;
+    }
     if (message.type !== "view") {
       return;
     }
@@ -148,6 +158,7 @@ export class VscodeBridge implements KernelClient {
     const resolve = this.initialResolver;
     this.initialResolver = null;
     this.quickQueries.clear();
+    this.quickListeners.clear();
     resolve?.(message.view);
   };
 

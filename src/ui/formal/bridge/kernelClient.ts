@@ -1,6 +1,7 @@
 import type { BackspaceSuite, EditMode, ErrorMode, StateUnit } from "../../../kernel";
 import type { FormalView } from "../../../projection/formalView";
 import type { QuickSuggestionCandidate } from "../../../quickSuggestions/query";
+import type { QuickSuggestion } from "../../../quickSuggestions/store";
 
 export type KernelCommand =
   | { type: "adopt-text"; text: string; start: number; end: number }
@@ -67,5 +68,6 @@ export interface KernelClient {
   /** Host-only lazy lexicon query; undefined in pure browser/dev harness. */
   queryQuickSuggestions?: (raw: string, tones?: number[]) => Promise<QuickSuggestionCandidate[]>;
   captureQuickSuggestion?: (source: string, target: string) => void;
+  subscribeQuickSuggestions?: (listener: (entries: QuickSuggestion[]) => void) => () => void;
   dispose(): void;
 }

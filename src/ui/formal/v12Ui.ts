@@ -70,6 +70,8 @@ export class V12FormalUi {
   private readonly editor: EditorSurface;
   private readonly hintEl: HTMLElement;
   private readonly unsubscribe: () => void;
+  private unsubscribeQuick: () => void = () => {};
+  private quickEntries: import("../../quickSuggestions/store").QuickSuggestion[] = [];
   private readonly document: Document;
 
   private currentView: FormalView | null = null;
@@ -181,6 +183,13 @@ export class V12FormalUi {
     this.document.addEventListener("keydown", this.handleGlobalKeyDown, true);
     window.addEventListener("resize", this.handleResize);
     this.unsubscribe = this.client.subscribe((view) => this.handleView(view));
+    if (this.client.subscribeQuickSuggestions) {
+      this.unsubscribeQuick = this.client.subscribeQuickSuggestions((entries) => {
+        this.quickEntries = entries;
+        const view = this.currentView;
+        if (view) this.renderQuickLane(view);
+      });
+    }
     this.ready = this.attach();
   }
 
@@ -201,6 +210,7 @@ export class V12FormalUi {
     }
     this.disposed = true;
     this.unsubscribe();
+    this.unsubscribeQuick();
     this.root.removeEventListener("click", this.handleRootClick);
     this.root.removeEventListener("keydown", this.handleRootKeyDown);
     this.root.removeEventListener("contextmenu", this.handleContextMenu);
@@ -353,7 +363,35 @@ export class V12FormalUi {
     }
     this.renderCandidatePane(view);
     this.renderFunctionPane(view);
+    this.renderQuickLane(view);
     this.renderModal();
+  }
+
+  /** Dedicated user-bubble lane: distinct shape/tone from replacement anchors and aliases. */
+  private renderQuickLane(view: FormalView): void {
+    this.functionPane.querySelector(".v12-quick-lane")?.remove();
+    const enabled = this.quickEntries.filter((entry) => entry.enabled).sort((a, b) => a.row - b.row || a.x - b.x);
+    if (enabled.length === 0) return;
+    const lane = this.document.createElement("div");
+    lane.className = "v12-quick-lane";
+    lane.style.cssText = "display:flex;align-items:center;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding:4px 10px;border-top:1px solid rgba(85,198,192,.35);font:11px system-ui,'Microsoft YaHei UI',sans-serif";
+    const title = this.document.createElement("span");
+    title.textContent = "◈ 快捷建议";
+    title.title = "捕获或 M 登记的快捷建议；与替换锚点、别名分开管理";
+    title.style.cssText = "flex:none;color:#55c6c0;font-weight:600";
+    lane.appendChild(title);
+    for (const entry of enabled) {
+      const bubble = this.document.createElement("button");
+      bubble.type = "button";
+      bubble.className = "v12-quick-bubble";
+      bubble.dataset.quickSuggestion = entry.id;
+      bubble.dataset.row = String(entry.row);
+      bubble.textContent = `${entry.origin === "auto" ? "✦" : entry.origin === "manual" ? "＋" : "◈"} ${entry.target}`;
+      bubble.title = `快捷建议气泡：${entry.target}\n来源：${entry.origin} · 使用 ${entry.count} 次 · ${entry.row === 2 ? "第三行：具备高谬自动替换资格" : `第${entry.row + 1}行：仅快捷建议`}`;
+      bubble.style.cssText = `flex:none;cursor:default;border:1px dashed #55c6c0;border-radius:14px;background:${entry.row === 2 ? "rgba(85,198,192,.18)" : "rgba(85,198,192,.09)"};color:#b7f0eb;padding:2px 9px;font:11px system-ui,'Microsoft YaHei UI',sans-serif`;
+      lane.appendChild(bubble);
+    }
+    this.functionPane.appendChild(lane);
   }
 
   private renderTopBar(view: FormalView): void {

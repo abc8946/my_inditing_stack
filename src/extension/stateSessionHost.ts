@@ -8,6 +8,7 @@ import { createStateFormalView } from "../projection/stateView";
 import type { FormalView } from "../projection/formalView";
 import type { KernelCommand } from "../ui/formal/bridge/kernelClient";
 import type { QuickSuggestionCandidate } from "../quickSuggestions/query";
+import type { QuickSuggestion } from "../quickSuggestions/store";
 import type { HostToWebviewMessage } from "./messages";
 import { moveActiveLineInEditor, moveTargetCursorInEditor } from "./activeLineMove";
 import {
@@ -52,6 +53,7 @@ export interface StateSessionHostOptions {
   onCommitted?: (commit: CommitResult) => void;
   queryQuickSuggestions?: (raw: string, tones?: number[]) => QuickSuggestionCandidate[];
   captureQuickSuggestion?: (source: string, target: string) => void;
+  getQuickSuggestions?: () => QuickSuggestion[];
 }
 
 /**
@@ -195,6 +197,7 @@ export class StateSessionHost implements vscode.Disposable {
       this.ready = true;
       this.previewFocused = message.focused === true;
       this.postView();
+      this.postQuickSuggestions();
       this.updateDecorativePreview();
       this.writeStateCard("ready");
       return;
@@ -287,6 +290,12 @@ export class StateSessionHost implements vscode.Disposable {
       const message = error instanceof Error ? error.message : String(error);
       this.postError(`移动目标编辑器光标失败：${message}`);
     }
+  }
+
+  /** Push the complete user-owned quick-suggestion bubble list to the Webview. */
+  postQuickSuggestions(): void {
+    const entries = this.options.getQuickSuggestions?.() ?? [];
+    void this.view?.webview.postMessage({ type: "quick-suggestions-state", entries });
   }
 
   private enqueue(command: KernelCommand, releaseQueuedCommit = false): void {
