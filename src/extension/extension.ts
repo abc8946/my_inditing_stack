@@ -107,6 +107,16 @@ export async function activate(
       queryQuickSuggestions: (raw, tones) => tracking.queryQuickSuggestions(raw, tones),
       captureQuickSuggestion: (source, target) => { tracking.captureQuickSuggestion(source, target); if (host instanceof StateSessionHost) host.postQuickSuggestions(); },
       getQuickSuggestions: () => tracking.quickSuggestions.snapshot().entries,
+      moveQuickSuggestion: (id, placement) => {
+        const moved = tracking.quickSuggestions.setPlacement(id, placement) !== null;
+        runtime?.setQuickSuggestionAutoTargets(tracking.quickSuggestions.autoReplaceTargets().map((entry) => entry.target));
+        return moved;
+      },
+      restoreQuickSuggestion: (id) => {
+        const restored = tracking.quickSuggestions.restore(id);
+        runtime?.setQuickSuggestionAutoTargets(tracking.quickSuggestions.autoReplaceTargets().map((entry) => entry.target));
+        return restored;
+      },
       onCommitted: (commit) => {
         const written = targetTracker.lastCommit;
         if (written) {

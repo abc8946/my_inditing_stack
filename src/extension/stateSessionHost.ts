@@ -29,6 +29,10 @@ interface WebviewMessage {
   tones?: unknown;
   source?: unknown;
   target?: unknown;
+  id?: unknown;
+  row?: unknown;
+  x?: unknown;
+  color?: unknown;
 }
 
 export interface StateSessionHostOptions {
@@ -54,6 +58,8 @@ export interface StateSessionHostOptions {
   queryQuickSuggestions?: (raw: string, tones?: number[]) => QuickSuggestionCandidate[];
   captureQuickSuggestion?: (source: string, target: string) => void;
   getQuickSuggestions?: () => QuickSuggestion[];
+  moveQuickSuggestion?: (id: string, placement: { row: 0 | 1 | 2; x?: number; color?: string }) => boolean;
+  restoreQuickSuggestion?: (id: string) => boolean;
 }
 
 /**
@@ -223,6 +229,16 @@ export class StateSessionHost implements vscode.Disposable {
     }
     if (message.type === "quick-suggestions-capture" && typeof message.source === "string" && typeof message.target === "string") {
       this.options.captureQuickSuggestion?.(message.source, message.target);
+      return;
+    }
+    if (message.type === "quick-suggestions-move" && typeof message.id === "string" && (message.row === 0 || message.row === 1 || message.row === 2)) {
+      this.options.moveQuickSuggestion?.(message.id, { row: message.row, ...(typeof message.x === "number" ? { x: message.x } : {}), ...(typeof message.color === "string" ? { color: message.color } : {}) });
+      this.postQuickSuggestions();
+      return;
+    }
+    if (message.type === "quick-suggestions-restore" && typeof message.id === "string") {
+      this.options.restoreQuickSuggestion?.(message.id);
+      this.postQuickSuggestions();
       return;
     }
     if (message.type === "move-active-line") {

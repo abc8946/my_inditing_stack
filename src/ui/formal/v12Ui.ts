@@ -388,7 +388,17 @@ export class V12FormalUi {
       bubble.dataset.row = String(entry.row);
       bubble.textContent = `${entry.origin === "auto" ? "✦" : entry.origin === "manual" ? "＋" : "◈"} ${entry.target}`;
       bubble.title = `快捷建议气泡：${entry.target}\n来源：${entry.origin} · 使用 ${entry.count} 次 · ${entry.row === 2 ? "第三行：具备高谬自动替换资格" : `第${entry.row + 1}行：仅快捷建议`}`;
-      bubble.style.cssText = `flex:none;cursor:default;border:1px dashed #55c6c0;border-radius:14px;background:${entry.row === 2 ? "rgba(85,198,192,.18)" : "rgba(85,198,192,.09)"};color:#b7f0eb;padding:2px 9px;font:11px system-ui,'Microsoft YaHei UI',sans-serif`;
+      bubble.style.cssText = `flex:none;cursor:pointer;border:1px dashed #55c6c0;border-radius:14px;background:${entry.row === 2 ? "rgba(85,198,192,.18)" : "rgba(85,198,192,.09)"};color:#b7f0eb;padding:2px 9px;font:11px system-ui,'Microsoft YaHei UI',sans-serif`;
+      bubble.title += "\n点击：第一行 → 第二行 → 第三行循环；第三行才参与高谬自动替换";
+      bubble.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const nextRow = ((entry.row + 1) % 3) as 0 | 1 | 2;
+        const move = this.client.moveQuickSuggestion;
+        if (typeof move === "function") {
+          move.call(this.client, entry.id, { row: nextRow, x: entry.x, ...(entry.color ? { color: entry.color } : {}) });
+        }
+      });
       lane.appendChild(bubble);
     }
     this.functionPane.appendChild(lane);
