@@ -99,5 +99,31 @@ try {
     assert.equal(await page.locator(".v12-group-bubble.is-active").count(), 1);
   });
 
+  await test("真实拖动：抽屉x占位拖入面板按指针落点写row/x并得到gid；栏内换位重排；气泡拖回靛蓝抽屉停用", async (page) => {
+    const state = { schema: 1, initialized: true, groups: [make("a", { "5": "甲一" }), make("b", { "5": "乙一" }), make("c", { "5": "丙一" })], placements: { a: { enabled: true, row: 0, x: 30 }, b: { enabled: true, row: 0, x: 180 }, c: { enabled: false, row: 1, x: 100 } }, activeId: "a" };
+    await page.evaluate((s) => window.__stateFormalDev.client.send({ type: "set-shortcut-groups", state: s }), state);
+    await page.waitForTimeout(180);
+    await page.locator(".v12-group-folder .v12-folder-toggle").evaluate((el) => el.click());
+    await page.waitForTimeout(100);
+    const panel = page.locator(".v12-bubble-panel");
+    await page.locator(".v12-group-dormant-item").first().dragTo(panel, { targetPosition: { x: 100, y: 33 } });
+    await page.waitForTimeout(220);
+    let model = await page.evaluate(() => window.__stateFormalDev.runtime.settings.shortcutGroups);
+    assert.equal(model.placements.c.enabled, true);
+    assert.equal(model.placements.c.row, 1);
+    assert.ok(Math.abs(model.placements.c.x - 100) < 18, "drop computes x from pointer location minus grab offset");
+    assert.deepEqual(await page.locator(".v12-group-bubble").evaluateAll((els) => els.map((e) => [e.innerText, e.dataset.gid, e.style.left, e.style.top])), [["1 甲一", "1", "30px", "0px"], ["2 乙一", "2", "180px", "0px"], ["3 丙一", "3", "100px", "22px"]]);
+    await page.locator('.v12-group-bubble[data-shortcut-group="a"]').dragTo(panel, { targetPosition: { x: 260, y: 55 } });
+    await page.waitForTimeout(220);
+    assert.deepEqual(await page.locator(".v12-group-bubble").evaluateAll((els) => els.map((e) => [e.innerText, e.dataset.gid, e.style.left, e.style.top])), [["1 乙一", "1", "180px", "0px"], ["2 丙一", "2", "100px", "22px"], ["3 甲一", "3", "236px", "44px"]]);
+    await page.locator('.v12-group-bubble[data-shortcut-group="b"]').dragTo(page.locator(".v12-group-folder-drawer"), { targetPosition: { x: 100, y: 85 } });
+    await page.waitForTimeout(240);
+    assert.deepEqual(await page.locator(".v12-group-bubble").allInnerTexts(), ["1 丙一", "2 甲一"]);
+    assert.deepEqual((await page.locator(".v12-group-dormant-item").allInnerTexts()).map((s) => s.replace(/\s+/g, " ")), ["x 乙一"]);
+    model = await page.evaluate(() => window.__stateFormalDev.runtime.settings.shortcutGroups);
+    assert.equal(model.placements.b.enabled, false, "drop on indigo drawer disables without deleting placement");
+    assert.equal(model.placements.b.x, 180);
+  });
+
   console.log(`\n${passed.length} shortcut-group scenarios passed.`);
 } finally { await browser.close(); }

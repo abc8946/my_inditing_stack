@@ -547,6 +547,7 @@ export class V12FormalUi {
     for (const entry of shortcutGroupQueue(state)) {
       const bubble = this.document.createElement("button");
       bubble.type = "button"; bubble.tabIndex = -1;
+      bubble.draggable = true;
       bubble.className = `v12-shortcut-bubble v12-group-bubble${entry.active ? " is-active" : ""}`;
       bubble.dataset.shortcutGroup = entry.group.id; bubble.dataset.gid = String(entry.gid);
       bubble.textContent = `${entry.gid} ${entry.label}`;
@@ -558,14 +559,37 @@ export class V12FormalUi {
         const remaining = shortcutGroupQueue(state).filter((item) => item.group.id !== entry.group.id);
         this.dispatch({ type: "set-shortcut-groups", state: { ...state, activeId: entry.active ? (remaining[0]?.group.id ?? null) : state.activeId, placements: { ...state.placements, [entry.group.id]: { ...entry.placement, enabled: false } } } });
       });
+      bubble.addEventListener("dragstart", (event) => {
+        const rect = bubble.getBoundingClientRect();
+        event.dataTransfer?.setData("application/x-v12-group-drag", JSON.stringify({ id: entry.group.id, offsetX: Math.max(0, (event as DragEvent).clientX - rect.left) }));
+        if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
+      });
       layer.appendChild(bubble);
       const width = bubble.offsetWidth;
-      for (let row = 0; row < 3; row++) {
-        const ranges = occupied[row]!.sort((a, b) => a[0] - b[0]); let x = 8;
-        for (const [left, right] of ranges) { if (right + 6 <= x) continue; if (left - x >= width) break; x = right + 6; }
-        if (x + width <= panel.clientWidth - 6) { bubble.style.top = `${row * 22}px`; bubble.style.left = `${x}px`; occupied[row]!.push([x, x + width]); break; }
-      }
+      // Stored placement is authoritative: gid is derived from it, not from auto-packing.
+      bubble.style.top = `${entry.placement.row * 22}px`;
+      bubble.style.left = `${Math.max(8, Math.min(entry.placement.x, panel.clientWidth - width - 6))}px`;
     }
+    const applyDrop = (event: DragEvent, id: string, offsetX: number, dropToFolder: boolean) => {
+      event.preventDefault(); event.stopPropagation();
+      const view = this.currentView; const state = view?.state.shortcutGroups;
+      if (!state || !state.groups.some((g) => g.id === id)) return;
+      const old = state.placements[id];
+      if (dropToFolder) {
+        const remaining = shortcutGroupQueue(state).filter((item) => item.group.id !== id);
+        this.dispatch({ type: "set-shortcut-groups", state: { ...state, activeId: state.activeId === id ? (remaining[0]?.group.id ?? null) : state.activeId, placements: { ...state.placements, [id]: { enabled: false, row: old?.row ?? 0, x: old?.x ?? 8, ...(old?.color ? { color: old.color } : {}) } } } });
+        return;
+      }
+      const rect = panel.getBoundingClientRect();
+      const row = Math.max(0, Math.min(2, Math.floor((event.clientY - rect.top) / 22))) as 0 | 1 | 2;
+      const x = Math.max(8, Math.round(event.clientX - rect.left - offsetX));
+      this.dispatch({ type: "set-shortcut-groups", state: { ...state, placements: { ...state.placements, [id]: { enabled: true, row, x, ...(old?.color ? { color: old.color } : {}) } } } });
+    };
+    panel.addEventListener("dragover", (event) => { if (event.dataTransfer?.types.includes("application/x-v12-group-drag")) { event.preventDefault(); event.dataTransfer.dropEffect = "move"; } });
+    panel.addEventListener("drop", (event) => {
+      const raw = event.dataTransfer?.getData("application/x-v12-group-drag") ?? "";
+      try { const data = JSON.parse(raw) as { id?: unknown; offsetX?: unknown }; if (typeof data.id === "string") applyDrop(event, data.id, typeof data.offsetX === "number" ? data.offsetX : 0, false); } catch { /* not a group drag */ }
+    });
   }
 
   /** Guided mode reuses advanced template and exposes the full operation table on-panel. */
@@ -943,6 +967,7 @@ export class V12FormalUi {
     if (this.isFullLayout()) {
       this.functionPane.insertAdjacentHTML("beforeend", this.renderDormantQuickFolder(view));
       this.functionPane.insertAdjacentHTML("beforeend", this.renderDormantGroupFolder(view));
+      this.bindShortcutGroupDrag();
     }
     this.renderExtensionControls(view);
     this.renderQuickLane(view);
@@ -1212,12 +1237,36 @@ export class V12FormalUi {
     if (!state) return "";
     const dormant = state.groups.filter((group) => state.placements[group.id]?.enabled !== true);
     const colors = ["#a39ae3", "#8b82d9", "#b8adf0", "#7b70c9"];
-    const caps = dormant.slice(0, 4).map((group, index) => `<button type="button" tabindex="-1" class="v12-folder-cap p${index + 1}" style="--c:${colors[index % colors.length]}" data-action="enable-shortcut-group" data-shortcut-group="${esc(group.id)}" title="启用快捷字符组：${esc(shortcutGroupLabel(group.symbols))}" aria-label="启用快捷字符组 ${esc(shortcutGroupLabel(group.symbols))}"></button>`).join("");
+    const caps = dormant.slice(0, 4).map((group, index) => `<button type="button" tabindex="-1" draggable="true" data-drag-group="${esc(group.id)}" class="v12-folder-cap p${index + 1}" style="--c:${colors[index % colors.length]}" data-action="enable-shortcut-group" data-shortcut-group="${esc(group.id)}" title="启用快捷字符组：${esc(shortcutGroupLabel(group.symbols))}" aria-label="启用快捷字符组 ${esc(shortcutGroupLabel(group.symbols))}"></button>`).join("");
     const alone = view.state.managedActivation === true ? "" : " v12-group-folder-top";
     const icon = `<div class="v12-folder v12-folder-compact v12-group-folder${alone}${this.groupFolderOpen ? " is-open" : ""}" data-shortcut-group-folder aria-label="停用快捷字符组文件夹"><span class="tab"></span><span class="frame"></span><span class="bunch">${caps}</span><span class="lip"></span><span class="badge">${dormant.length}</span><button type="button" tabindex="-1" class="v12-folder-toggle" data-action="toggle-group-folder" aria-expanded="${this.groupFolderOpen}" title="快捷字符组文件夹：停用组无 gid，以 x 占位；点击展开或直接拖入气泡栏"></button></div>`;
     if (!this.groupFolderOpen) return icon;
-    const items = dormant.length ? dormant.map((group) => `<button type="button" tabindex="-1" class="v12-dormant-item v12-group-dormant-item" data-action="enable-shortcut-group" data-shortcut-group="${esc(group.id)}" title="启用此组并动态分配 gid"><span class="x-placeholder">x</span><span class="word">${esc(shortcutGroupLabel(group.symbols))}</span></button>`).join("") : '<div class="v12-dormant-empty">文件夹是空的</div>';
+    const items = dormant.length ? dormant.map((group) => `<button type="button" tabindex="-1" draggable="true" data-drag-group="${esc(group.id)}" class="v12-dormant-item v12-group-dormant-item" data-action="enable-shortcut-group" data-shortcut-group="${esc(group.id)}" title="拖入气泡栏或点击启用，并动态分配 gid"><span class="x-placeholder">x</span><span class="word">${esc(shortcutGroupLabel(group.symbols))}</span></button>`).join("") : '<div class="v12-dormant-empty">文件夹是空的</div>';
     return `${icon}<div class="v12-folder-drawer v12-group-folder-drawer" role="dialog" aria-label="停用快捷字符组"><div class="otab"></div><div class="ohead"><span class="ficon" style="color:#d8d1ff;font-size:16px">⌘</span><span class="otitle">快捷字符组 <span class="ocount">${dormant.length}</span></span><span class="osub">x = 尚未分配 gid</span><button type="button" tabindex="-1" class="collapse-pill" data-action="close-group-folder" aria-label="收起快捷字符组文件夹"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="rule"></div><div class="open-note"><i></i>停用组退出队列 · 启用后自动计算 gid</div><div class="items">${items}</div><div class="lip2"></div></div>`;
+  }
+
+  private bindShortcutGroupDrag(): void {
+    const dropZone = (zone: HTMLElement) => {
+      zone.addEventListener("dragover", (event) => { if (event.dataTransfer?.types.includes("application/x-v12-group-drag")) { event.preventDefault(); event.dataTransfer.dropEffect = "move"; } });
+      zone.addEventListener("drop", (event) => {
+        event.preventDefault(); event.stopPropagation();
+        try {
+          const data = JSON.parse(event.dataTransfer?.getData("application/x-v12-group-drag") ?? "") as { id?: unknown };
+          const state = this.currentView?.state.shortcutGroups;
+          if (!state || typeof data.id !== "string" || !state.groups.some((g) => g.id === data.id)) return;
+          const id = data.id; const old = state.placements[id];
+          const remaining = shortcutGroupQueue(state).filter((item) => item.group.id !== id);
+          this.dispatch({ type: "set-shortcut-groups", state: { ...state, activeId: state.activeId === id ? (remaining[0]?.group.id ?? null) : state.activeId, placements: { ...state.placements, [id]: { enabled: false, row: old?.row ?? 0, x: old?.x ?? 8, ...(old?.color ? { color: old.color } : {}) } } } });
+        } catch { /* not a group drag */ }
+      });
+    };
+    const folder = this.functionPane.querySelector<HTMLElement>(".v12-group-folder");
+    if (folder) dropZone(folder);
+    const drawer = this.functionPane.querySelector<HTMLElement>(".v12-group-folder-drawer");
+    if (drawer) dropZone(drawer);
+    this.functionPane.querySelectorAll<HTMLElement>("[data-drag-group]").forEach((item) => {
+      item.addEventListener("dragstart", (event) => { event.dataTransfer?.setData("application/x-v12-group-drag", JSON.stringify({ id: item.dataset.dragGroup, offsetX: 0 })); if (event.dataTransfer) event.dataTransfer.effectAllowed = "move"; });
+    });
   }
 
   private renderAliasTray(view: FormalView): string {
