@@ -173,10 +173,12 @@ try {
   });
   assert.ok(Math.max(...toolbar.ys) - Math.min(...toolbar.ys) <= 1, "all advanced toolbar controls are vertically on one row");
   assert.ok(toolbar.scrollWidth <= toolbar.clientWidth, "compact toolbar fits without clipping");
-  assert.match(toolbar.deleteText, /^⌫ /, "Backspace switch uses compact icon/label");
-  assert.match(toolbar.deleteLabel, /^Backspace：/);
-  assert.match(await quickMenuBtn.innerText(), /^◈\s*2$/, "compact icon/count enabled quick suggestion indicator");
+  assert.match(toolbar.deleteText, /^⌫ (字符|Token)(·独立)?$/, "Backspace switch omits visible 跟随 text");
+  assert.ok(!toolbar.deleteText.includes("跟随"), "visible follow wording removed");
+  assert.match(toolbar.deleteLabel, /^Backspace：(跟随)?(字符|Token)/, "accessible title retains full follow semantics");
+  assert.match(await quickMenuBtn.innerText(), /^◈\s*快捷建议\s*2$/, "quick suggestion button has explicit text hint plus count");
   assert.match(await quickMenuBtn.getAttribute("aria-label"), /已启用 2 项/);
+  assert.match(await page.locator(".v12-voice-menu-btn").innerText(), /语音优化/, "voice button is not just an indicator light");
   await quickMenuBtn.click();
   const quickPop = page.locator(".v12-quick-menu-pop");
   await quickPop.waitFor({ state: "visible" });

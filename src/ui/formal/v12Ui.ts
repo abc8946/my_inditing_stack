@@ -534,8 +534,13 @@ export class V12FormalUi {
     const unit =
       view.state.backspaceSuite === "character" ? "字符" : "Token";
     return view.state.deletionFollowsMovement === true
-      ? `跟随·${unit}`
+      ? unit
       : `${unit}·独立`;
+  }
+
+  private backspaceDescription(view: FormalView): string {
+    const unit = view.state.backspaceSuite === "character" ? "字符" : "Token";
+    return view.state.deletionFollowsMovement === true ? `跟随${unit}` : `${unit}·独立`;
   }
 
   private pronounButton(view: FormalView): string {
@@ -560,7 +565,7 @@ export class V12FormalUi {
 
   private renderFunctionPane(view: FormalView): void {
     const managed = view.state.managedActivation === true;
-    const suites = `<span class="seg" role="radiogroup" data-seg="edit" aria-label="移动方式">${this.suiteButtons(view)}</span><span class="seg" role="radiogroup" data-seg="error" aria-label="错误模式">${this.errorButtons(view)}</span><button class="top-chip v12-replace-entry" type="button" data-action="open-replace-panel" title="打开替换面板（Tab 到这里后按 Enter）">替换…</button><button class="top-chip v12-delete-unit-btn" type="button" data-action="cycle-backspace" aria-label="Backspace：${esc(this.backspaceLabel(view))}" title="退格粒度：${esc(this.backspaceLabel(view))}。点击切换；Ctrl+Backspace/Delete 临时反转；设置侧栏可恢复跟随移动">⌫ ${esc(this.backspaceLabel(view))}</button>`;
+    const suites = `<span class="seg" role="radiogroup" data-seg="edit" aria-label="移动方式">${this.suiteButtons(view)}</span><span class="seg" role="radiogroup" data-seg="error" aria-label="错误模式">${this.errorButtons(view)}</span><button class="top-chip v12-replace-entry" type="button" data-action="open-replace-panel" title="打开替换面板（Tab 到这里后按 Enter）">替换…</button><button class="top-chip v12-delete-unit-btn" type="button" data-action="cycle-backspace" aria-label="Backspace：${esc(this.backspaceDescription(view))}" title="退格粒度：${esc(this.backspaceDescription(view))}。点击切换；Ctrl+Backspace/Delete 临时反转；设置侧栏可恢复跟随移动">⌫ ${esc(this.backspaceLabel(view))}</button>`;
     const fenceState = view.state.fence?.state ?? null;
     const fenceBadge =
       fenceState === "open"
@@ -647,7 +652,7 @@ export class V12FormalUi {
     const voiceOn = this.voiceSettings.enabled && high;
     const quickStyle = `font:10px system-ui,'Microsoft YaHei UI',sans-serif;line-height:17px;padding:1px 6px;border-radius:10px;cursor:pointer;border:1px solid ${this.quickMenuOpen ? "#62d7cf" : "rgba(85,198,192,.5)"};background:rgba(85,198,192,.09);color:#a9efea`;
     const voiceStyle = `font:10px system-ui,'Microsoft YaHei UI',sans-serif;line-height:17px;padding:1px 6px;border-radius:10px;cursor:${high ? "pointer" : "default"};border:1px solid ${voiceOn ? "#ef6b73" : "rgba(239,107,115,.42)"};background:${voiceOn ? "rgba(239,107,115,.24)" : "rgba(239,107,115,.06)"};color:${voiceOn ? "#ffd0d3" : high ? "#d69da1" : "#96777a"};opacity:${high ? "1" : ".62"}`;
-    const controlsHtml = `<span class="v12-ext-controls" style="display:inline-flex;align-items:center;gap:4px;flex:none;margin-left:4px"><button class="v12-quick-menu-btn" type="button" tabindex="-1" data-action="toggle-quick-menu" aria-haspopup="dialog" aria-expanded="${this.quickMenuOpen}" aria-label="快捷建议管理，已启用 ${enabledCount} 项" title="快捷建议管理（已启用 ${enabledCount} 项）" style="${quickStyle}">◈${enabledCount > 0 ? ` <b>${enabledCount}</b>` : ""}</button><button class="v12-voice-menu-btn" type="button" tabindex="-1" data-action="toggle-voice-menu" aria-haspopup="dialog" aria-expanded="${this.voiceMenuOpen}" ${high ? "" : "disabled"} aria-label="语音输入优化${voiceOn ? "，已开启" : "，已关闭"}" title="${high ? "语音输入优化（高谬套件）" : "先开启高谬模式"}" style="${voiceStyle}"><span style="display:inline-block;width:5px;height:5px;border-radius:50%;vertical-align:1px;margin-right:3px;background:${voiceOn ? "#ff8e95" : "transparent"};border:1px solid ${voiceOn ? "#ff8e95" : "#c58388"};box-shadow:${voiceOn ? "0 0 5px rgba(255,142,149,.7)" : "none"}"></span>语音 ▾</button></span>`;
+    const controlsHtml = `<span class="v12-ext-controls" style="display:inline-flex;align-items:center;gap:4px;flex:none;margin-left:4px"><button class="v12-quick-menu-btn" type="button" tabindex="-1" data-action="toggle-quick-menu" aria-haspopup="dialog" aria-expanded="${this.quickMenuOpen}" aria-label="快捷建议管理，已启用 ${enabledCount} 项" title="快捷建议管理（已启用 ${enabledCount} 项）" style="${quickStyle}">◈ 快捷建议${enabledCount > 0 ? ` <b>${enabledCount}</b>` : ""}</button><button class="v12-voice-menu-btn" type="button" tabindex="-1" data-action="toggle-voice-menu" aria-haspopup="dialog" aria-expanded="${this.voiceMenuOpen}" ${high ? "" : "disabled"} aria-label="语音输入优化${voiceOn ? "，已开启" : "，已关闭"}" title="${high ? "语音输入优化（高谬套件）" : "先开启高谬模式"}" style="${voiceStyle}"><span style="display:inline-block;width:5px;height:5px;border-radius:50%;vertical-align:1px;margin-right:3px;background:${voiceOn ? "#ff8e95" : "transparent"};border:1px solid ${voiceOn ? "#ff8e95" : "#c58388"};box-shadow:${voiceOn ? "0 0 5px rgba(255,142,149,.7)" : "none"}"></span>语音优化 ▾</button></span>`;
     const push = top.querySelector(".top-push");
     if (push) push.insertAdjacentHTML("beforebegin", controlsHtml);
     else top.insertAdjacentHTML("beforeend", controlsHtml);
