@@ -370,8 +370,10 @@ export class V12FormalUi {
   /** Dedicated user-bubble lane: distinct shape/tone from replacement anchors and aliases. */
   private renderQuickLane(view: FormalView): void {
     this.functionPane.querySelector(".v12-quick-lane")?.remove();
-    const enabled = this.quickEntries.filter((entry) => entry.enabled).sort((a, b) => a.row - b.row || a.x - b.x);
-    if (enabled.length === 0) return;
+    const ordered = [...this.quickEntries].sort((a, b) => a.row - b.row || a.x - b.x);
+    const enabled = ordered.filter((entry) => entry.enabled);
+    const disabled = ordered.filter((entry) => !entry.enabled);
+    if (ordered.length === 0) return;
     const lane = this.document.createElement("div");
     lane.className = "v12-quick-lane";
     lane.style.cssText = "display:flex;align-items:center;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding:4px 10px;border-top:1px solid rgba(85,198,192,.35);font:11px system-ui,'Microsoft YaHei UI',sans-serif";
@@ -399,7 +401,35 @@ export class V12FormalUi {
           move.call(this.client, entry.id, { row: nextRow, x: entry.x, ...(entry.color ? { color: entry.color } : {}) });
         }
       });
+      bubble.addEventListener("contextmenu", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const trash = this.client.trashQuickSuggestion;
+        if (typeof trash === "function") trash.call(this.client, entry.id);
+      });
       lane.appendChild(bubble);
+    }
+    if (disabled.length > 0) {
+      const parked = this.document.createElement("span");
+      parked.className = "v12-quick-disabled";
+      parked.textContent = "已停用";
+      parked.style.cssText = "flex:none;color:#8b909d;margin-left:6px;font-size:10px";
+      lane.appendChild(parked);
+      for (const entry of disabled) {
+        const restore = this.document.createElement("button");
+        restore.type = "button";
+        restore.className = "v12-quick-restore";
+        restore.dataset.quickRestore = entry.id;
+        restore.textContent = `↺ ${entry.target}`;
+        restore.title = "恢复已停用的快捷建议气泡，保留原行位与颜色";
+        restore.style.cssText = "flex:none;cursor:pointer;border:1px dotted #657080;border-radius:12px;background:transparent;color:#9299a8;padding:2px 8px;font:11px system-ui,'Microsoft YaHei UI',sans-serif";
+        restore.addEventListener("click", (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          this.client.restoreQuickSuggestion?.(entry.id);
+        });
+        lane.appendChild(restore);
+      }
     }
     this.functionPane.appendChild(lane);
   }

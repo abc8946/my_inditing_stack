@@ -66,6 +66,8 @@ try {
     client.moveQuickSuggestion = (id, placement) => { window.__qsMove = [id, placement]; };
     window.__qsRestore = null;
     client.restoreQuickSuggestion = (id) => { window.__qsRestore = id; };
+    window.__qsTrash = null;
+    client.trashQuickSuggestion = (id) => { window.__qsTrash = id; };
     ui.quickEntries = [
       { id: "captured-1", target: "妊娠", triggers: ["renshen"], origin: "auto", count: 3, enabled: true, row: 0, x: 12, color: "#55c6c0", createdAt: 1, updatedAt: 1 },
       { id: "manual-2", target: "璀璨", triggers: ["cuican"], origin: "manual", count: 0, enabled: true, row: 1, x: 40, createdAt: 1, updatedAt: 1 },
@@ -78,6 +80,12 @@ try {
   assert.deepEqual(laneInfo.bubbles.map((b) => b.text), ["✦ 妊娠", "＋ 璀璨"]);
   assert.ok(laneInfo.bubbles.every((b) => b.border === "dashed"), "captured bubbles have independent dashed visual language");
   assert.deepEqual(laneInfo.bubbles.map((b) => b.row), ["0", "1"]);
+  assert.equal(await page.locator(".v12-quick-restore").count(), 1);
+  assert.match(await page.locator(".v12-quick-restore").innerText(), /停用词/);
+  await page.locator(".v12-quick-restore").click();
+  assert.equal(await page.evaluate(() => window.__qsRestore), "hidden-3", "disabled quick bubble can be restored from lane");
+  await page.locator(".v12-quick-bubble[data-quick-suggestion='captured-1']").click({ button: "right" });
+  assert.equal(await page.evaluate(() => window.__qsTrash), "captured-1", "right-click on enabled quick bubble requests disable without deleting data");
   await page.locator(".v12-quick-bubble[data-quick-suggestion='captured-1']").click();
   const moved = await page.evaluate(() => window.__qsMove);
   assert.deepEqual(moved, ["captured-1", { row: 1, x: 12, color: "#55c6c0" }], "clicking quick bubble requests next row while retaining x/color");

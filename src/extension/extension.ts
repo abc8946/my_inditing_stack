@@ -117,6 +117,11 @@ export async function activate(
         runtime?.setQuickSuggestionAutoTargets(tracking.quickSuggestions.autoReplaceTargets().map((entry) => entry.target));
         return restored;
       },
+      trashQuickSuggestion: (id) => {
+        const trashed = tracking.quickSuggestions.trash(id);
+        runtime?.setQuickSuggestionAutoTargets(tracking.quickSuggestions.autoReplaceTargets().map((entry) => entry.target));
+        return trashed;
+      },
       onCommitted: (commit) => {
         const written = targetTracker.lastCommit;
         if (written) {

@@ -60,6 +60,7 @@ export interface StateSessionHostOptions {
   getQuickSuggestions?: () => QuickSuggestion[];
   moveQuickSuggestion?: (id: string, placement: { row: 0 | 1 | 2; x?: number; color?: string }) => boolean;
   restoreQuickSuggestion?: (id: string) => boolean;
+  trashQuickSuggestion?: (id: string) => boolean;
 }
 
 /**
@@ -238,6 +239,11 @@ export class StateSessionHost implements vscode.Disposable {
     }
     if (message.type === "quick-suggestions-restore" && typeof message.id === "string") {
       this.options.restoreQuickSuggestion?.(message.id);
+      this.postQuickSuggestions();
+      return;
+    }
+    if (message.type === "quick-suggestions-trash" && typeof message.id === "string") {
+      this.options.trashQuickSuggestion?.(message.id);
       this.postQuickSuggestions();
       return;
     }

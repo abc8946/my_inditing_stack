@@ -81,6 +81,9 @@ export class VscodeBridge implements KernelClient {
   restoreQuickSuggestion(id: string): void {
     this.api.postMessage({ type: "quick-suggestions-restore", id });
   }
+  trashQuickSuggestion(id: string): void {
+    this.api.postMessage({ type: "quick-suggestions-trash", id });
+  }
   subscribeQuickSuggestions(listener: (entries: QuickSuggestion[]) => void): () => void {
     this.quickListeners.add(listener);
     return () => { this.quickListeners.delete(listener); };

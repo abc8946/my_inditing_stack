@@ -14,6 +14,7 @@ export type WebviewToHostMessage =
   | { type: "quick-suggestions-query"; requestId: number; raw: string; tones?: number[] }
   | { type: "quick-suggestions-capture"; source: string; target: string }
   | { type: "quick-suggestions-move"; id: string; row: 0 | 1 | 2; x?: number; color?: string }
+  | { type: "quick-suggestions-trash"; id: string }
   | { type: "quick-suggestions-restore"; id: string };
 
 export type HostToWebviewMessage =

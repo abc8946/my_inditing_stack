@@ -71,5 +71,6 @@ export interface KernelClient {
   subscribeQuickSuggestions?: (listener: (entries: QuickSuggestion[]) => void) => () => void;
   moveQuickSuggestion?: (id: string, placement: { row: 0 | 1 | 2; x?: number; color?: string }) => void;
   restoreQuickSuggestion?: (id: string) => void;
+  trashQuickSuggestion?: (id: string) => void;
   dispose(): void;
 }
