@@ -1,0 +1,180 @@
+{
+  "title": "从一句话开始：文本创作输入栈",
+  "version": "0.14.2",
+  "note": "每个 HTML 自包含截图、样式和 CSS 动画。1920×1080 视口打开即可录屏；每页的 window.__SCENE__ 给出序号、时长、下一文件。",
+  "scenes": [
+    {
+      "order": 1,
+      "file": "01-first-write.html",
+      "id": "01-first-write",
+      "durationSeconds": 9,
+      "tag": "输入暂存",
+      "title": "先在旁边， 把一句话写顺",
+      "lead": "在输入栈里推敲，确认后再写进正文。",
+      "captions": [
+        "在底部输入栈打字",
+        "按 Enter 写入正文光标处",
+        "Ctrl + Z 撤销上一步"
+      ],
+      "screenshot": "../images/01-first-write.png",
+      "resolution": "1920x1080",
+      "selfContained": true
+    },
+    {
+      "order": 2,
+      "file": "02-remember-word.html",
+      "id": "02-remember-word",
+      "durationSeconds": 11,
+      "tag": "快捷建议",
+      "title": "总打错同一个词？ 让输入栈记住一次",
+      "lead": "绿色指示灯决定：这次选择要不要成为以后的优先候选。",
+      "captions": [
+        "● 记住这个词　○ 只替换不记录",
+        "数字 1–4：选择当前页候选",
+        "逗号：翻页；第二行提前预览下一组"
+      ],
+      "screenshot": "../images/02-quick-candidates.png",
+      "resolution": "1920x1080",
+      "selfContained": true
+    },
+    {
+      "order": 3,
+      "file": "03-pronoun-bubbles.html",
+      "id": "03-pronoun-bubbles",
+      "durationSeconds": 10,
+      "tag": "别名 · 气泡",
+      "title": "他、她、它， 点一下就能换",
+      "lead": "每个气泡的位置、颜色和默认用词都能按写作习惯安排。",
+      "captions": [
+        "左键别名气泡：切换当前默认用词",
+        "按住拖动：把常用气泡放到顺手的位置",
+        "拖进红／青／靛蓝文件夹：停用但不删除"
+      ],
+      "screenshot": "../images/03-bubbles-and-groups.png",
+      "resolution": "1920x1080",
+      "selfContained": true
+    },
+    {
+      "order": 4,
+      "file": "04-line-start.html",
+      "id": "04-line-start",
+      "durationSeconds": 9,
+      "tag": "栈内换行",
+      "title": "写了很多行， 到底停在哪一行？",
+      "lead": "普通 ↑ / ↓ 在输入栈内移动，落点永远是目标行行首。",
+      "captions": [
+        "第四行中间  →  第三行行首",
+        "第三行行首  →  空行行首",
+        "空行行首  →  第一行行首",
+        "Alt + ↑/↓ 才移动外部编辑器当前行"
+      ],
+      "screenshot": null,
+      "resolution": "1920x1080",
+      "selfContained": true
+    },
+    {
+      "order": 5,
+      "file": "05-hold-ctrl.html",
+      "id": "05-hold-ctrl",
+      "durationSeconds": 10,
+      "tag": "快捷键提示",
+      "title": "记不住颜文字？ 按住 Ctrl 先看",
+      "lead": "不松开 Ctrl，刻度栏会列出当前组的所有可用内容。",
+      "captions": [
+        "按住 Ctrl：底部浮出当前组提示栏",
+        "看准后按对应数字／符号直接插入",
+        "松开 Ctrl：提示栏消失，界面恢复紧凑"
+      ],
+      "screenshot": "../images/04-hold-ctrl.png",
+      "resolution": "1920x1080",
+      "selfContained": true
+    },
+    {
+      "order": 6,
+      "file": "06-folders.html",
+      "id": "06-folders",
+      "durationSeconds": 9,
+      "tag": "收起而不用删除",
+      "title": "暂时不用的组， 收进靛蓝文件夹",
+      "lead": "停用只改变是否显示与参与快捷键，不会丢掉组里的内容。",
+      "captions": [
+        "右键已开启的组气泡：停用并收起",
+        "文件夹里的 x 组名：尚未生效、没有快捷键编号",
+        "颜色帽或抽屉点击即可恢复；组气泡只能放前两排"
+      ],
+      "screenshot": "../images/05-indigo-folder.png",
+      "resolution": "1920x1080",
+      "selfContained": true
+    },
+    {
+      "order": 7,
+      "file": "07-named-groups.html",
+      "id": "07-named-groups",
+      "durationSeconds": 10,
+      "tag": "命名字符组",
+      "title": "给自己的论文符号 做一套快捷键",
+      "lead": "一组就是完整的 Ctrl+5 到 Ctrl+= 八条替换内容。",
+      "captions": [
+        "新建组 → 填写名称与八键内容",
+        "保存到全局设置 → 拖进第一或第二排",
+        "也可以从 JSON 文件导入；导入组默认关闭，不覆盖原组"
+      ],
+      "screenshot": "../images/03-bubbles-and-groups.png",
+      "resolution": "1920x1080",
+      "selfContained": true
+    },
+    {
+      "order": 8,
+      "file": "08-switch-groups.html",
+      "id": "08-switch-groups",
+      "durationSeconds": 9,
+      "tag": "切换当前组",
+      "title": "开心、卖萌、无奈…… 用 Ctrl + ↑/↓ 换主题",
+      "lead": "只经过已开启的组，首尾循环；当前组气泡更亮。",
+      "captions": [
+        "内置命名组：经典颜文字 · 开心庆祝 · 卖萌日常",
+        "无奈吐槽 · 来自小可莉丝",
+        "点击组气泡可设为当前组；停用组被跳过",
+        "同组映射不混用；切换不修改正文、不进入撤销栈"
+      ],
+      "screenshot": null,
+      "resolution": "1920x1080",
+      "selfContained": true
+    },
+    {
+      "order": 9,
+      "file": "09-project-boundary.html",
+      "id": "09-project-boundary",
+      "durationSeconds": 9,
+      "tag": "个人偏好全局共享",
+      "title": "上午写小说，下午写论文 不用重新配置一遍",
+      "lead": "个人输入习惯属于你；项目词汇属于当前文件夹。",
+      "captions": [
+        "全局：界面模式、移动删除习惯、快捷字符组、语音捕获偏好",
+        "工作区：替换词、别名、默认词、普通气泡布局",
+        "换文件夹：个人习惯继续生效，项目词表互不污染"
+      ],
+      "screenshot": null,
+      "resolution": "1920x1080",
+      "selfContained": true
+    },
+    {
+      "order": 10,
+      "file": "10-ontime-lexicon.html",
+      "id": "10-ontime-lexicon",
+      "durationSeconds": 10,
+      "tag": "可选词库插件",
+      "title": "需要更多候选时 再打开雾凇拼音",
+      "lead": "约 16.8 MB 原样归档随扩展附带，默认关闭，启用后首次查询才读取。",
+      "captions": [
+        "打开开关 → 下一次拼音查询才加载",
+        "校验归档 → 内存解压 → 读取纯文本词表",
+        "关闭后立即停止贡献；不执行上游脚本",
+        "它是综合词库，不替代你的专业术语规范"
+      ],
+      "screenshot": null,
+      "resolution": "1920x1080",
+      "selfContained": true
+    }
+  ]
+}
