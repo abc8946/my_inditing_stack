@@ -64,26 +64,27 @@ try {
   // Keyboard: Ctrl token movement + Shift char selection + Ctrl+Shift grab.
   await page.locator(".editor-content").click();
   await page.keyboard.press("Control+a");
-  await page.keyboard.type("你好，，世界", { delay: 25 });
+  await page.keyboard.type("你好，。世界", { delay: 25 });
   await page.waitForTimeout(350);
   let state = await snapshot();
-  assert(state.text === "你好，，世界" && state.cursor === 6, "second text setup failed");
+  assert(state.text === "你好，。世界" && state.cursor === 6, "second text setup failed");
   await page.keyboard.press("Control+ArrowLeft");
   await page.waitForTimeout(150);
   state = await snapshot();
-  assert(state.cursor === 5, `Ctrl+Left protected token move expected 5, got ${state.cursor}`);
+  // Tail protection is off by default: the whole word is one token.
+  assert(state.cursor === 4, `Ctrl+Left token move expected 4, got ${state.cursor}`);
   await page.keyboard.press("Shift+ArrowLeft");
   await page.waitForTimeout(150);
   state = await snapshot();
-  assert(state.cursor === 4 && state.anchor === 5, "Shift+Left char selection failed");
+  assert(state.cursor === 3 && state.anchor === 4, "Shift+Left char selection failed");
   await page.keyboard.press("Control+Shift+ArrowLeft");
   await page.waitForTimeout(300);
   state = await snapshot();
-  assert(state.text === "你好世，，界", `grab move expected 你好世，，界, got ${state.text}`);
+  assert(state.text === "你好。，世界", `grab move expected 你好。，世界, got ${state.text}`);
   await page.keyboard.press("Control+z");
   await page.waitForTimeout(300);
   state = await snapshot();
-  assert(state.text === "你好，，世界", "grab undo failed");
+  assert(state.text === "你好，。世界", "grab undo failed");
 
   // Advanced profile: explicit layout param on the browser harness.
   await page.goto(`${base}/formal.html?ui=v12&layout=advanced`, { waitUntil: "networkidle" });

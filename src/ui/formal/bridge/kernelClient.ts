@@ -11,6 +11,7 @@ export type KernelCommand =
   | { type: "window-range-overwrite"; direction: -1 | 1 }
   | { type: "insert-text"; text: string }
   | { type: "delete-backward" }
+  | { type: "delete-by-unit"; direction: -1 | 1; unit: StateUnit }
   | { type: "delete-left-neighbor" }
   | { type: "delete-forward" }
   | { type: "select-next-candidate" }
@@ -41,6 +42,7 @@ export type KernelCommand =
   | { type: "set-error-mode"; mode: ErrorMode }
   | { type: "set-edit-mode"; mode: EditMode }
   | { type: "set-backspace-suite"; suite: BackspaceSuite }
+  | { type: "set-deletion-follows-movement"; enabled: boolean }
   | { type: "set-backspace-inverted"; enabled: boolean }
   | { type: "set-append-trailing-newline"; enabled: boolean }
   | { type: "set-config"; config: string | unknown };

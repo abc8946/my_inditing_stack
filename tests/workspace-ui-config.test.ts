@@ -25,9 +25,9 @@ describe("V12 workspace UI config", () => {
       editMode: "character",
       errorMode: "normal",
       backspaceSuite: "character",
-      backspaceInverted: false,
+      deletionFollowsMovement: true,
+      tailProtectionEnabled: false,
       entryReplaceEnabled: false,
-      y1Enabled: false,
       pinnedAliases: [],
       aliasDefaults: {},
       bubbleLayout: {},
@@ -46,6 +46,8 @@ describe("V12 workspace UI config", () => {
         editMode: "token",
         errorMode: "high",
         backspaceSuite: "token-boundary",
+        deletionFollowsMovement: false,
+        tailProtectionEnabled: true,
         backspaceInverted: true,
         entryReplaceEnabled: true,
         y1Enabled: true,
@@ -62,9 +64,9 @@ describe("V12 workspace UI config", () => {
       editMode: "token",
       errorMode: "high",
       backspaceSuite: "token-boundary",
-      backspaceInverted: true,
+      deletionFollowsMovement: false,
+      tailProtectionEnabled: true,
       entryReplaceEnabled: true,
-      y1Enabled: true,
       pinnedAliases: ["ta", "custom"],
       aliasDefaults: { ta: "她", custom: "词" },
       bubbleLayout: { "alias:他": { row: 0, x: 12, color: "#e8c84b" } },
@@ -132,7 +134,8 @@ describe("V12 workspace UI config", () => {
     expect(loadWorkspaceUiConfig(folder)).toMatchObject({
       profile: "advanced",
       editMode: "token",
-      backspaceInverted: true,
+      deletionFollowsMovement: false,
+      backspaceSuite: "character",
     });
     expect(JSON.parse(readFileSync(path, "utf8")).custom).toBe(1);
     expect(saveWorkspaceUiProfile(folder, "novice")).toBe(true);

@@ -397,13 +397,11 @@ export class V12FormalUi {
   }
 
   private backspaceLabel(view: FormalView): string {
-    if (view.state.backspaceSuite === "character") {
-      return "字符";
-    }
-    if (view.state.backspaceSuite === "token-boundary") {
-      return "Token 边界";
-    }
-    return "范围覆写(旧)";
+    const unit =
+      view.state.backspaceSuite === "character" ? "字符" : "Token";
+    return view.state.deletionFollowsMovement === true
+      ? `跟随·${unit}`
+      : `${unit}·独立`;
   }
 
   private pronounButton(view: FormalView): string {
@@ -428,7 +426,7 @@ export class V12FormalUi {
 
   private renderFunctionPane(view: FormalView): void {
     const managed = view.state.managedActivation === true;
-    const suites = `<span class="seg" role="radiogroup" data-seg="edit" aria-label="移动方式">${this.suiteButtons(view)}</span><span class="seg" role="radiogroup" data-seg="error" aria-label="错误模式">${this.errorButtons(view)}</span><button class="top-chip v12-replace-entry" type="button" data-action="open-replace-panel" title="打开替换面板（Tab 到这里后按 Enter）">替换…</button><button class="top-chip" type="button" data-action="cycle-backspace" title="切换 Backspace 的删除单位">Backspace：${esc(this.backspaceLabel(view))}</button>`;
+    const suites = `<span class="seg" role="radiogroup" data-seg="edit" aria-label="移动方式">${this.suiteButtons(view)}</span><span class="seg" role="radiogroup" data-seg="error" aria-label="错误模式">${this.errorButtons(view)}</span><button class="top-chip v12-replace-entry" type="button" data-action="open-replace-panel" title="打开替换面板（Tab 到这里后按 Enter）">替换…</button><button class="top-chip v12-delete-unit-btn" type="button" data-action="cycle-backspace" title="点击后独立设置删除粒度；Ctrl+Backspace/Delete 临时反转。设置侧栏可恢复跟随移动">Backspace：${esc(this.backspaceLabel(view))}</button>`;
     const fenceState = view.state.fence?.state ?? null;
     const fenceBadge =
       fenceState === "open"
@@ -444,10 +442,6 @@ export class V12FormalUi {
     const pronoun = this.pronounButton(view);
     const statusDefault = view.state.aliasDefault ?? "他";
     const undoButton = `<button class="fn-btn" type="button" data-action="undo" title="撤销上一步（Ctrl+Z）"${undoDisabled}><span class="kbd">Ctrl+Z</span> 撤销</button>`;
-    const inverted = view.state.backspaceInverted === true;
-    const invertToggle = inverted ? "开" : "关";
-    const invertButton = `<button class="fn-btn v12-invert-btn${inverted ? " active" : ""}" type="button" data-action="toggle-backspace-inverted" title="反转高谬窗口的 Backspace 与 Ctrl+Backspace；普通模式不受影响">反转 Bksp：${invertToggle}</button>`;
-    const invertTopButton = `<button class="top-chip v12-invert-btn${inverted ? " active" : ""}" type="button" data-action="toggle-backspace-inverted" title="反转高谬窗口的 Backspace 与 Ctrl+Backspace；普通模式不受影响">反转 Bksp：${invertToggle}</button>`;
 
     if (this.layout === "novice") {
       this.functionPane.innerHTML = `
@@ -455,12 +449,12 @@ export class V12FormalUi {
         <div class="fn-rows">
           <div class="fn-row"><span class="fn-label">替换</span><span class="fn-status">按 Tab 走到「替换…」再按 Enter 打开面板；面板内 Tab 选候选，Enter 替换，Esc 返回</span><span class="fn-spacer"></span><span class="fn-note">${visibleCount} 个候选 · <b>也可直接点击候选</b></span></div>
           <div class="fn-row"><span class="fn-label">默认</span><span class="fn-status">当前默认人称：<b>${esc(statusDefault)}</b>（点击右下角单字按钮循环）</span>${undoButton}<span class="fn-spacer"></span><span class="fn-note">默认标签跟随右下角「他」按钮</span></div>
-          <div class="fn-row"><span class="fn-label">操作</span><button class="fn-btn" type="button" data-action="more">更多 ▾</button><button class="fn-btn" type="button" data-action="help">帮助 ?</button>${invertButton}<span class="fn-spacer"></span><span class="fn-note"><b>Enter</b> 出栈；再按 Tab 离开本工具</span>${pronoun}${enter}</div>
+          <div class="fn-row"><span class="fn-label">操作</span><button class="fn-btn" type="button" data-action="more">更多 ▾</button><button class="fn-btn" type="button" data-action="help">帮助 ?</button><span class="fn-spacer"></span><span class="fn-note"><b>Enter</b> 出栈；再按 Tab 离开本工具</span>${pronoun}${enter}</div>
         </div>`;
     } else {
       this.functionPane.innerHTML = `
         <div class="fn-reverse-l">
-          <div class="rl-top">${suites}${fenceBadge}${invertTopButton}<span class="top-push"></span><button class="top-chip v12-layout-btn" type="button" data-action="set-layout" data-value="novice" title="切换到新手模式">新手模式</button><button class="top-help" type="button" data-action="help" title="帮助与操作表">?</button></div>
+          <div class="rl-top">${suites}${fenceBadge}<span class="top-push"></span><button class="top-chip v12-layout-btn" type="button" data-action="set-layout" data-value="novice" title="切换到新手模式">新手模式</button><button class="top-help" type="button" data-action="help" title="帮助与操作表">?</button></div>
           <div class="rl-column">
             <div class="rl-row v12-rl-hint">替换：Tab 到「替换…」再按 Enter</div>
             <div class="rl-enter-row">${managed ? "" : pronoun}<button class="rl-row enter" type="button" data-action="enter" title="Enter 出栈"><span class="kbd">Enter</span><span>出栈</span></button></div>
@@ -613,7 +607,7 @@ export class V12FormalUi {
       return;
     }
     if (this.modal === "help") {
-      this.modalRoot.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><div class="modal modal-help" role="dialog" aria-modal="true" aria-label="帮助与操作表"><h3>操作指南</h3><p>在输入框里直接输入文字；用下面的方式移动、替换或出栈。按 <kbd>Esc</kbd> 可关闭本帮助。</p><table class="v12-help-table"><thead><tr><th>想做什么</th><th>怎么操作</th><th>说明</th></tr></thead><tbody><tr><td>移动光标</td><td><kbd>←</kbd> / <kbd>→</kbd></td><td>「字符」模式按单字移动，「Token」模式按词移动。</td></tr><tr><td>切换移动单位</td><td><kbd>Ctrl</kbd>+<kbd>←/→</kbd> 或 <kbd>F2</kbd></td><td>也可点顶部的「字符 / Token」。<kbd>Shift</kbd>+<kbd>←/→</kbd> 始终按字符选择。</td></tr><tr><td>抓取移动</td><td><kbd>Ctrl+Shift</kbd>+<kbd>←/→</kbd></td><td>抓取当前 Token 或选区并移动；一次 <kbd>Ctrl+Z</kbd> 可撤销。</td></tr><tr><td>撤销 / 重做</td><td><kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Y</kbd> 或 <kbd>Ctrl+Shift+Z</kbd></td><td>输入、替换、默认人称切换等按步骤撤销。</td></tr><tr><td>在目标编辑器移动</td><td><kbd>↑/↓</kbd>、<kbd>Shift+↑/↓</kbd></td><td>移动或选择 VS Code 目标编辑器；<kbd>Alt+↑/↓</kbd> 移动当前行。</td></tr><tr><td>删除当前字符左侧的字</td><td><kbd>Alt+Backspace</kbd></td><td>例：<code>魍魉|</code> → <code>魉|</code>，保留紧邻光标的字；仅普通模式折叠光标有效。</td></tr><tr><td>删除左侧 / 右侧单位</td><td><kbd>Backspace</kbd> / <kbd>Delete</kbd></td><td>「Backspace」按钮可切换删除单位；「反转 Bksp」只改变高谬窗口内的行为。</td></tr><tr><td>切换错误模式</td><td><kbd>F3</kbd> 或「普通 / 高谬」</td><td>高谬模式用红色标出待检查的文字。</td></tr><tr><td>替换普通锚点</td><td>右键高亮词，选择目标词</td><td>任何同拼音词都会高亮；普通锚点也可放到气泡。同拼音气泡会把该词置顶。</td></tr><tr><td>使用别名</td><td>点击候选，或左键点击别名气泡</td><td>别名气泡左键循环默认用词；候选与当前词相同的会自动隐藏。</td></tr><tr><td>键盘打开替换</td><td>按 <kbd>Tab</kbd> 三次到「替换…」→ <kbd>Enter</kbd></td><td>前三站依次是：移动方式、错误模式、替换…。</td></tr><tr><td>在替换面板内</td><td><kbd>Tab</kbd> / <kbd>Shift+Tab</kbd>，<kbd>Enter</kbd>，<kbd>Backspace</kbd>，<kbd>Esc</kbd></td><td>Tab 选候选；Enter 替换；Backspace 移除当前候选条目（不改正文）；Esc 返回输入框。</td></tr><tr><td>高谬窗口自动替换</td><td>窗口内按 <kbd>Space</kbd> 正常结束</td><td>进阶模式第三行的气泡会替换窗口内命中的文字；<kbd>Enter</kbd> 只结束窗口，不自动替换。</td></tr><tr><td>撤销自动替换</td><td>右键任意气泡</td><td>只有自动替换仍是最近一步时才撤销，并恢复替换前的文字。</td></tr><tr><td>摆放 / 停用气泡</td><td>在进阶模式拖动气泡</td><td>横向自由摆放，纵向吸附三行；拖到垃圾桶即停用。左侧栏可设置颜色、启用和隐式。</td></tr><tr><td>停用与隐式</td><td>左侧「替换配置」或配置前缀</td><td><code>#</code> 停用；<code>_</code> 允许后台隐式生效；<code>#_</code> 停用且保留隐式声明；无前缀为显式。</td></tr><tr><td>出栈 / 换行</td><td><kbd>Enter</kbd></td><td>非空帧写出到目标编辑器并清空；空帧写入换行。再按 Tab 会离开本工具。</td></tr><tr><td>更多说明</td><td><kbd>Esc</kbd> 或「关闭」</td><td>关闭本帮助并回到输入框。左侧「工作区设置」可管理隐式匹配与高谬自动替换总开关。</td></tr></tbody></table><p class="v12-help-note">新手模式不显示可摆放的气泡面板，底部固定的「他」按钮仍可使用；进阶模式才显示三行气泡与自动替换区。气泡颜色、启用与隐式在左侧「替换配置」设置。</p><div class="modal-actions"><button class="proto-btn" type="button" data-action="close-modal">关闭</button></div></div></div>`;
+      this.modalRoot.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><div class="modal modal-help" role="dialog" aria-modal="true" aria-label="帮助与操作表"><h3>操作指南</h3><p>在输入框里直接输入文字；用下面的方式移动、替换或出栈。按 <kbd>Esc</kbd> 可关闭本帮助。</p><table class="v12-help-table"><thead><tr><th>想做什么</th><th>怎么操作</th><th>说明</th></tr></thead><tbody><tr><td>移动光标</td><td><kbd>←</kbd> / <kbd>→</kbd></td><td>「字符」模式按单字移动，「Token」模式按词移动。</td></tr><tr><td>切换移动单位</td><td><kbd>Ctrl</kbd>+<kbd>←/→</kbd> 或 <kbd>F2</kbd></td><td>Ctrl 临时反转当前移动粒度，普通与高谬各阶段均生效；F2/顶部「字符 / Token」改默认设置。<kbd>Shift</kbd>+<kbd>←/→</kbd> 始终按字符选择。</td></tr><tr><td>抓取移动</td><td><kbd>Ctrl+Shift</kbd>+<kbd>←/→</kbd></td><td>抓取当前 Token 或选区并移动；一次 <kbd>Ctrl+Z</kbd> 可撤销。</td></tr><tr><td>撤销 / 重做</td><td><kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Y</kbd> 或 <kbd>Ctrl+Shift+Z</kbd></td><td>输入、替换、默认人称切换等按步骤撤销。</td></tr><tr><td>在目标编辑器移动</td><td><kbd>↑/↓</kbd>、<kbd>Shift+↑/↓</kbd></td><td>移动或选择 VS Code 目标编辑器；<kbd>Alt+↑/↓</kbd> 移动当前行。</td></tr><tr><td>删除当前字符左侧的字</td><td><kbd>Alt+Backspace</kbd></td><td>例：<code>魍魉|</code> → <code>魉|</code>，保留紧邻光标的字；普通与高谬各阶段均继承，折叠光标有效。</td></tr><tr><td>删除左侧 / 右侧单位</td><td><kbd>Backspace</kbd> / <kbd>Delete</kbd></td><td>删除默认跟随移动粒度，点「Backspace：…」可独立固定；设置侧栏的「跟随移动」开关可恢复联动。</td></tr><tr><td>反转删除粒度</td><td><kbd>Ctrl+Backspace</kbd> / <kbd>Ctrl+Delete</kbd></td><td>全局临时反转当前删除粒度：字符↔Token；不再触发旧稿覆写。</td></tr><tr><td>高谬窗口：旧稿覆写</td><td><kbd>Shift+Backspace</kbd> / <kbd>Shift+Delete</kbd></td><td>只在红色处理窗口、无选区时：分别把光标左侧/右侧待覆写段标为旧稿；覆写完按 Space 结算（先自动替换），Enter 只结算。有选区时继承原生删除/剪切；窗口外 Shift+Backspace 同 Backspace，Shift+Delete 无操作。</td></tr><tr><td>高谬红区门控</td><td><kbd>Space</kbd> / <kbd>Enter</kbd> / <kbd>F3</kbd></td><td>开放围栏 Space 进入处理窗口；处理窗口 Space 自动替换并结算、Enter 只结算不提交；红区外干净尾部 Enter 才出栈。开放围栏内普通编辑（含 Ctrl 反转、抓取）与普通模式一致，删空自动回待命。</td></tr><tr><td>高谬窗口右端回环</td><td>窗口最右端再按 <kbd>→</kbd> 或 <kbd>Ctrl+→</kbd></td><td>回到窗口起点，仍在处理窗口内；不结算、不写历史。Shift+方向仍只做选择。</td></tr><tr><td>切换错误模式</td><td><kbd>F3</kbd> 或「普通 / 高谬」</td><td>高谬模式用红色标出待检查的文字。</td></tr><tr><td>替换普通锚点</td><td>右键高亮词，选择目标词</td><td>任何同拼音词都会高亮；普通锚点也可放到气泡。同拼音气泡会把该词置顶。</td></tr><tr><td>使用别名</td><td>点击候选，或左键点击别名气泡</td><td>别名气泡左键循环默认用词；候选与当前词相同的会自动隐藏。</td></tr><tr><td>键盘打开替换</td><td>按 <kbd>Tab</kbd> 三次到「替换…」→ <kbd>Enter</kbd></td><td>前三站依次是：移动方式、错误模式、替换…。</td></tr><tr><td>在替换面板内</td><td><kbd>Tab</kbd> / <kbd>Shift+Tab</kbd>，<kbd>Enter</kbd>，<kbd>Backspace</kbd>，<kbd>Esc</kbd></td><td>Tab 选候选；Enter 替换；Backspace 移除当前候选条目（不改正文）；Esc 返回输入框。</td></tr><tr><td>高谬窗口自动替换</td><td>窗口内按 <kbd>Space</kbd> 正常结束</td><td>进阶模式第三行的气泡会替换窗口内命中的文字；<kbd>Enter</kbd> 只结束窗口，不自动替换。</td></tr><tr><td>撤销自动替换</td><td>右键任意气泡</td><td>只有自动替换仍是最近一步时才撤销，并恢复替换前的文字。</td></tr><tr><td>摆放 / 停用气泡</td><td>在进阶模式拖动气泡</td><td>横向自由摆放，纵向吸附三行；拖到垃圾桶即停用。左侧栏可设置颜色、启用和隐式。</td></tr><tr><td>停用与隐式</td><td>左侧「替换配置」或配置前缀</td><td><code>#</code> 停用；<code>_</code> 允许后台隐式生效；<code>#_</code> 停用且保留隐式声明；无前缀为显式。</td></tr><tr><td>出栈 / 换行</td><td><kbd>Enter</kbd></td><td>非空帧写出到目标编辑器并清空；空帧写入换行。再按 Tab 会离开本工具。</td></tr><tr><td>更多说明</td><td><kbd>Esc</kbd> 或「关闭」</td><td>关闭本帮助并回到输入框。左侧「工作区设置」可管理隐式匹配与高谬自动替换总开关。</td></tr></tbody></table><p class="v12-help-note">新手模式不显示可摆放的气泡面板，底部固定的「他」按钮仍可使用；进阶模式才显示三行气泡与自动替换区。气泡颜色、启用与隐式在左侧「替换配置」设置。</p><div class="modal-actions"><button class="proto-btn" type="button" data-action="close-modal">关闭</button></div></div></div>`;
       return;
     }
     this.modalRoot.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><div class="modal" role="dialog" aria-modal="true" aria-label="更多"><h3>更多</h3><p>切换界面布局，或打开操作指南。</p><div class="modal-actions"><button class="proto-btn" type="button" data-action="set-layout" data-value="novice">新手模式</button><button class="proto-btn" type="button" data-action="set-layout" data-value="advanced">进阶模式</button><button class="proto-btn" type="button" data-action="help">操作指南</button><button class="proto-btn" type="button" data-action="close-modal">关闭</button></div></div></div>`;
@@ -1138,15 +1132,8 @@ export class V12FormalUi {
       const current = this.currentView?.state.backspaceSuite;
       this.dispatch({
         type: "set-backspace-suite",
-        suite: current === "character" ? "token-boundary" : "character",
-      });
-      this.editor.focusEditor();
-      return;
-    }
-    if (action === "toggle-backspace-inverted") {
-      this.dispatch({
-        type: "set-backspace-inverted",
-        enabled: this.currentView?.state.backspaceInverted !== true,
+        suite:
+          current === "character" ? "token-boundary" : "character",
       });
       this.editor.focusEditor();
       return;
@@ -1292,19 +1279,9 @@ export class V12FormalUi {
         event.stopPropagation();
         const direction = event.key === "ArrowLeft" ? -1 : 1;
         if (event.shiftKey) {
-          // Grab-move is intentionally not available in a frozen high-miss
-          // fence/window in the first V2 version; do not fall back to native
-          // word selection there.
-          if (view?.state.fence) {
-            return;
-          }
+          // Structural grab/swap is inherited in high-miss standby, H2 and H3.
           this.dispatch({ type: "grab-move", direction });
         } else {
-          if (view?.state.fence) {
-            // High-miss fence/window keeps its legacy arrow/Y1 semantics.
-            this.dispatch({ type: "move", direction, extend: false });
-            return;
-          }
           const unit =
             view?.state.editMode === "character" ? "token" : "char";
           this.dispatch({ type: "move-unit", unit, direction, extend: false });
@@ -1314,24 +1291,19 @@ export class V12FormalUi {
       if (event.key === "Backspace") {
         event.preventDefault();
         event.stopPropagation();
-        if (view?.state.backspaceInverted === true) {
-          // Inverted: Ctrl+Backspace acts as ordinary Backspace, even in a
-          // high-miss window.
-          this.dispatch({ type: "delete-backward" });
-          return;
-        }
-        if (view?.state.window) {
-          this.dispatch({ type: "window-range-overwrite", direction: -1 });
-        }
+        // Ctrl is the momentary inverse of the effective deletion unit in
+        // every mode. Overwrite is now exclusively Shift+Backspace in H3.
+        const unit =
+          view?.state.backspaceSuite === "character" ? "token" : "char";
+        this.dispatch({ type: "delete-by-unit", direction: -1, unit });
         return;
       }
-      if (event.key === "Delete" && view?.state.window) {
+      if (event.key === "Delete") {
         event.preventDefault();
         event.stopPropagation();
-        this.dispatch({
-          type: "window-range-overwrite",
-          direction: 1,
-        });
+        const unit =
+          view?.state.backspaceSuite === "character" ? "token" : "char";
+        this.dispatch({ type: "delete-by-unit", direction: 1, unit });
         return;
       }
       return;
@@ -1390,11 +1362,6 @@ export class V12FormalUi {
         event.preventDefault();
         event.stopPropagation();
         const direction = key === "ArrowLeft" ? -1 : 1;
-        if (view?.state.fence) {
-          // Preserve high-miss Y1/window-boundary/fence-exit arrows.
-          this.dispatch({ type: "move", direction, extend: event.shiftKey });
-          return;
-        }
         if (event.shiftKey) {
           // Shift is always character selection, in both modes.
           this.dispatch({ type: "move-unit", unit: "char", direction, extend: true });
@@ -1416,17 +1383,52 @@ export class V12FormalUi {
         return;
       case "Backspace":
         event.preventDefault();
-        if (view?.state.backspaceInverted === true && view.state.window) {
-          // Inverted: plain Backspace takes over the window old-draft range
-          // trigger; outside a window it remains ordinary Backspace.
-          this.dispatch({ type: "window-range-overwrite", direction: -1 });
-        } else {
-          this.dispatch({ type: "delete-backward" });
+        {
+          const effective =
+            view?.state.backspaceSuite === "character" ? "char" : "token";
+          const selected =
+            view?.state.selectionAnchor !== null &&
+            view?.state.selectionAnchor !== view?.state.cursor;
+          if (event.shiftKey) {
+            // Shift deletion is a high-miss-only tool. A selection always
+            // keeps its ordinary backward-delete behavior, including in H3.
+            if (selected) {
+              this.dispatch({ type: "delete-by-unit", direction: -1, unit: effective });
+            } else if (view?.state.window) {
+              this.dispatch({ type: "window-range-overwrite", direction: -1 });
+            } else {
+              // Native Shift+Backspace is an alias of Delete Left.
+              this.dispatch({ type: "delete-by-unit", direction: -1, unit: effective });
+            }
+          } else {
+            this.dispatch({ type: "delete-by-unit", direction: -1, unit: effective });
+          }
         }
         return;
       case "Delete":
+        if (event.shiftKey) {
+          const selected =
+            view?.state.selectionAnchor !== null &&
+            view?.state.selectionAnchor !== view?.state.cursor;
+          if (selected) {
+            // Native Cut: let the browser cut the selected text and sync the
+            // resulting input back through the normal adopt path.
+            return;
+          }
+          event.preventDefault();
+          event.stopPropagation();
+          if (view?.state.window) {
+            this.dispatch({ type: "window-range-overwrite", direction: 1 });
+          }
+          // Outside H3 native Shift+Delete at a collapsed caret is a no-op.
+          return;
+        }
         event.preventDefault();
-        this.dispatch({ type: "delete-forward" });
+        {
+          const effective =
+            view?.state.backspaceSuite === "character" ? "char" : "token";
+          this.dispatch({ type: "delete-by-unit", direction: 1, unit: effective });
+        }
         return;
       case "Enter":
         event.preventDefault();

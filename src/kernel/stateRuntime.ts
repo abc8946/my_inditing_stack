@@ -105,6 +105,7 @@ interface RuntimeSnapshot {
     | "editMode"
     | "backspaceSuite"
     | "backspaceInverted"
+    | "deletionFollowsMovement"
     | "entryReplaceEnabled"
     | "y1Enabled"
     | "retokenizeOnExit"
@@ -149,6 +150,16 @@ export interface RuntimeSettings {
   backspaceSuite: BackspaceSuite;
   /** V12: swap Backspace and Ctrl+Backspace roles (default false). */
   backspaceInverted: boolean;
+  /**
+   * V12 deletion-granularity model: by default the user-facing editor makes
+   * deletion follow editMode. `backspaceSuite` is always the effective
+   * character/token deletion unit. Once the user picks a separate Backspace
+   * mode this becomes false and F2 no longer changes deletion.
+   *
+   * Low-level StateRuntime callers retain the historical independent default;
+   * the extension and browser V12 mount opt in explicitly.
+   */
+  deletionFollowsMovement: boolean;
   /**
    * Independent Y1 arrow-boundary switch for high-miss windows. Legacy
    * `range-overwrite` suite users keep Y1 enabled implicitly for compatibility;
@@ -298,14 +309,24 @@ export class StateRuntime {
       entryReplaceEnabled: options.settings?.entryReplaceEnabled ?? true,
       // Match the existing extension/UI default; callers can still set false.
       appendTrailingNewline: options.settings?.appendTrailingNewline ?? true,
+      // Low-level compatibility default remains 4 for old state-machine
+      // callers. The V12 mount and extension explicitly pass 0 (off) unless
+      // the user enables the legacy tail-protection switch.
       protectCount: options.settings?.protectCount ?? 4,
       errorMode:
         options.settings?.errorMode ??
         (this.containers.some((container) => container.kind === "sentinel")
           ? "high"
           : "normal"),
-      backspaceSuite: options.settings?.backspaceSuite ?? "token-boundary",
+      backspaceSuite:
+        options.settings?.deletionFollowsMovement === true
+          ? (options.settings.editMode ?? "token") === "character"
+            ? "character"
+            : "token-boundary"
+          : (options.settings?.backspaceSuite ?? "token-boundary"),
       backspaceInverted: options.settings?.backspaceInverted ?? false,
+      deletionFollowsMovement:
+        options.settings?.deletionFollowsMovement ?? false,
       y1Enabled: options.settings?.y1Enabled ?? false,
       editMode: options.settings?.editMode ?? "token",
       retokenizeOnExit: options.settings?.retokenizeOnExit ?? true,
@@ -1229,7 +1250,24 @@ export class StateRuntime {
   }
 
   setBackspaceSuite(suite: BackspaceSuite): void {
+    // Choosing a deletion mode by hand pins it: later F2 changes only move.
+    // Legacy "range-overwrite" is never produced by the V12 button anymore.
+    this.settings.deletionFollowsMovement = false;
     this.settings.backspaceSuite = suite;
+  }
+
+  /** Re-link deletion to the current movement granularity, or pin it. */
+  setDeletionFollowsMovement(enabled: boolean): void {
+    this.settings.deletionFollowsMovement = enabled;
+    if (enabled) {
+      this.settings.backspaceSuite =
+        this.settings.editMode === "character" ? "character" : "token-boundary";
+    }
+  }
+
+  /** Keep the old tail-protection implementation available behind a switch. */
+  setProtectCount(count: number): void {
+    this.settings.protectCount = Math.max(0, Math.min(4, Math.trunc(count)));
   }
 
   setBackspaceInverted(enabled: boolean): void {
@@ -1245,6 +1283,10 @@ export class StateRuntime {
       this.exitToT("mode-change");
     }
     this.settings.editMode = mode;
+    if (this.settings.deletionFollowsMovement) {
+      this.settings.backspaceSuite =
+        mode === "character" ? "character" : "token-boundary";
+    }
     this.syncHandlerActivation();
   }
 
@@ -1357,11 +1399,7 @@ export class StateRuntime {
    * shortcut never leaks into selection/IME/high-miss semantics.
    */
   deleteLeftNeighborCharacter(): boolean {
-    if (
-      this.mode !== "T" ||
-      this.activeFence !== null ||
-      this.tailSentinel !== null
-    ) {
+    if (this.mode !== "T" || this.pendingCommit) {
       return false;
     }
     const [selectionStart, selectionEnd] = this.getSelectionRange();
@@ -1378,8 +1416,12 @@ export class StateRuntime {
       return false;
     }
     const before = this.captureSnapshot();
-    this.deleteTextRange(targetStart, targetEnd);
-    this.selectionAnchor = null;
+    const caretBefore = this.cursor;
+    // Same neighbour deletion in every V12 state. Red containers are edited
+    // normally; only an explicit H3 old-draft range is transformed.
+    this.deleteRangeAndRepairFocus(targetStart, targetEnd, undefined);
+    // Keep the caret on its right-hand character (now shifted left).
+    this.cursor = caretBefore - (targetEnd - targetStart);
     if (!this.retokenize()) {
       this.pruneEmptyElements();
       this.rescan();
@@ -1403,6 +1445,110 @@ export class StateRuntime {
       this.pruneEmptyElements();
       this.rescan();
     }
+    return true;
+  }
+
+  /**
+   * V12 unified deletion. Direction -1 is Backspace, +1 is Delete. The unit
+   * is chosen by the caller: ordinary keys use the effective deletion unit;
+   * Ctrl uses its opposite. Selection deletion always wins.
+   *
+   * Unlike the legacy dispatch handlers this works identically in ordinary
+   * mode, high-miss standby, an open fence, and a processing window. Only an
+   * explicit window old-draft range changes the effect (via the existing
+   * transform in deleteRangeAndRepairFocus); the deletion key itself never
+   * starts overwrite.
+   */
+  deleteByUnit(direction: -1 | 1, unit: StateUnit): boolean {
+    if (this.pendingCommit) {
+      return false;
+    }
+    const [selectionStart, selectionEnd] = this.getSelectionRange();
+    const focusElement =
+      this.mode === "E" && this.focus
+        ? this.focus.container.elements[this.focus.elementIndex]
+        : undefined;
+    let start: number;
+    let end: number;
+    if (selectionStart !== selectionEnd) {
+      start = selectionStart;
+      end = selectionEnd;
+    } else if (unit === "char") {
+      if (direction < 0) {
+        if (this.cursor <= 0) return false;
+        end = this.cursor;
+        start = previousCodePointBoundary(this.text, end);
+      } else {
+        if (this.cursor >= this.text.length) return false;
+        start = this.cursor;
+        end = nextCodePointBoundary(this.text, start);
+      }
+    } else {
+      const result = tokenizeText(this.text, {
+        errorMode: this.settings.errorMode,
+        cursor: this.cursor,
+        protectCount: this.settings.protectCount,
+        protectAnchor: "tail",
+      });
+      if (direction < 0) {
+        if (this.cursor <= 0) return false;
+        const position = this.cursor;
+        const precedingGap =
+          result.gaps.find((gap) => gap.end === position) ??
+          result.gaps.find((gap) => gap.start <= position && position < gap.end);
+        if (precedingGap && precedingGap.start < position) {
+          start = previousCodePointBoundary(this.text, position);
+          end = position;
+        } else {
+          let target: { start: number; end: number } | null = null;
+          for (const token of result.tokens) {
+            if (token.start < position) target = token;
+            else break;
+          }
+          if (target) {
+            start = target.start;
+            end = target.end;
+          } else {
+            start = previousCodePointBoundary(this.text, position);
+            end = position;
+          }
+        }
+      } else {
+        if (this.cursor >= this.text.length) return false;
+        const position = this.cursor;
+        const gap =
+          result.gaps.find((candidate) => candidate.start <= position && position < candidate.end);
+        if (gap) {
+          start = position;
+          end = nextCodePointBoundary(this.text, position);
+        } else {
+          const token = result.tokens.find(
+            (candidate) => candidate.start <= position && position < candidate.end,
+          );
+          if (token) {
+            start = position;
+            end = token.end;
+          } else {
+            start = position;
+            end = nextCodePointBoundary(this.text, position);
+          }
+        }
+      }
+    }
+    if (end <= start) {
+      return false;
+    }
+    const before = this.captureSnapshot();
+    this.deleteRangeAndRepairFocus(start, end, focusElement);
+    if (!this.activeFence) {
+      if (!this.retokenize()) {
+        this.pruneEmptyElements();
+        this.rescan();
+      }
+    } else {
+      this.rescan();
+    }
+    this.recordHistory(before);
     return true;
   }
 
@@ -2383,7 +2529,7 @@ export class StateRuntime {
    * `unit: "char"` by the UI.
    */
   moveByUnit(unit: StateUnit, direction: -1 | 1, extend = false): boolean {
-    if (this.pendingCommit || this.activeFence) {
+    if (this.pendingCommit) {
       return false;
     }
     // In normal Token mode, typing enters E. V2 navigation never depends on
@@ -2400,6 +2546,23 @@ export class StateRuntime {
         return true;
       }
       const target = this.unitStep(this.cursor, direction, unit);
+      // Explicit H3 window overflow: reaching its right edge with a rightward
+      // move wraps to the window start. Ctrl is only a unit modifier, so both
+      // plain → and Ctrl+→ use the same boundary rule. Shift selection never
+      // enters this branch (extend === true).
+      if (
+        direction > 0 &&
+        this.activeFence?.lifecycle === "window" &&
+        target === this.cursor
+      ) {
+        const start = this.windowStartOf(this.activeFence);
+        if (start === this.cursor) {
+          return false;
+        }
+        this.cursor = start;
+        this.selectionAnchor = null;
+        return true;
+      }
       if (target === this.cursor) {
         return false;
       }
@@ -2436,11 +2599,12 @@ export class StateRuntime {
    * fence/window. Frozen high-miss windows need a separate old-draft/Y1 design.
    */
   grabMove(direction: -1 | 1): boolean {
-    if (
-      this.pendingCommit ||
-      this.activeFence ||
-      this.settings.errorMode !== "normal"
-    ) {
+    if (this.pendingCommit) {
+      return false;
+    }
+    // Once old-draft overwrite has started it is a committed replacement
+    // transaction; restructuring text would detach the marked char ranges.
+    if (this.activeFence?.lifecycle === "window" && this.windowOverwriteStarted) {
       return false;
     }
 
@@ -2552,7 +2716,34 @@ export class StateRuntime {
       this.exitToT("explicit");
     }
     this.text = nextText;
-    this.rebuildFlatContainers();
+    const activeFence = this.activeFence;
+    if (activeFence) {
+      // Structural moves are inherited in H2/H3. Keep the red fence/window
+      // lifecycle and its positional range; only its visible token split is
+      // rebuilt for the reordered text.
+      const lifecycle =
+        activeFence.lifecycle === "window" ? "window" : "open";
+      const fenceStart = this.windowStartOf(activeFence);
+      const id = activeFence.id;
+      const sentinel = this.tailSentinel;
+      this.containers = this.buildSegmentContainers(0, fenceStart);
+      const fence: StateContainer = {
+        kind: "fence",
+        lifecycle,
+        fenceStart,
+        elements: this.buildSegmentElements(fenceStart, this.text.length),
+      };
+      if (id !== undefined) fence.id = id;
+      this.containers.push(fence);
+      if (sentinel) this.containers.push(sentinel);
+      this.mode = "T";
+      this.active = null;
+      this.focus = null;
+      this.editTokenRange = null;
+      this.syncHandlerActivation();
+    } else {
+      this.rebuildFlatContainers();
+    }
     this.windowY1 = { active: false, keptSide: null, boundary: null };
     if (hasSelection) {
       if (focusAtStart) {
@@ -2806,6 +2997,15 @@ export class StateRuntime {
     this.cursor = start;
     this.selectionAnchor = null;
     this.pruneEmptyElements();
+    // An open fence with no characters left is no longer a pending draft:
+    // settle it silently to high-miss standby. A real H3 window stays active
+    // even when empty because it represents an explicit processing step.
+    if (
+      this.openFence &&
+      this.windowStartOf(this.openFence) >= this.text.length
+    ) {
+      this.finalizeFence(false);
+    }
     if (this.mode !== "E" || !this.focus) {
       return;
     }
@@ -3682,6 +3882,7 @@ export class StateRuntime {
         editMode: this.settings.editMode,
         backspaceSuite: this.settings.backspaceSuite,
         backspaceInverted: this.settings.backspaceInverted,
+        deletionFollowsMovement: this.settings.deletionFollowsMovement,
         entryReplaceEnabled: this.settings.entryReplaceEnabled,
         y1Enabled: this.settings.y1Enabled,
         retokenizeOnExit: this.settings.retokenizeOnExit,
@@ -3847,6 +4048,16 @@ export class StateRuntime {
         const oldEnd = candidate.end;
         candidate.start = oldStart < start ? oldStart : start;
         candidate.end = Math.max(candidate.start, oldEnd > end ? oldEnd - delta : start);
+      }
+      // The high-miss start is an offset into the same authoritative text.
+      // Keep it attached to the surviving fence text when a normal deletion
+      // removes characters before or at the fence boundary.
+      if (container.fenceStart !== undefined) {
+        if (container.fenceStart >= end) {
+          container.fenceStart -= delta;
+        } else if (container.fenceStart > start) {
+          container.fenceStart = start;
+        }
       }
     }
 

@@ -91,6 +91,7 @@ export async function activate(
       settings: {
         errorMode: "normal",
         editMode: "token",
+        deletionFollowsMovement: true,
         appendTrailingNewline: true,
       },
     });
@@ -203,12 +204,14 @@ export async function activate(
   const reloadUiConfig = (): void => {
     const uiConfig = readUiConfig();
     if (runtime) {
+      runtime.setDeletionFollowsMovement(uiConfig.deletionFollowsMovement);
       runtime.setEditMode(uiConfig.editMode);
       runtime.setErrorMode(uiConfig.errorMode);
-      runtime.setBackspaceSuite(uiConfig.backspaceSuite);
-      runtime.setBackspaceInverted(uiConfig.backspaceInverted);
+      if (!uiConfig.deletionFollowsMovement) {
+        runtime.setBackspaceSuite(uiConfig.backspaceSuite);
+      }
+      runtime.setProtectCount(uiConfig.tailProtectionEnabled ? 4 : 0);
       runtime.setEntryReplaceEnabled(uiConfig.entryReplaceEnabled);
-      runtime.setY1Enabled(uiConfig.y1Enabled);
       runtime.setAliasDefaults(uiConfig.aliasDefaults);
       runtime.setPinnedAliases(uiConfig.pinnedAliases);
       runtime.setBubbleLayout(uiConfig.bubbleLayout);

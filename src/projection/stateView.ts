@@ -113,6 +113,7 @@ export function createStateFormalView(
     editMode: runtime.settings.editMode,
     backspaceSuite: runtime.settings.backspaceSuite,
     backspaceInverted: runtime.settings.backspaceInverted,
+    deletionFollowsMovement: runtime.settings.deletionFollowsMovement,
     fence,
     window:
       windowInfo === null

@@ -8,10 +8,13 @@ export interface WorkspaceUiConfig {
   profile: UiProfile;
   editMode: EditMode;
   errorMode: ErrorMode;
+  /** Effective deletion unit when backspaceSuite is character/token-boundary. */
   backspaceSuite: BackspaceSuite;
-  backspaceInverted: boolean;
+  /** Default true: F2 changes both movement and deletion granularity. */
+  deletionFollowsMovement: boolean;
+  /** Legacy opt-in for the old four-character protected tail (default off). */
+  tailProtectionEnabled: boolean;
   entryReplaceEnabled: boolean;
-  y1Enabled: boolean;
   /** V12 aliases pinned as default-word bubbles on the function panel. */
   pinnedAliases: string[];
   /** V12 per-alias default word overrides. */
@@ -38,9 +41,9 @@ export const DEFAULT_WORKSPACE_UI_CONFIG: WorkspaceUiConfig = {
   editMode: "character",
   errorMode: "normal",
   backspaceSuite: "character",
-  backspaceInverted: false,
+  deletionFollowsMovement: true,
+  tailProtectionEnabled: false,
   entryReplaceEnabled: false,
-  y1Enabled: false,
   pinnedAliases: [],
   aliasDefaults: {},
   bubbleLayout: {},
@@ -64,6 +67,7 @@ function pickBoolean(value: unknown, fallback: boolean): boolean {
  */
 export function parseWorkspaceUiConfig(input: unknown): WorkspaceUiConfig {
   const result: WorkspaceUiConfig = { ...DEFAULT_WORKSPACE_UI_CONFIG };
+  let explicitDeletionLink = false;
   if (!isRecord(input)) {
     return result;
   }
@@ -85,20 +89,21 @@ export function parseWorkspaceUiConfig(input: unknown): WorkspaceUiConfig {
     if (source.backspaceSuite === "character" || source.backspaceSuite === "token-boundary") {
       result.backspaceSuite = source.backspaceSuite;
     }
+    if (typeof source.deletionFollowsMovement === "boolean") {
+      result.deletionFollowsMovement = source.deletionFollowsMovement;
+      explicitDeletionLink = true;
+    }
+    if ("tailProtectionEnabled" in source) {
+      result.tailProtectionEnabled = pickBoolean(
+        source.tailProtectionEnabled,
+        result.tailProtectionEnabled,
+      );
+    }
     if ("entryReplaceEnabled" in source) {
       result.entryReplaceEnabled = pickBoolean(
         source.entryReplaceEnabled,
         result.entryReplaceEnabled,
       );
-    }
-    if ("backspaceInverted" in source) {
-      result.backspaceInverted = pickBoolean(
-        source.backspaceInverted,
-        result.backspaceInverted,
-      );
-    }
-    if ("y1Enabled" in source) {
-      result.y1Enabled = pickBoolean(source.y1Enabled, result.y1Enabled);
     }
     if (Array.isArray(source.pinnedAliases)) {
       result.pinnedAliases = source.pinnedAliases.filter(
@@ -148,6 +153,18 @@ export function parseWorkspaceUiConfig(input: unknown): WorkspaceUiConfig {
       }
       result.bubbleLayout = layout;
     }
+  }
+  if (!explicitDeletionLink) {
+    // Legacy migration: no explicit link field means the old persisted
+    // backspaceSuite was independent. Equal old values express the common
+    // default and become linked; only a real mismatch remains pinned.
+    const oldEffective =
+      result.backspaceSuite === "character" ? "character" : "token";
+    result.deletionFollowsMovement = oldEffective === result.editMode;
+  }
+  if (result.deletionFollowsMovement) {
+    result.backspaceSuite =
+      result.editMode === "character" ? "character" : "token-boundary";
   }
   return result;
 }
@@ -219,9 +236,9 @@ export function saveWorkspaceUiConfig(
     editMode: normalized.editMode,
     errorMode: normalized.errorMode,
     backspaceSuite: normalized.backspaceSuite,
-    backspaceInverted: normalized.backspaceInverted,
+    deletionFollowsMovement: normalized.deletionFollowsMovement,
+    tailProtectionEnabled: normalized.tailProtectionEnabled,
     entryReplaceEnabled: normalized.entryReplaceEnabled,
-    y1Enabled: normalized.y1Enabled,
     pinnedAliases: [...normalized.pinnedAliases],
     aliasDefaults: { ...normalized.aliasDefaults },
     bubbleLayout: { ...normalized.bubbleLayout },

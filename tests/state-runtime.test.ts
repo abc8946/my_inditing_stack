@@ -1445,7 +1445,10 @@ describe("StateRuntime high-miss old draft and Y1", () => {
 
     expect(runtime.text).toBe("");
     expect(runtime.mode).toBe("T");
-    expect(runtime.activeFence?.lifecycle).toBe("open");
+    // New V12 keymap: deleting an open fence empty silently returns to
+    // high-miss standby instead of leaving an empty red fence.
+    expect(runtime.activeFence).toBeNull();
+    expect(runtime.settings.errorMode).toBe("high");
   });
 
   it("keeps Y1 at the right edge and uses keptSide right for old draft", () => {
@@ -3159,19 +3162,15 @@ describe("StateRuntime frame commit skeleton", () => {
     expect(runtime.commitPending).toBe(true);
   });
 
-  it("turns an empty Enter in a high-miss fence into close-fence, then newline", () => {
+  it("commits newline on the first Enter after deleting an open fence empty", () => {
     const runtime = new StateRuntime({
       settings: { errorMode: "high", backspaceSuite: "token-boundary" },
     });
     runtime.adoptTextFromUI("甲", 1, 1);
     runtime.dispatch({ kind: "key-press", key: "Backspace" });
     expect(runtime.text).toBe("");
-    expect(runtime.activeFence?.lifecycle).toBe("open");
-
-    runtime.dispatch({ kind: "key-press", key: "Enter" });
     expect(runtime.activeFence).toBeNull();
-    expect(runtime.commitPending).toBe(false);
-    expect(runtime.lastCommit).toBeNull();
+    expect(runtime.activeFence).toBeNull();
 
     runtime.dispatch({ kind: "key-press", key: "Enter" });
     expect(runtime.lastCommit).toEqual({

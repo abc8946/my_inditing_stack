@@ -170,8 +170,10 @@ export interface SessionState {
   errorMode: ErrorMode;
   editMode: EditMode;
   backspaceSuite: BackspaceSuite;
-  /** V12 optional inversion of Backspace and Ctrl+Backspace roles. */
+  /** @deprecated Old H3 overwrite-role toggle; retired from the V12 UI. */
   backspaceInverted?: boolean;
+  /** V12: true while deletion follows movement granularity (default link). */
+  deletionFollowsMovement?: boolean;
   fence: FenceInfo | null;
   /** Present only while the fence is in the closed "window" state. */
   window: HighMissWindowInfo | null;

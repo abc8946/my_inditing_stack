@@ -1,5 +1,7 @@
 # 文本创作输入栈 — 高谬模式行为与围栏容器
 
+> **历史文档／意图已变更（0.3.0）**：本文记录旧版 Y1、`range-overwrite`、Backspace 套件和旧稿细节，仅供追溯，不再是当前用户功能或验收目标。0.3.0 起：Y1 与 `range-overwrite` 退役；旧稿覆写仅在 `H3` 无选区时由 `Shift+Backspace`（左）/`Shift+Delete`（右）触发；`Ctrl+Backspace/Delete` 全局反转字符↔Token 删除粒度；`H0/H1/H2` 删除与普通模式一致，开放围栏删空自动回待命；`H3` 右端向右移动（含 Ctrl+→）回到窗口起点。现行规则见 [KEYBOARD_REFERENCE.md](KEYBOARD_REFERENCE.md)。
+
 > 状态：本文汇总高谬模式的**已实现行为**与**容器化设计草案**。`StateRuntime` 已成为默认路径并实现高谬自动围栏、Space/Enter 结算、旧稿/Y1/range-overwrite、窗口候选替换、窗口 T 尾部输入、字符模式自动围栏与旧稿等（详见第 8 节/切换门禁）；窗口/开放围栏结算后会转为多元素 `window-group`，内部按当前文本重新分词为 token/gap 子元素（不再是单条连续下划线），`retokenize` 保留组身份；旧 `InputStackSession` 保留回退。
 > 关系：通用 T/E、容器、gap、选区模型见 [STATE_MACHINE.md](STATE_MACHINE.md)；V1.1 窗口的详细实现规则见 [V1_1_HIGH_MISS_WINDOW.md](V1_1_HIGH_MISS_WINDOW.md)；V1 历史基线见 [CONTRACT.md](CONTRACT.md)；核心/非核心边界见 [CORE_SCOPE.md](CORE_SCOPE.md)；高谬窗口/哨兵作为 handler 的通用事件分发见 [EVENT_DISPATCHER.md](EVENT_DISPATCHER.md)。
 
@@ -708,4 +710,3 @@ WINDOW_AFTER_OVERWRITE
 - 如果未来普通模式出现新的尾部/全局分发需求，再单独评估；当前不引入 N1。
 
 以上为已确认的目标规则。
-

@@ -40,22 +40,45 @@ describe("deleteLeftNeighborCharacter (Alt+Backspace)", () => {
     expect(value.cursor).toBe(1);
   });
 
-  it("is a no-op with a selection, fewer than two left graphemes, or high-miss state", () => {
+  it("is a no-op with a selection or fewer than two left graphemes", () => {
     const selected = runtime("魍魉");
     selected.setSelection(0, 2);
     expect(selected.deleteLeftNeighborCharacter()).toBe(false);
     expect(selected.text).toBe("魍魉");
     expect(runtime("").deleteLeftNeighborCharacter()).toBe(false);
     expect(runtime("魍").deleteLeftNeighborCharacter()).toBe(false);
+  });
+
+  it("is inherited in high-miss standby, open fence, and window", () => {
     const high = new StateRuntime({
       text: "魍魉",
       cursor: 2,
       config: {},
       settings: { errorMode: "high", protectCount: 0 },
     });
-    // High mode starts with a tail sentinel (no fence opened yet).
     expect(high.tailSentinel !== null).toBe(true);
-    expect(high.deleteLeftNeighborCharacter()).toBe(false);
-    expect(high.text).toBe("魍魉");
+    expect(high.settings.errorMode).toBe("high");
+    expect(high.deleteLeftNeighborCharacter()).toBe(true);
+    expect(high.text).toBe("魉");
+    expect(high.cursor).toBe(1);
+
+    const fenced = new StateRuntime({
+      settings: { errorMode: "high", editMode: "character", protectCount: 0 },
+    });
+    fenced.adoptTextFromUI("魍魉", 2, 2);
+    expect(fenced.activeFence?.lifecycle).toBe("open");
+    expect(fenced.deleteLeftNeighborCharacter()).toBe(true);
+    expect(fenced.text).toBe("魉");
+    expect(fenced.activeFence?.lifecycle).toBe("open");
+
+    const windowed = new StateRuntime({
+      settings: { errorMode: "high", editMode: "character", protectCount: 0 },
+    });
+    windowed.adoptTextFromUI("魍魉", 2, 2);
+    windowed.dispatch({ kind: "key-press", key: "Space" });
+    expect(windowed.activeFence?.lifecycle).toBe("window");
+    expect(windowed.deleteLeftNeighborCharacter()).toBe(true);
+    expect(windowed.text).toBe("魉");
+    expect(windowed.activeFence?.lifecycle).toBe("window");
   });
 });

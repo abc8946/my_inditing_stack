@@ -67,6 +67,9 @@ export function applyStateKernelCommand(
     case "delete-backward":
       runtime.dispatch({ kind: "key-press", key: "Backspace" });
       return {};
+    case "delete-by-unit":
+      runtime.deleteByUnit(command.direction, command.unit);
+      return {};
     case "delete-left-neighbor":
       runtime.deleteLeftNeighborCharacter();
       return {};
@@ -164,6 +167,9 @@ export function applyStateKernelCommand(
       return {};
     case "set-backspace-inverted":
       runtime.setBackspaceInverted(command.enabled);
+      return {};
+    case "set-deletion-follows-movement":
+      runtime.setDeletionFollowsMovement(command.enabled);
       return {};
     case "leave-fence":
       runtime.leaveFence();

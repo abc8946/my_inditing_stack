@@ -144,23 +144,23 @@ export class SettingsWebviewProvider
         <option value="high"${value(config.errorMode, "high")}>高谬模式（红色）</option>
       </select></div>
       <div class="hint">高谬模式用红色标出待检查的文字；普通模式不显示。</div>
-      <div class="row"><label for="backspaceSuite">Backspace 套件</label><select id="backspaceSuite" name="backspaceSuite">
-        <option value="character"${value(config.backspaceSuite, "character")}>字符</option>
-        <option value="token-boundary"${value(config.backspaceSuite, "token-boundary")}>Token 边界</option>
+      <div class="row"><label for="backspaceSuite">删除粒度</label><select id="backspaceSuite" name="backspaceSuite">
+        <option value="character"${value(config.backspaceSuite, "character")}>字符（Backspace / Delete）</option>
+        <option value="token-boundary"${value(config.backspaceSuite, "token-boundary")}>Token（Backspace / Delete）</option>
       </select></div>
+      <div class="check-row">
+        <input id="deletionFollowsMovement" name="deletionFollowsMovement" type="checkbox"${checked(config.deletionFollowsMovement)} />
+        <label for="deletionFollowsMovement">删除粒度跟随移动粒度（默认联动）<br><span class="check-hint">开启时 F2 / 字符·Token 同时改变移动和删除；关闭后用上面的删除粒度，二者互不影响。Ctrl+Backspace/Delete 始终临时反转当前删除粒度。</span></label>
+      </div>
     </div>
     <div class="group">
-      <div class="check-row red">
-        <input id="backspaceInverted" name="backspaceInverted" type="checkbox"${checked(config.backspaceInverted)} />
-        <label for="backspaceInverted">反转高谬窗口的 Backspace / Ctrl+Backspace<br><span class="check-hint">开启后：高谬窗口内 Backspace 处理旧稿范围，Ctrl+Backspace 普通删除；仅影响高谬窗口，普通模式不变。</span></label>
-      </div>
       <div class="check-row">
         <input id="entryReplaceEnabled" name="entryReplaceEnabled" type="checkbox"${checked(config.entryReplaceEnabled)} />
         <label for="entryReplaceEnabled">Token 模式输入时替换当前 token<br><span class="check-hint">开启后在 Token 模式的首个输入会替换整个 token；默认关闭，更安全。</span></label>
       </div>
       <div class="check-row">
-        <input id="y1Enabled" name="y1Enabled" type="checkbox"${checked(config.y1Enabled)} />
-        <label for="y1Enabled">高谬窗口启用方向键边界（Y1）<br><span class="check-hint">开启后方向键可决定保留左/右并结束窗口；默认关闭。</span></label>
+        <input id="tailProtectionEnabled" name="tailProtectionEnabled" type="checkbox"${checked(config.tailProtectionEnabled)} />
+        <label for="tailProtectionEnabled">旧版末尾四字保护（兼容开关，默认关闭）<br><span class="check-hint">仅用于需要旧版淡紫虚线与末尾单字 Token 的用户；默认按完整词语着色和分词。</span></label>
       </div>
       <div class="check-row">
         <input id="implicitMatchesEnabled" name="implicitMatchesEnabled" type="checkbox"${checked(config.implicitMatchesEnabled)} />
@@ -187,9 +187,9 @@ export class SettingsWebviewProvider
         editMode: document.getElementById("editMode").value,
         errorMode: document.getElementById("errorMode").value,
         backspaceSuite: document.getElementById("backspaceSuite").value,
-        backspaceInverted: document.getElementById("backspaceInverted").checked,
+        deletionFollowsMovement: document.getElementById("deletionFollowsMovement").checked,
+        tailProtectionEnabled: document.getElementById("tailProtectionEnabled").checked,
         entryReplaceEnabled: document.getElementById("entryReplaceEnabled").checked,
-        y1Enabled: document.getElementById("y1Enabled").checked,
         implicitMatchesEnabled: document.getElementById("implicitMatchesEnabled").checked,
         highMissAutoReplaceEnabled: document.getElementById("highMissAutoReplaceEnabled").checked,
       });
@@ -203,9 +203,9 @@ export class SettingsWebviewProvider
         document.getElementById("editMode").value = defaults.editMode;
         document.getElementById("errorMode").value = defaults.errorMode;
         document.getElementById("backspaceSuite").value = defaults.backspaceSuite;
-        document.getElementById("backspaceInverted").checked = defaults.backspaceInverted;
+        document.getElementById("deletionFollowsMovement").checked = defaults.deletionFollowsMovement;
+        document.getElementById("tailProtectionEnabled").checked = defaults.tailProtectionEnabled;
         document.getElementById("entryReplaceEnabled").checked = defaults.entryReplaceEnabled;
-        document.getElementById("y1Enabled").checked = defaults.y1Enabled;
         document.getElementById("implicitMatchesEnabled").checked = defaults.implicitMatchesEnabled;
         document.getElementById("highMissAutoReplaceEnabled").checked = defaults.highMissAutoReplaceEnabled;
         status.textContent = "已填入默认值，请点击保存。";

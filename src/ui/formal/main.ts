@@ -68,9 +68,9 @@ async function boot(): Promise<void> {
         errorMode: "normal",
         editMode: useV12 ? "character" : "token",
         backspaceSuite: useV12 ? "character" : "token-boundary",
-        backspaceInverted: false,
+        deletionFollowsMovement: useV12,
+        protectCount: useV12 ? 0 : 4,
         entryReplaceEnabled: useV12 ? false : true,
-        y1Enabled: false,
         appendTrailingNewline: true,
       },
     });

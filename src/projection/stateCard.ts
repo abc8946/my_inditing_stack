@@ -24,6 +24,7 @@ export interface StateCard {
   editMode: "token" | "character";
   backspaceSuite: string;
   backspaceInverted: boolean;
+  deletionFollowsMovement: boolean;
   text: string;
   cursor: number;
   selectionAnchor: number | null;
@@ -149,6 +150,7 @@ export function createStateCard(runtime: StateRuntime): StateCard {
     editMode: runtime.settings.editMode,
     backspaceSuite: runtime.settings.backspaceSuite,
     backspaceInverted: runtime.settings.backspaceInverted,
+    deletionFollowsMovement: runtime.settings.deletionFollowsMovement,
     text: runtime.text,
     cursor: runtime.cursor,
     selectionAnchor: runtime.selectionAnchor,
