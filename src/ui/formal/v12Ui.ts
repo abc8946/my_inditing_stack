@@ -284,7 +284,7 @@ export class V12FormalUi {
 
   private focusRow(view: FormalView): CandidateQueueRow | null {
     return (
-      (view.aliasQueue ?? []).find(
+      (view.queue ?? []).find(
         (row) => row.match.id === view.state.focusMatchId,
       ) ?? null
     );
@@ -327,7 +327,7 @@ export class V12FormalUi {
   ): { row: CandidateQueueRow; index: number; target: string } | null {
     if (this.hoveredMatchId) {
       let hoveredRow =
-        (view.aliasQueue ?? []).find(
+        (view.queue ?? []).find(
           (row) => row.match.id === this.hoveredMatchId,
         ) ?? null;
       if (hoveredRow) {
@@ -365,24 +365,36 @@ export class V12FormalUi {
   }
 
   private renderCandidatePane(view: FormalView): void {
-    const rows = (view.aliasQueue ?? [])
+    // Replacement panel covers every active match, not only aliases. Ordinary
+    // anchors are replaceable too: a draft "张叁" must offer "张三".
+    // The table always keeps three physical rows A/B/C; unused rows stay blank
+    // so focus and pane height do not jump with hit count.
+    const rows = (view.queue ?? [])
       .map((row) => ({ row, visible: this.visibleCandidates(row) }))
-      .filter((entry) => entry.visible.length > 0);
-    const tableRows = rows
-      .map(({ row, visible }) => {
+      .filter((entry) => entry.visible.length > 0)
+      .slice(0, 3);
+    const slots = ["A", "B", "C"] as const;
+    const tableRows = slots
+      .map((slot, rowIndex) => {
+        const entry = rows[rowIndex];
+        if (!entry) {
+          return `<tr><td class="slot-cell"><span class="slot ${slot.toLowerCase()}">${slot}</span></td><td class="cand-strip-cell"><div class="cand-strip"></div></td></tr>`;
+        }
+        const { row, visible } = entry;
         const candidates = visible.map((candidate, displayIndex) => {
           const defaulted = candidate.index === row.defaultTargetIndex;
           return `<button class="cand${defaulted ? " is-default" : ""}" type="button" tabindex="-1" data-action="choose-candidate" data-match="${esc(row.match.id)}" data-index="${candidate.index}" title="用「${esc(candidate.text)}」替换"><span class="idx">${displayIndex + 1}</span><span class="word">${esc(candidate.text)}</span>${defaulted ? '<span class="tag-default">默认</span>' : ""}</button>`;
         }).join("");
         const overflow = visible.length > 3;
-        return `<tr><td class="slot-cell"><span class="slot ${row.slot.toLowerCase()}">${esc(row.slot)}</span></td><td class="cand-strip-cell"><div class="cand-strip"${overflow ? ' title="左右滚动查看其余候选"' : ""}>${candidates}</div></td></tr>`;
+        return `<tr><td class="slot-cell"><span class="slot ${slot.toLowerCase()}">${slot}</span></td><td class="cand-strip-cell"><div class="cand-strip"${overflow ? ' title="左右滚动查看其余候选"' : ""}>${candidates}</div></td></tr>`;
       })
       .join("");
     const table = `<div class="cand-table-wrap"><table class="cand-table" aria-label="替换候选表"><tbody>${tableRows}</tbody></table></div>`;
     if (this.layout === "novice") {
-      this.candidatePane.innerHTML = `<div class="pane-head"><span class="pane-title">别名替换</span><span class="repl-count">${rows.length} 组</span><span class="push muted">${rows.length > 0 ? "Tab 选择 · Enter 替换 · Esc 返回" : "右键高亮词可直接替换"}</span></div>${rows.length > 0 ? table : '<div class="cand-empty">暂无别名候选</div>'}`;
+      const withChoices = rows.filter((entry) => entry.visible.length > 0).length;
+      this.candidatePane.innerHTML = `<div class="pane-head"><span class="pane-title">替换面板</span><span class="repl-count">${withChoices} 组可替换</span><span class="push muted">${withChoices > 0 ? "Tab 选择 · Enter 替换 · Esc 返回" : "暂无待替换候选"}</span></div>${table}`;
     } else {
-      this.candidatePane.innerHTML = rows.length > 0 ? table : '<div class="cand-empty">暂无别名候选</div>';
+      this.candidatePane.innerHTML = table;
     }
   }
 

@@ -37,7 +37,7 @@ try {
   await page.keyboard.type("张三他", { delay: 30 });
   await page.waitForTimeout(550);
   assert((await page.locator(".editor-content").innerText()) === "张三他", "typing failed");
-  assert((await page.locator(".cand-table tbody tr").count()) === 1, "only the alias candidate row should render");
+  assert((await page.locator(".cand-table tbody tr").count()) === 3, "replacement panel must keep three rows A/B/C");
   assert((await page.locator(".underlay-box.hit.anchor").count()) >= 1, "ordinary anchor highlight missing");
   assert((await page.locator(".default-pronoun-btn").innerText()) === "他", "initial pronoun not 他");
   assert((await page.locator(".v12-inline-hint-float").innerText()).includes("↗"), "inline hint missing");
