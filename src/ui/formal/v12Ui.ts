@@ -75,6 +75,10 @@ export class V12FormalUi {
   private currentView: FormalView | null = null;
   private currentRevision = -1;
   private composing = false;
+  private quickBeforeComposition: { text: string; start: number; end: number } | null = null;
+  private quickPopup: HTMLElement | null = null;
+  private quickActive: { raw: string; start: number; end: number } | null = null;
+  private quickSequence = 0;
   private pendingNativeText: string | null = null;
   private pendingNativeAdjustment = false;
   private pendingMousePressPosition: number | null = null;
@@ -1348,6 +1352,13 @@ export class V12FormalUi {
   }
 
   private readonly handleCompositionStart = (): void => {
+    const state = this.currentView?.state;
+    if (state) {
+      const start = Math.min(state.cursor, state.selectionAnchor ?? state.cursor);
+      const end = Math.max(state.cursor, state.selectionAnchor ?? state.cursor);
+      this.quickBeforeComposition = { text: state.text, start, end };
+    }
+    this.hideQuickSuggestions();
     this.composing = true;
     this.editor.setComposing(true);
   };
@@ -1364,8 +1375,92 @@ export class V12FormalUi {
       this.composing = false;
       this.editor.setComposing(false);
       this.syncNativeInput();
+      this.detectReleasedLatin();
     });
   };
+
+  /** Observer only: called after a real IME composition has finally ended. */
+  private detectReleasedLatin(): void {
+    const before = this.quickBeforeComposition;
+    this.quickBeforeComposition = null;
+    if (!before || this.disposed) return;
+    const { text, selection } = this.editor.readTextAndSelection();
+    if (!selection || selection.start !== selection.end) return;
+    const prefix = before.text.slice(0, before.start);
+    const suffix = before.text.slice(before.end);
+    if (!text.startsWith(prefix) || !text.endsWith(suffix) || text.length < prefix.length + suffix.length) return;
+    const raw = text.slice(prefix.length, text.length - suffix.length);
+    if (!/^[A-Za-z]+$/.test(raw)) return;
+    const query = this.client.queryQuickSuggestions;
+    if (typeof query !== "function") return;
+    const start = prefix.length;
+    const end = start + raw.length;
+    const sequence = ++this.quickSequence;
+    void query.call(this.client, raw).then((candidates) => {
+      if (this.disposed || sequence !== this.quickSequence) return;
+      const state = this.currentView?.state;
+      if (!state || state.text.slice(start, end) !== raw) return;
+      if (candidates.length === 0) { this.hideQuickSuggestions(); return; }
+      this.showQuickSuggestions(raw, start, end, candidates);
+    }).catch(() => { if (sequence === this.quickSequence) this.hideQuickSuggestions(); });
+  }
+
+  private hideQuickSuggestions(): void {
+    this.quickSequence++;
+    this.quickActive = null;
+    if (this.quickPopup) this.quickPopup.hidden = true;
+  }
+
+  private showQuickSuggestions(raw: string, start: number, end: number, candidates: readonly import("../../quickSuggestions/query").QuickSuggestionCandidate[]): void {
+    if (!this.quickPopup) {
+      const popup = this.document.createElement("div");
+      popup.className = "v12-quick-suggestions";
+      popup.setAttribute("role", "listbox");
+      popup.setAttribute("aria-label", "快捷建议");
+      popup.style.cssText = "position:fixed;right:16px;bottom:10px;z-index:10000;max-width:min(560px,80vw);padding:6px 8px;border:1px solid #3d4654;border-radius:8px;background:#1b1e26;color:#e6e8ee;box-shadow:0 5px 24px rgba(0,0,0,.38);font:12px system-ui,'Microsoft YaHei UI',sans-serif";
+      this.appEl.appendChild(popup);
+      this.quickPopup = popup;
+    }
+    const popup = this.quickPopup;
+    popup.replaceChildren();
+    popup.hidden = false;
+    this.quickActive = { raw, start, end };
+    const title = this.document.createElement("div");
+    title.textContent = `快捷建议 · ${raw}`;
+    title.style.cssText = "margin:0 0 4px;color:#f0dd9a;font-size:11px";
+    popup.appendChild(title);
+    const row = this.document.createElement("div");
+    row.style.cssText = "display:flex;gap:5px;overflow-x:auto;padding-bottom:2px";
+    for (const candidate of candidates.slice(0, 12)) {
+      const button = this.document.createElement("button");
+      button.type = "button";
+      button.dataset.quickTarget = candidate.target;
+      const tones = candidate.kind === "lexicon" ? candidate.entry.tones.join("") : "";
+      button.textContent = `${candidate.kind === "captured" ? "★ " : ""}${candidate.target}${tones ? ` · ${tones}` : ""}`;
+      button.title = candidate.kind === "captured" ? "已捕获快捷建议：优先显示" : "Rime 严格拼音词库（实验声调）";
+      button.style.cssText = `flex:none;cursor:pointer;border:1px ${candidate.kind === "captured" ? "solid #55c6c0" : "dashed #596171"};border-radius:12px;background:${candidate.kind === "captured" ? "#173b3b" : "#252a35"};color:#e6e8ee;padding:3px 9px;font:12px system-ui,'Microsoft YaHei UI',sans-serif`;
+      button.addEventListener("mousedown", (event) => event.preventDefault());
+      button.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        this.acceptQuickSuggestion(candidate.target);
+      });
+      row.appendChild(button);
+    }
+    popup.appendChild(row);
+  }
+
+  private acceptQuickSuggestion(target: string): void {
+    const active = this.quickActive;
+    const state = this.currentView?.state;
+    if (!active || !state || state.text.slice(active.start, active.end) !== active.raw) { this.hideQuickSuggestions(); return; }
+    this.hideQuickSuggestions();
+    const next = state.text.slice(0, active.start) + target + state.text.slice(active.end);
+    const cursor = active.start + target.length;
+    this.dispatch({ type: "adopt-text", text: next, start: cursor, end: cursor });
+    this.client.captureQuickSuggestion?.(active.raw, target);
+    this.editor.focusEditor();
+  }
 
   private readonly handleInput = (): void => {
     if (this.composing) {
@@ -1397,6 +1492,7 @@ export class V12FormalUi {
     if (event.isComposing || this.composing || event.keyCode === 229) {
       return;
     }
+    this.hideQuickSuggestions();
     const view = this.currentView;
     const ctrl = event.ctrlKey || event.metaKey;
     const alt = event.altKey;
