@@ -402,3 +402,11 @@
 .v12-root .v12-folder-drawer .collapse-pill{right:8px;top:15px;width:18px;height:18px;border-radius:6px}
 .v12-root .v12-folder-drawer .lip2{height:10px}
 .v12-root .v12-folder-drawer .open-note i{width:4px;height:4px}
+/* Advanced has a shorter bottom row than novice: lift the flyout so its bottom stays inside the 154px app. */
+.v12-root .app.adv .v12-folder-drawer{top:-55px}
+/* The two-row viewport stays compact; additional dormant bubbles scroll inside the folder only. */
+.v12-root .v12-folder-drawer .items{height:60px;bottom:auto;overflow-x:hidden;overflow-y:auto;align-content:start;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(255,170,175,.48) transparent;padding-right:2px}
+.v12-root .v12-folder-drawer .items::-webkit-scrollbar{width:4px}
+.v12-root .v12-folder-drawer .items::-webkit-scrollbar-track{background:transparent}
+.v12-root .v12-folder-drawer .items::-webkit-scrollbar-thumb{background:rgba(255,170,175,.48);border-radius:4px}
+.v12-root .v12-folder-drawer .items:focus{outline:none}
