@@ -106,7 +106,10 @@ export async function activate(
       stateCardPath,
       onCommitted: (commit) => {
         const written = targetTracker.lastCommit;
-        if (written) tracking.registerCommitted(commit, written.document, written.startOffset);
+        if (written) {
+          tracking.registerCommitted(commit, written.document, written.startOffset);
+          runtime?.setQuickSuggestionAutoTargets(tracking.quickSuggestions.autoReplaceTargets().map((entry) => entry.target));
+        }
       },
       onProfileChange,
       onAliasStateChange: (state) => {
@@ -228,7 +231,8 @@ export async function activate(
       runtime.setBubbleLayout(uiConfig.bubbleLayout);
       runtime.setImplicitMatchesEnabled(uiConfig.implicitMatchesEnabled);
       runtime.setHighMissAutoReplaceEnabled(uiConfig.highMissAutoReplaceEnabled);
-      runtime.setQuickSymbols(uiConfig.quickSymbols);
+    runtime.setQuickSymbols(uiConfig.quickSymbols);
+    runtime.setQuickSuggestionAutoTargets(tracking.quickSuggestions.autoReplaceTargets().map((entry) => entry.target));
     }
     host.notify();
     provider.refreshHtml();

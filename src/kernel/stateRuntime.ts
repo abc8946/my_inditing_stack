@@ -190,6 +190,8 @@ export interface RuntimeSettings {
   voiceSuiteEnabled: boolean;
   voicePunctuationMode: VoicePunctuationMode;
   voiceNumberMode: VoiceNumberMode;
+  /** Enabled third-row captured quick-suggestion targets, read as normal-anchor correction targets. */
+  quickSuggestionAutoTargets: string[];
 }
 
 export interface StateContainerOps {
@@ -350,6 +352,7 @@ export class StateRuntime {
       voiceSuiteEnabled: options.settings?.voiceSuiteEnabled ?? false,
       voicePunctuationMode: options.settings?.voicePunctuationMode ?? "keep",
       voiceNumberMode: options.settings?.voiceNumberMode ?? "keep",
+      quickSuggestionAutoTargets: [...(options.settings?.quickSuggestionAutoTargets ?? [])],
     };
     this.config = parseReplacementConfig(options.config ?? {});
     this.index = new ReplacementIndex(this.config);
@@ -681,6 +684,10 @@ export class StateRuntime {
     if (settings.numbers === "keep" || settings.numbers === "chinese") this.settings.voiceNumberMode = settings.numbers;
   }
 
+  setQuickSuggestionAutoTargets(targets: readonly string[]): void {
+    this.settings.quickSuggestionAutoTargets = [...new Set(targets.filter((target) => target.length > 0))];
+  }
+
   /**
    * Voice-suite closure hook, called directly after H2 opens the standard H3
    * window. It rewrites only the open window's text once, restores the same
@@ -988,20 +995,23 @@ export class StateRuntime {
       if (targets.has(key)) continue;
       targets.set(key, entry.kind === "normal" ? entry.text : entry.target);
     }
-    if (targets.size === 0) return false;
+    const quickTargets = new Set(this.settings.quickSuggestionAutoTargets);
+    if (targets.size === 0 && quickTargets.size === 0) return false;
     const planned = this.matches
       .filter(
         (match) =>
           match.start >= start &&
           match.end <= this.text.length &&
-          targets.has(`${match.item.kind}:${match.item.key}`),
+          (targets.has(`${match.item.kind}:${match.item.key}`) ||
+            (match.item.kind === "normal" && match.item.targets.some((target) => quickTargets.has(target)))),
       )
       .sort((left, right) => right.start - left.start);
     if (planned.length === 0) return false;
     this.autoBatch = true;
     try {
       for (const match of planned) {
-        const target = targets.get(`${match.item.kind}:${match.item.key}`);
+        const target = targets.get(`${match.item.kind}:${match.item.key}`) ??
+          (match.item.kind === "normal" ? match.item.targets.find((candidate) => quickTargets.has(candidate)) : undefined);
         if (target !== undefined) {
           this.applyMatchReplacement(match.id, target);
         }

@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
 export interface QuickSuggestion {
@@ -37,8 +37,15 @@ export class QuickSuggestionStore {
   save(): void {
     mkdirSync(dirname(this.filePath), { recursive: true });
     const temp = `${this.filePath}.tmp`;
-    writeFileSync(temp, JSON.stringify(this.data, null, 2), "utf8");
-    renameSync(temp, this.filePath);
+    const serialized = JSON.stringify(this.data, null, 2);
+    writeFileSync(temp, serialized, "utf8");
+    try { renameSync(temp, this.filePath); }
+    catch {
+      // Windows can transiently refuse replacing an existing destination.
+      // Keep the data durable even when atomic rename is unavailable.
+      writeFileSync(this.filePath, serialized, "utf8");
+      try { rmSync(temp, { force: true }); } catch { /* best effort */ }
+    }
   }
   /** Auto capture: same source→target increments usage, never duplicates a bubble. */
   capture(source: string, target: string, id: string, now = Date.now()): QuickSuggestion {

@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import * as vscode from "vscode";
+import { pinyin } from "pinyin-pro";
 import type { CommitResult, ExpandedDirective } from "../kernel";
+import { QuickSuggestionStore } from "../quickSuggestions/store";
 import { countOccurrences, captureShortShadow, correctionLabel, normalizeTextLines, type TrackingState } from "../tracking/model";
 import { locateUnchangedLineByGit } from "../tracking/gitShadow";
 import { recoverByShortShadow } from "../tracking/recover";
@@ -13,6 +15,7 @@ import { TrackingStore, type TrackingAnchor } from "../tracking/store";
  */
 export class TrackingService implements vscode.Disposable {
   readonly store: TrackingStore;
+  readonly quickSuggestions: QuickSuggestionStore;
   bookmarkNote = "Bookmarks 适配探测中；追踪数据始终以自有锚点为准";
   private readonly pending = new Map<string, NodeJS.Timeout>();
   private readonly disposables: vscode.Disposable[] = [];
@@ -21,6 +24,7 @@ export class TrackingService implements vscode.Disposable {
 
   constructor(context: vscode.ExtensionContext, private readonly debounceMs = 180) {
     this.store = new TrackingStore(join(context.globalStorageUri.fsPath, "tracking.json"));
+    this.quickSuggestions = new QuickSuggestionStore(join(context.globalStorageUri.fsPath, "quick-suggestions.json"));
     this.disposables.push(this.changed, vscode.workspace.onDidChangeTextDocument((event) => {
       if (event.contentChanges.length > 0 && event.document.uri.scheme !== "output") this.schedule(event.document);
     }), vscode.workspace.onDidCloseTextDocument((document) => {
@@ -57,7 +61,16 @@ export class TrackingService implements vscode.Disposable {
 
   /** Called only after targetTracker.commit succeeded. */
   registerCommitted(commit: CommitResult, document: vscode.TextDocument, insertedStartOffset: number): TrackingAnchor[] {
-    const directives = (commit.directives ?? []).filter((directive) => directive.kind !== "suggest");
+    const allDirectives = commit.directives ?? [];
+    for (const directive of allDirectives) {
+      if (directive.kind !== "suggest") continue;
+      let derived = "";
+      try {
+        derived = pinyin(directive.target, { type: "array", toneType: "none", v: true }).join("");
+      } catch { /* output still succeeds; user can correct trigger later */ }
+      this.quickSuggestions.registerManual(directive.target, derived, randomUUID());
+    }
+    const directives = allDirectives.filter((directive) => directive.kind !== "suggest");
     if (directives.length === 0) return [];
     const uri = document.uri.toString();
     const text = document.getText();
@@ -117,6 +130,14 @@ export class TrackingService implements vscode.Disposable {
     this.store.save();
     this.changed.fire();
     return created;
+  }
+
+  /** Called after the user accepts a quick-suggestion popup result. */
+  captureQuickSuggestion(source: string, target: string): boolean {
+    if (!source || !target) return false;
+    this.quickSuggestions.capture(source, target, randomUUID());
+    this.changed.fire();
+    return true;
   }
 
   /** Reconcile every anchor of one document against its latest in-memory buffer. */

@@ -85,4 +85,22 @@ describe("high-miss window normal-end auto replacement", () => {
     simple.dispatch({ kind: "key-press", key: "Space" });
     expect(simple.text).toBe("他");
   });
+
+  it("third-row quick-suggestion targets auto replace, but Ctrl+4 dismissal leaves only the remaining queue", () => {
+    const runtime = new StateRuntime({
+      text: "",
+      config: { replacements: ["_账号", "_截止"] },
+      settings: { errorMode: "high", protectCount: 0, implicitMatchesEnabled: true, quickSuggestionAutoTargets: ["账号", "截止"] },
+    });
+    typeInto(runtime, "x帐号截至");
+    runtime.dispatch({ kind: "key-press", key: "Space" });
+    expect(runtime.activeFence?.lifecycle).toBe("window");
+    const focused = runtime.focusMatchId;
+    expect(focused).toBeTruthy();
+    expect(runtime.dismissMatch(focused!)).toBe(true);
+    runtime.dispatch({ kind: "key-press", key: "Space" });
+    expect(runtime.activeFence).toBeNull();
+    // Only the entry still in the queue was replaced; no rescan resurrected it.
+    expect(runtime.text).toBe("账号截至");
+  });
 });
