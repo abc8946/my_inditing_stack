@@ -3,6 +3,7 @@ import * as path from "node:path";
 import type { UiProfile } from "./workspaceUiConfig";
 import type { VoiceNumberMode } from "../kernel/voiceNumbers";
 import type { VoicePunctuationMode } from "../kernel/voiceClosure";
+import { normalizePluginPreferences, type PluginPreferences } from "../lexiconPlugins/manifest";
 
 /** Personal input ergonomics shared by every workspace. Project vocabulary never belongs here. */
 export interface GlobalPreferences {
@@ -16,11 +17,14 @@ export interface GlobalPreferences {
   quickSuggest: { captureEnabled: boolean | null };
   /** One-time import markers for Webview localStorage values from versions <= 0.10.2. */
   legacy: { voiceImported: boolean; captureImported: boolean };
+  /** Optional bundled lexicon plugins. Absent means disabled. */
+  lexiconPlugins: PluginPreferences;
 }
 export const DEFAULT_GLOBAL_PREFERENCES: GlobalPreferences = {
   schema: 1, profile: "novice", editMode: "character", errorMode: "normal", backspaceSuite: "character", deletionFollowsMovement: true,
   voice: { enabled: false, punctuation: "keep", numbers: "keep" }, quickSuggest: { captureEnabled: null },
   legacy: { voiceImported: false, captureImported: false },
+  lexiconPlugins: {},
 };
 export function normalizeGlobalPreferences(input: unknown): GlobalPreferences {
   const d = DEFAULT_GLOBAL_PREFERENCES;
@@ -39,6 +43,7 @@ export function normalizeGlobalPreferences(input: unknown): GlobalPreferences {
     voice: { enabled: voice.enabled === true, punctuation: voice.punctuation === "clear" ? "clear" : "keep", numbers: voice.numbers === "chinese" ? "chinese" : "keep" },
     quickSuggest: { captureEnabled: typeof quick.captureEnabled === "boolean" ? quick.captureEnabled : null },
     legacy: { voiceImported: legacy.voiceImported === true, captureImported: legacy.captureImported === true },
+    lexiconPlugins: normalizePluginPreferences(raw.lexiconPlugins),
   };
 }
 /** Atomic global JSON store; a missing file starts with conservative defaults. */

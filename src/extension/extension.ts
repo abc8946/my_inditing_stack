@@ -29,6 +29,7 @@ import {
 import { SettingsWebviewProvider } from "./settingsWebviewProvider";
 import { ShortcutGroupsStore } from "./shortcutGroupsStore";
 import { GlobalPreferencesStore } from "./globalPreferences";
+import { loadBundledLexiconPlugins } from "./lexiconPluginCatalog";
 import { ReplacementSettingsProvider } from "./replacementSettingsProvider";
 import {
   readReplacementEditFile,
@@ -209,6 +210,15 @@ export async function activate(
     },
     () => shortcutGroups.snapshot(),
     (state) => { const saved = shortcutGroups.save(state); runtime?.setShortcutGroups(saved); host?.notify(); return saved; },
+    () => loadBundledLexiconPlugins(path.join(context.extensionUri.fsPath, "resources", "lexicon-packs"), globalPreferences.snapshot().lexiconPlugins),
+    (id, enabled) => {
+      const plugins = loadBundledLexiconPlugins(path.join(context.extensionUri.fsPath, "resources", "lexicon-packs"), globalPreferences.snapshot().lexiconPlugins);
+      if (!plugins.some((plugin) => plugin.manifest.id === id && plugin.archivePresent)) return false;
+      const pref = globalPreferences.snapshot();
+      pref.lexiconPlugins = { ...pref.lexiconPlugins, [id]: { enabled } };
+      globalPreferences.save(pref);
+      return true;
+    },
   );
   const configuredReplacementPath = (): string =>
     vscode.workspace

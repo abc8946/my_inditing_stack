@@ -7,6 +7,7 @@ import {
   type WorkspaceUiConfig,
 } from "./workspaceUiConfig";
 import type { ShortcutGroupsState } from "../kernel/shortcutGroups";
+import type { BundledLexiconPlugin } from "./lexiconPluginCatalog";
 
 function esc(value: unknown): string {
   return String(value).replace(/[&<>"']/g, (ch) => ({
@@ -33,6 +34,8 @@ export class SettingsWebviewProvider
     private readonly saveConfig: (config: WorkspaceUiConfig) => boolean,
     private readonly getGroups?: () => ShortcutGroupsState,
     private readonly saveGroups?: (state: ShortcutGroupsState) => ShortcutGroupsState,
+    private readonly getPlugins?: () => BundledLexiconPlugin[],
+    private readonly setPluginEnabled?: (id: string, enabled: boolean) => boolean,
   ) {}
 
   resolveWebviewView(view: vscode.WebviewView): void {
@@ -51,6 +54,12 @@ export class SettingsWebviewProvider
       if (data.type === "save-groups") {
         const ok = Boolean(this.saveGroups?.(data.state as ShortcutGroupsState));
         void view.webview.postMessage({ type: "saved", ok, message: ok ? "已保存全局快捷字符组" : "无法保存全局快捷字符组。" });
+        return;
+      }
+      if (data.type === "set-lexicon-plugin") {
+        const plugin = data as unknown as { id?: unknown; enabled?: unknown };
+        const ok = typeof plugin.id === "string" && typeof plugin.enabled === "boolean" && Boolean(this.setPluginEnabled?.(plugin.id, plugin.enabled));
+        void view.webview.postMessage({ type: "saved", ok, message: ok ? "已更新词库插件启用状态" : "无法更新词库插件。" });
         return;
       }
       if (data.type !== "save") {
@@ -103,6 +112,8 @@ export class SettingsWebviewProvider
     const escAttr = (text: string) =>
       text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const groupState = JSON.stringify(this.getGroups?.() ?? null);
+    const pluginRows = (this.getPlugins?.() ?? []).map((plugin) => `<div class="check-row plugin-row"><input type="checkbox" id="plugin-${esc(plugin.manifest.id)}" data-plugin-toggle="${esc(plugin.manifest.id)}"${plugin.enabled ? " checked" : ""}${plugin.archivePresent ? "" : " disabled"} /><label for="plugin-${esc(plugin.manifest.id)}"><strong>${esc(plugin.manifest.title)}</strong> · ${esc(plugin.manifest.version)} <span class="check-hint">${esc(plugin.manifest.license)} · 固定提交 ${esc(plugin.manifest.commit.slice(0, 12))} · ${plugin.archivePresent ? "随包内置，启用后按需读取" : "归档未随包提供"}${plugin.enabled ? " · 已启用" : " · 默认停用"}</span></label></div>`).join("");
+    const pluginSection = pluginRows ? `<div class="group"><strong>可选词库插件</strong><div class="hint">保持上游固定版本原样归档，不执行其中 Lua。启用只影响当前全局偏好；停用后该插件不再贡献候选或排序。</div>${pluginRows}<div class="hint">许可证与归属见随包 third-party-notices 和资源目录 pack.json。</div></div>` : "";
     const defaults = JSON.stringify(DEFAULT_WORKSPACE_UI_CONFIG);
     return `<!doctype html>
 <html lang="zh-CN">
@@ -182,6 +193,7 @@ export class SettingsWebviewProvider
       <div class="row"><button type="button" id="resetGroup" class="secondary">恢复本组内置默认</button><button type="button" id="removeGroup" class="secondary">删除当前组</button></div>
       <button type="button" id="saveGroups">保存快捷字符组</button>
     </div>
+    ${pluginSection}
     <div class="group">
       <div class="check-row">
         <input id="entryReplaceEnabled" name="entryReplaceEnabled" type="checkbox"${checked(config.entryReplaceEnabled)} />
@@ -271,6 +283,7 @@ export class SettingsWebviewProvider
       document.getElementById("removeGroup").onclick=()=>{ if(!groupsState||groupsState.groups.length<=1)return; const i=groupsState.groups.findIndex(x=>x.id===editingId); if(i<0)return; const [removed]=groupsState.groups.splice(i,1); delete groupsState.placements[removed.id]; if(groupsState.activeId===removed.id) groupsState.activeId=groupsState.groups.find(x=>groupsState.placements[x.id]?.enabled)?.id??null; editingId=groupsState.groups[Math.max(0,i-1)].id; drawGroups(); };
       document.getElementById("saveGroups").onclick=()=>{ if(!groupsState)return; status.textContent="正在保存全局字符组…"; vscode.postMessage({type:"save-groups",state:groupsState}); };
       drawGroups();
+      for (const input of document.querySelectorAll("[data-plugin-toggle]")) input.addEventListener("change", () => { status.textContent = "正在更新词库插件…"; vscode.postMessage({ type: "set-lexicon-plugin", id: input.dataset.pluginToggle, enabled: input.checked }); });
     })();
   </script>
 </body>
