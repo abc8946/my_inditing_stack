@@ -444,7 +444,7 @@ try {
     assert.equal(await page.locator("[data-quick-folder] .badge").innerText(), "2");
     assert.equal(await page.locator(".v12-quick-restore").count(), 0, "dormant quick entries never appear as bottom pills");
     // Multiple dormant items stack as colour caps; use the folder drawer to pick an underlying one.
-    await page.locator(".v12-quick-folder .v12-folder-toggle").click({ position: { x: 22, y: 27 } });
+    await page.locator(".v12-quick-folder .v12-folder-toggle").click({ position: { x: 4, y: 18 } });
     const quickDrawer = page.locator(".v12-quick-folder-drawer");
     await quickDrawer.waitFor({ state: "visible" });
     await quickDrawer.locator("button[data-quick='q-captured']").click();
