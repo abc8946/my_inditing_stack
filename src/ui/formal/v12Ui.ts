@@ -86,6 +86,7 @@ export class V12FormalUi {
   private pendingReplaceFocusIndex: number | null = null;
   private pendingSegFocus: "edit" | "error" | null = null;
   private pendingAliasFocusKey: string | null = null;
+  private bubbleFolderOpen = false;
   private aliasSortable: Sortable | null = null;
   private aliasJustDragged = false;
   private contextMenuEl: HTMLElement | null = null;
@@ -485,6 +486,9 @@ export class V12FormalUi {
         panel.innerHTML = this.renderBubblePanel(view);
         this.functionPane.append(panel);
       }
+      // The little red folder lives in the rightmost function pane. It stays
+      // reachable in both layouts; active bubbles use the existing advanced shelf.
+      this.functionPane.insertAdjacentHTML("beforeend", this.renderDormantFolder(view));
     } else {
       const aliasHtml = this.renderAliasTray(view);
       if (aliasHtml.length > 0) {
@@ -537,8 +541,8 @@ export class V12FormalUi {
               : "#9db8ff";
         const title =
           entry.kind === "alias"
-            ? `${entry.text}（别名）：左键切换默认用词；右键撤销上一次自动替换；拖动摆放，拖到垃圾桶停用`
-            : `${entry.text}（锚点）：右键撤销上一次自动替换；拖动摆放，拖到垃圾桶停用`;
+            ? `${entry.text}（别名）：左键切换默认用词；右键撤销上一次自动替换；拖动摆放，拖到右侧红文件夹停用`
+            : `${entry.text}（锚点）：右键撤销上一次自动替换；拖动摆放，拖到右侧红文件夹停用`;
         return `<button class="v12-bubble${entry.kind === "normal" ? " is-anchor" : " is-alias"}" type="button" data-bubble="${esc(identity)}" data-alias="${entry.kind === "alias" ? esc(entry.itemKey) : ""}" data-action="${entry.kind === "alias" ? "cycle-alias-default" : "noop-bubble"}" title="${esc(title)}" style="left:${left}px;top:${row * 22}px;--bubble-color:${color};"><span class="v12-bubble-label">${esc(entry.target || "—")}</span></button>`;
       })
       .join("");
@@ -548,7 +552,32 @@ export class V12FormalUi {
             .map(([key, names]) => `${esc(key)}（${names.map(esc).join(" / ")}）`)
             .join("；")}</div>`
         : "";
-    return `${error}<div class="v12-bubble-divider" aria-hidden="true"></div>${bubbles}<div class="v12-bubble-trash" data-bubble-trash>🗑 停用</div>`;
+    return `${error}<div class="v12-bubble-divider" aria-hidden="true"></div>${bubbles}`;
+  }
+
+  /** Dormant bubbles live in the rightmost function pane, not in the trash. */
+  private renderDormantFolder(view: FormalView): string {
+    const layout = view.state.bubbleLayout ?? {};
+    const dormant = (view.state.bubbleEntries ?? [])
+      .filter((entry) => !entry.enabled && Object.prototype.hasOwnProperty.call(layout, entry.identity))
+      .map((entry) => ({
+        entry,
+        color:
+          layout[entry.identity]?.color && /^#[0-9a-fA-F]{3,8}$/.test(layout[entry.identity]!.color!)
+            ? layout[entry.identity]!.color!
+            : entry.kind === "alias" ? "#bba8ff" : "#45d6e6",
+      }));
+    const caps = dormant.slice(0, 4).map((item, index) =>
+      `<button type="button" class="v12-folder-cap p${index + 1}" style="--c:${item.color}" data-action="restore-dormant-bubble" data-bubble="${esc(item.entry.identity)}" title="点选或拖出恢复：${esc(item.entry.target)}" aria-label="恢复停用气泡 ${esc(item.entry.target)}"></button>`,
+    ).join("");
+    const icon = `<div class="v12-folder${this.bubbleFolderOpen ? " is-open" : ""}" data-bubble-folder aria-label="停用气泡文件夹"><span class="tab"></span><span class="frame"></span><span class="bunch">${caps}</span><span class="lip"></span><span class="badge">${dormant.length}</span><button type="button" class="v12-folder-toggle" data-action="toggle-bubble-folder" aria-expanded="${this.bubbleFolderOpen}" title="停用气泡文件夹：点击展开；露出的颜色可直接点选恢复"></button></div>`;
+    if (!this.bubbleFolderOpen) return icon;
+    const items = dormant.length
+      ? dormant.map((item) =>
+          `<button type="button" class="v12-dormant-item${item.entry.kind === "normal" ? " anchor" : ""}" style="--c:${item.color}" data-action="restore-dormant-bubble" data-bubble="${esc(item.entry.identity)}" title="点选恢复或拖出到气泡轨道"><span class="dot"></span><span class="word">${esc(item.entry.target || item.entry.text)}</span></button>`,
+        ).join("")
+      : '<div class="v12-dormant-empty">文件夹是空的</div>';
+    return `${icon}<div class="v12-folder-drawer" role="dialog" aria-label="停用气泡"><div class="otab"></div><div class="ohead"><span class="ficon"><svg width="19" height="18" viewBox="0 0 29 27"><path d="M2.5 5.6A3.1 3.1 0 0 1 5.6 2.5h6.7l3 3.1h8.1a3.1 3.1 0 0 1 3.1 3.1v11.7a3.1 3.1 0 0 1-3.1 3.1H5.6a3.1 3.1 0 0 1-3.1-3.1z" fill="#ffb1b4"/><path d="M2.5 10h24v10.4a3.1 3.1 0 0 1-3.1 3.1H5.6a3.1 3.1 0 0 1-3.1-3.1z" fill="#ff8f94"/></svg></span><span class="otitle">停用气泡 <span class="ocount">${dormant.length}</span></span><span class="osub">点选恢复 · 可拖出</span><button type="button" class="collapse-pill" data-action="close-bubble-folder" aria-label="收起文件夹"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="rule"></div><div class="open-note"><i></i>颜色对应上屏气泡；当前气泡显示词不算错字</div><div class="items">${items}</div><div class="lip2"></div></div>`;
   }
 
   private renderAliasTray(view: FormalView): string {
@@ -957,14 +986,14 @@ export class V12FormalUi {
   private bubbleDragAllowed(event: PointerEvent): HTMLElement | null {
     if (event.button !== 0) return null;
     const target = event.target as HTMLElement | null;
-    const bubble = target?.closest?.(".v12-bubble") as HTMLElement | null;
+    const bubble = target?.closest?.(".v12-bubble, .v12-folder-cap, .v12-dormant-item") as HTMLElement | null;
     return bubble && this.functionPane.contains(bubble) ? bubble : null;
   }
 
   private trashContainsPoint(clientX: number, clientY: number): boolean {
-    const trash = this.functionPane.querySelector<HTMLElement>("[data-bubble-trash]");
-    if (!trash) return false;
-    const rect = trash.getBoundingClientRect();
+    const folder = this.functionPane.querySelector<HTMLElement>("[data-bubble-folder]");
+    if (!folder) return false;
+    const rect = folder.getBoundingClientRect();
     return clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom;
   }
 
@@ -1010,13 +1039,18 @@ export class V12FormalUi {
       0,
       Math.min(2, Math.round((event.clientY - rect.top - drag.node.offsetHeight / 2) / 22)),
     );
+    if (drag.node.matches(".v12-folder-cap, .v12-dormant-item")) {
+      drag.node.style.transform = `translate(${event.clientX - drag.startX}px, ${event.clientY - drag.startY}px) scale(1.18)`;
+      drag.node.classList.add("is-dragging");
+      return;
+    }
     drag.node.style.left = `${x}px`;
     drag.node.style.top = `${row * 22}px`;
     drag.node.dataset.dragX = String(x);
     drag.node.dataset.dragRow = String(row);
     const overTrash = this.trashContainsPoint(event.clientX, event.clientY);
     drag.node.classList.toggle("is-trashing", overTrash);
-    panel.querySelector("[data-bubble-trash]")?.classList.toggle("is-drop-target", overTrash);
+    this.functionPane.querySelector("[data-bubble-folder]")?.classList.toggle("is-drop-target", overTrash);
   };
 
   private readonly handleRootPointerUp = (event: PointerEvent): void => {
@@ -1024,20 +1058,44 @@ export class V12FormalUi {
     if (!drag || drag.pointerId !== event.pointerId) return;
     this.bubbleDrag = null;
     const panel = this.functionPane.querySelector<HTMLElement>(".v12-bubble-panel");
-    panel?.querySelector("[data-bubble-trash]")?.classList.remove("is-drop-target");
+    this.functionPane.querySelector("[data-bubble-folder]")?.classList.remove("is-drop-target");
     drag.node.classList.remove("is-trashing");
     try {
       drag.node.releasePointerCapture(event.pointerId);
     } catch {
       // ignore
     }
-    if (!drag.moved) return;
+    const fromFolder = drag.node.matches(".v12-folder-cap, .v12-dormant-item");
+    if (!drag.moved) {
+      if (fromFolder) drag.node.classList.remove("is-dragging");
+      return;
+    }
     this.suppressBubbleClick = true;
     window.setTimeout(() => {
       this.suppressBubbleClick = false;
     }, 220);
     const view = this.currentView;
     if (!view) return;
+    if (fromFolder) {
+      drag.node.style.transform = "";
+      drag.node.classList.remove("is-dragging");
+      const fnRect = this.functionPane.getBoundingClientRect();
+      const overFunction = event.clientX >= fnRect.left && event.clientX <= fnRect.right && event.clientY >= fnRect.top && event.clientY <= fnRect.bottom;
+      const folderEl = this.functionPane.querySelector<HTMLElement>("[data-bubble-folder]");
+      const fRect = folderEl?.getBoundingClientRect();
+      const backInsideFolder = fRect ? event.clientX >= fRect.left && event.clientX <= fRect.right && event.clientY >= fRect.top && event.clientY <= fRect.bottom : false;
+      if (!overFunction || backInsideFolder || !panel) return;
+      const rect = panel.getBoundingClientRect();
+      const maxX = Math.max(0, panel.clientWidth - 48);
+      const x = Math.max(0, Math.min(maxX, Math.round(event.clientX - rect.left)));
+      const row = Math.max(0, Math.min(2, Math.round((event.clientY - rect.top - 10) / 22)));
+      const layout = { ...(view.state.bubbleLayout ?? {}) };
+      const placement = layout[drag.identity];
+      if (placement) layout[drag.identity] = { ...placement, row: row as 0 | 1 | 2, x };
+      this.dispatch({ type: "set-bubble-entry-enabled", identity: drag.identity, enabled: true });
+      if (placement) this.dispatch({ type: "set-bubble-layout", layout });
+      return;
+    }
     if (this.trashContainsPoint(event.clientX, event.clientY)) {
       this.dispatch({
         type: "set-bubble-entry-enabled",
@@ -1109,6 +1167,26 @@ export class V12FormalUi {
     }
     if (action === "open-replace-panel") {
       this.openReplacePanel();
+      return;
+    }
+    if (action === "toggle-bubble-folder") {
+      this.bubbleFolderOpen = !this.bubbleFolderOpen;
+      const view = this.currentView;
+      if (view) this.renderFunctionPane(view);
+      return;
+    }
+    if (action === "close-bubble-folder") {
+      this.bubbleFolderOpen = false;
+      const view = this.currentView;
+      if (view) this.renderFunctionPane(view);
+      return;
+    }
+    if (action === "restore-dormant-bubble") {
+      event.stopPropagation();
+      const identity = button.dataset.bubble ?? "";
+      if (identity) {
+        this.dispatch({ type: "set-bubble-entry-enabled", identity, enabled: true });
+      }
       return;
     }
     if (this.replacePanelOpen && action !== "choose-candidate") {
