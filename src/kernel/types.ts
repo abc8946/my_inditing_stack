@@ -189,6 +189,7 @@ export interface SessionState {
   bubbleLayout?: Readonly<Record<string, BubblePlacement>>;
   implicitMatchesEnabled?: boolean;
   highMissAutoReplaceEnabled?: boolean;
+  quickSymbols?: Readonly<Record<string, string>>;
   bubbleEntries?: readonly BubbleEntryInfo[];
   managedActivation?: boolean;
   appendTrailingNewline: boolean;
@@ -204,6 +205,8 @@ export interface CommitResult {
   /** Exact text the caller should insert into the target editor. */
   insertedText: string;
   withNewline: boolean;
+  /** Directives consumed by the out-stack expansion (R groups, C corrections). */
+  directives?: ExpandedDirective[];
 }
 
 export type EnterResult =
@@ -232,3 +235,4 @@ export interface TokenizeOptions {
    */
   protectAnchor?: "cursor" | "tail";
 }
+import type { ExpandedDirective } from "./directives";

@@ -132,6 +132,7 @@ export function createStateFormalView(
     bubbleLayout: { ...runtime.settings.bubbleLayout },
     implicitMatchesEnabled: runtime.settings.implicitMatchesEnabled,
     highMissAutoReplaceEnabled: runtime.settings.highMissAutoReplaceEnabled,
+    quickSymbols: { ...runtime.settings.quickSymbols },
     bubbleEntries: runtime.getBubbleEntries().map((entry) => ({
       ...entry,
       targets: [...entry.targets],

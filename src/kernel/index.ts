@@ -17,6 +17,25 @@ export type {
 } from "./eventDispatcher";
 export { parseReplacementConfig, ReplacementConfigError, defaultConfigText, parsePinyinSequence } from "./config";
 export { StateRuntime } from "./stateRuntime";
+export {
+  QUICK_SYMBOL_KEYS,
+  DEFAULT_QUICK_SYMBOLS,
+  normalizeQuickSymbols,
+  isQuickSymbolKey,
+} from "./quickSymbols";
+export type { QuickSymbolKey, QuickSymbols } from "./quickSymbols";
+export {
+  DEFAULT_TRACKING_PLACEHOLDER,
+  expandDirectives,
+} from "./directives";
+export type {
+  CorrectDirective,
+  DirectiveExpansion,
+  DirectiveToken,
+  ExpandedDirective,
+  TrackDirective,
+  TrackingMember,
+} from "./directives";
 export type {
   AdoptTextRejection,
   AdoptTextResult,

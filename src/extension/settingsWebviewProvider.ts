@@ -92,6 +92,12 @@ export class SettingsWebviewProvider
     const value = (current: string, wanted: string) =>
       current === wanted ? " selected" : "";
     const checked = (on: boolean) => (on ? " checked" : "");
+    const escAttr = (text: string) =>
+      text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const quickKeys = Object.keys(DEFAULT_WORKSPACE_UI_CONFIG.quickSymbols);
+    const quickRows = quickKeys
+      .map((key) => `<div class="row quick-row"><label for="quickSymbol${escAttr(key)}">Ctrl+${escAttr(key)}</label><input id="quickSymbol${escAttr(key)}" data-quick-key="${escAttr(key)}" type="text" value="${escAttr(config.quickSymbols[key as keyof typeof config.quickSymbols] ?? "")}" autocomplete="off" spellcheck="false" /></div>`)
+      .join("");
     const defaults = JSON.stringify(DEFAULT_WORKSPACE_UI_CONFIG);
     return `<!doctype html>
 <html lang="zh-CN">
@@ -111,6 +117,9 @@ export class SettingsWebviewProvider
   label { color:#c7cad2; }
   .hint { display:block; color:var(--faint); font-size:10px; line-height:1.45; margin:1px 0 8px; }
   select { min-width:112px; background:#121316; color:#e4e6eb; border:1px solid #3a3d45; border-radius:5px; padding:4px 6px; font:inherit; }
+  .quick-row { margin:5px 0; }
+  .quick-row label { min-width:52px; font:12px "Cascadia Mono",Consolas,monospace; color:#d5c07e; }
+  .quick-row input { min-width:0; flex:1; background:#121316; color:#e4e6eb; border:1px solid #3a3d45; border-radius:5px; padding:4px 6px; font:12px var(--ui,inherit); }
   .check-row { display:flex; align-items:flex-start; gap:8px; margin:8px 0; }
   .check-row input { margin-top:3px; accent-color:#e8c84b; }
   .check-row.red label { color:#ffc2bd; }
@@ -152,6 +161,11 @@ export class SettingsWebviewProvider
         <input id="deletionFollowsMovement" name="deletionFollowsMovement" type="checkbox"${checked(config.deletionFollowsMovement)} />
         <label for="deletionFollowsMovement">删除粒度跟随移动粒度（默认联动）<br><span class="check-hint">开启时 F2 / 字符·Token 同时改变移动和删除；关闭后用上面的删除粒度，二者互不影响。Ctrl+Backspace/Delete 始终临时反转当前删除粒度。</span></label>
       </div>
+      <div class="group">
+        <strong>快捷符号（Ctrl+5 … Ctrl+=）</strong>
+        <div class="hint">按组合键把整串作为普通文本送入输入栈，可用于颜文字或 ￥A 等短码。每个输入框仅单行，按 Enter 只保存，不会录入换行；也可直接编辑工作区 JSON。JSON 中允许转义换行/Tab，仅作为普通字符发送。</div>
+        ${quickRows}
+      </div>
     </div>
     <div class="group">
       <div class="check-row">
@@ -192,6 +206,7 @@ export class SettingsWebviewProvider
         entryReplaceEnabled: document.getElementById("entryReplaceEnabled").checked,
         implicitMatchesEnabled: document.getElementById("implicitMatchesEnabled").checked,
         highMissAutoReplaceEnabled: document.getElementById("highMissAutoReplaceEnabled").checked,
+        quickSymbols: Object.fromEntries([...document.querySelectorAll("[data-quick-key]")].map((input) => [input.dataset.quickKey, input.value])),
       });
       form.addEventListener("submit", (event) => {
         event.preventDefault();
@@ -208,6 +223,7 @@ export class SettingsWebviewProvider
         document.getElementById("entryReplaceEnabled").checked = defaults.entryReplaceEnabled;
         document.getElementById("implicitMatchesEnabled").checked = defaults.implicitMatchesEnabled;
         document.getElementById("highMissAutoReplaceEnabled").checked = defaults.highMissAutoReplaceEnabled;
+        for (const input of document.querySelectorAll("[data-quick-key]")) input.value = defaults.quickSymbols[input.dataset.quickKey] ?? "";
         status.textContent = "已填入默认值，请点击保存。";
       });
       window.addEventListener("message", (event) => {

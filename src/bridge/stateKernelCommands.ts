@@ -136,6 +136,9 @@ export function applyStateKernelCommand(
     case "set-high-miss-auto-replace-enabled":
       runtime.setHighMissAutoReplaceEnabled(command.enabled);
       return {};
+    case "set-quick-symbols":
+      runtime.setQuickSymbols(command.quickSymbols);
+      return {};
     case "set-bubble-entry-enabled":
       runtime.setBubbleEntryEnabled(command.identity, command.enabled);
       return {};

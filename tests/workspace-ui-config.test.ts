@@ -9,6 +9,7 @@ import {
   parseWorkspaceUiConfig,
   saveWorkspaceUiProfile,
 } from "../src/extension/workspaceUiConfig";
+import { DEFAULT_QUICK_SYMBOLS } from "../src/kernel/quickSymbols";
 
 const tempDirectories: string[] = [];
 
@@ -33,6 +34,7 @@ describe("V12 workspace UI config", () => {
       bubbleLayout: {},
       implicitMatchesEnabled: true,
       highMissAutoReplaceEnabled: true,
+      quickSymbols: DEFAULT_QUICK_SYMBOLS,
       bubblePanelInitialized: false,
     });
     expect(parseWorkspaceUiConfig(null)).toEqual(DEFAULT_WORKSPACE_UI_CONFIG);
@@ -56,6 +58,7 @@ describe("V12 workspace UI config", () => {
         bubbleLayout: { "alias:他": { row: 0, x: 12, color: "#e8c84b" } },
         implicitMatchesEnabled: false,
         highMissAutoReplaceEnabled: false,
+        quickSymbols: { "5": "颜文字", "=": "￥A" },
         bubblePanelInitialized: true,
         unknown: "ignored",
       }),
@@ -72,6 +75,7 @@ describe("V12 workspace UI config", () => {
       bubbleLayout: { "alias:他": { row: 0, x: 12, color: "#e8c84b" } },
       implicitMatchesEnabled: false,
       highMissAutoReplaceEnabled: false,
+      quickSymbols: { ...DEFAULT_QUICK_SYMBOLS, "5": "颜文字", "=": "￥A" },
       bubblePanelInitialized: true,
     });
 

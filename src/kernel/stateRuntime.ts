@@ -10,6 +10,8 @@ import { buildPinyinStream } from "./pinyin";
 import { ReplacementIndex, scanPinyin } from "./scanner";
 import { registerStateMachineHandlers, STATE_HANDLER_IDS } from "./stateHandlers";
 import { tokenizeText } from "./tokenizer";
+import { normalizeQuickSymbols, type QuickSymbols } from "./quickSymbols";
+import { expandDirectives } from "./directives";
 import type {
   BackspaceSuite,
   CandidateQueueRow,
@@ -180,6 +182,8 @@ export interface RuntimeSettings {
   implicitMatchesEnabled: boolean;
   /** High-miss window normal-end auto replacement toggle (default true). */
   highMissAutoReplaceEnabled: boolean;
+  /** Ctrl+5…= plain-string macros (ordinary text, never key events). */
+  quickSymbols: QuickSymbols;
 }
 
 export interface StateContainerOps {
@@ -336,6 +340,7 @@ export class StateRuntime {
       implicitMatchesEnabled: options.settings?.implicitMatchesEnabled ?? true,
       highMissAutoReplaceEnabled:
         options.settings?.highMissAutoReplaceEnabled ?? true,
+      quickSymbols: normalizeQuickSymbols(options.settings?.quickSymbols),
     };
     this.config = parseReplacementConfig(options.config ?? {});
     this.index = new ReplacementIndex(this.config);
@@ -655,6 +660,10 @@ export class StateRuntime {
 
   setHighMissAutoReplaceEnabled(enabled: boolean): void {
     this.settings.highMissAutoReplaceEnabled = enabled;
+  }
+
+  setQuickSymbols(symbols: unknown): void {
+    this.settings.quickSymbols = normalizeQuickSymbols(symbols);
   }
 
   /** Toggle one configured entry's enabled state (trash / re-enable). */
@@ -4006,10 +4015,12 @@ export class StateRuntime {
 
   private createCommitResult(): FrameCommitResult {
     const withNewline = this.settings.appendTrailingNewline;
+    const expanded = expandDirectives(this.text);
     return {
-      text: this.text,
-      insertedText: withNewline ? `${this.text}\n` : this.text,
+      text: expanded.text,
+      insertedText: withNewline ? `${expanded.text}\n` : expanded.text,
       withNewline,
+      ...(expanded.directives.length > 0 ? { directives: expanded.directives } : {}),
     };
   }
 

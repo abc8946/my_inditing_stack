@@ -827,6 +827,9 @@ export class V12FormalUi {
    * - replacement-panel focus trap (Tab), Backspace dismiss, Escape exit.
    */
   private readonly handleGlobalKeyDown = (event: KeyboardEvent): void => {
+    if (this.composing || event.isComposing) {
+      return;
+    }
     if (
       event.key === "Escape" &&
       this.contextMenuEl &&
@@ -847,6 +850,9 @@ export class V12FormalUi {
       this.modal = null;
       this.renderModal();
       this.editor.focusEditor();
+      return;
+    }
+    if (this.handleQuickHotkey(event)) {
       return;
     }
     if (!this.replacePanelOpen) {
@@ -892,6 +898,53 @@ export class V12FormalUi {
       this.dispatch({ type: "dismiss-match", matchId });
     }
   };
+
+  /**
+   * Ctrl+1/2/3 replace with the visible candidate of the focused replacement
+   * entry; Ctrl+4 dismisses that entry; Ctrl+5…= send configured ordinary
+   * strings into the stack. All are consumed even when they are a no-op, so
+   * VS Code zoom/workbench shortcuts cannot leak through.
+   */
+  private handleQuickHotkey(event: KeyboardEvent): boolean {
+    const ctrl = event.ctrlKey || event.metaKey;
+    if (!ctrl || event.altKey || event.shiftKey) return false;
+    const view = this.currentView;
+    if (!view) return false;
+    const key = event.key;
+    if (key === "1" || key === "2" || key === "3" || key === "4") {
+      event.preventDefault();
+      event.stopPropagation();
+      const row = (view.queue ?? []).find(
+        (candidate) => candidate.match.id === view.state.focusMatchId,
+      );
+      if (!row) return true;
+      if (key === "4") {
+        this.dispatch({ type: "dismiss-match", matchId: row.match.id });
+        return true;
+      }
+      const chosen = this.visibleCandidates(row)[Number(key) - 1];
+      if (!chosen) return true;
+      if (this.replacePanelOpen) this.closeReplacePanel(false);
+      this.dispatch({
+        type: "choose-candidate",
+        matchId: row.match.id,
+        targetIndex: chosen.index,
+      });
+      this.editor.focusEditor();
+      return true;
+    }
+    if (["5", "6", "7", "8", "9", "0", "-", "="].includes(key)) {
+      event.preventDefault();
+      event.stopPropagation();
+      const text = view.state.quickSymbols?.[key] ?? "";
+      if (text.length > 0) {
+        this.dispatch({ type: "insert-text", text });
+        this.editor.focusEditor();
+      }
+      return true;
+    }
+    return false;
+  }
 
   private closeContextMenu(): void {
     if (!this.contextMenuEl) {

@@ -1,6 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { BackspaceSuite, BubblePlacement, EditMode, ErrorMode } from "../kernel";
+import { DEFAULT_QUICK_SYMBOLS, normalizeQuickSymbols, type QuickSymbols } from "../kernel/quickSymbols";
 
 export type UiProfile = "novice" | "advanced";
 
@@ -25,6 +26,8 @@ export interface WorkspaceUiConfig {
   implicitMatchesEnabled: boolean;
   /** High-miss window normal-end auto replacement master switch. */
   highMissAutoReplaceEnabled: boolean;
+  /** Ctrl+5…= ordinary-string macros, editable in the left settings view or JSON. */
+  quickSymbols: QuickSymbols;
   /** One-time bootstrap marker for the advanced-mode pronoun bubble. */
   bubblePanelInitialized: boolean;
 }
@@ -49,6 +52,7 @@ export const DEFAULT_WORKSPACE_UI_CONFIG: WorkspaceUiConfig = {
   bubbleLayout: {},
   implicitMatchesEnabled: true,
   highMissAutoReplaceEnabled: true,
+  quickSymbols: { ...DEFAULT_QUICK_SYMBOLS },
   bubblePanelInitialized: false,
 };
 
@@ -130,6 +134,9 @@ export function parseWorkspaceUiConfig(input: unknown): WorkspaceUiConfig {
         source.highMissAutoReplaceEnabled,
         result.highMissAutoReplaceEnabled,
       );
+    }
+    if (isRecord(source.quickSymbols)) {
+      result.quickSymbols = normalizeQuickSymbols(source.quickSymbols);
     }
     if ("bubblePanelInitialized" in source) {
       result.bubblePanelInitialized = pickBoolean(
@@ -244,6 +251,7 @@ export function saveWorkspaceUiConfig(
     bubbleLayout: { ...normalized.bubbleLayout },
     implicitMatchesEnabled: normalized.implicitMatchesEnabled,
     highMissAutoReplaceEnabled: normalized.highMissAutoReplaceEnabled,
+    quickSymbols: { ...normalized.quickSymbols },
     bubblePanelInitialized: normalized.bubblePanelInitialized,
   });
 }

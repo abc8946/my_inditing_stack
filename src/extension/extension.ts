@@ -217,6 +217,7 @@ export async function activate(
       runtime.setBubbleLayout(uiConfig.bubbleLayout);
       runtime.setImplicitMatchesEnabled(uiConfig.implicitMatchesEnabled);
       runtime.setHighMissAutoReplaceEnabled(uiConfig.highMissAutoReplaceEnabled);
+      runtime.setQuickSymbols(uiConfig.quickSymbols);
     }
     host.notify();
     provider.refreshHtml();
