@@ -1,5 +1,6 @@
 import type { QuickSuggestion } from "./store";
 import type { RimeLexicon, RimeLexiconEntry } from "./rimeLexicon";
+import { filterEntriesByDescription, type CharacterEvidenceProvider, type PositionConstraints } from "./description";
 
 export interface CapturedSuggestionCandidate {
   kind: "captured";
@@ -26,7 +27,7 @@ export function queryQuickSuggestions(
   raw: string,
   captured: readonly QuickSuggestion[],
   lexicon: RimeLexicon | null | undefined,
-  options: { tones?: readonly (number | undefined)[]; limit?: number } = {},
+  options: { tones?: readonly (number | undefined)[]; limit?: number; constraints?: readonly PositionConstraints[]; evidence?: CharacterEvidenceProvider } = {},
 ): QuickSuggestionCandidate[] {
   const key = normalizeRaw(raw);
   if (!key) return [];
@@ -42,7 +43,11 @@ export function queryQuickSuggestions(
     result.push({ kind: "captured", target: entry.target, entry });
   }
   if (lexicon) {
-    for (const entry of lexicon.lookup(key, 500)) {
+    const exact = lexicon.lookup(key, 500);
+    const described = options.constraints
+      ? filterEntriesByDescription(exact, options.constraints, options.evidence).matched
+      : exact;
+    for (const entry of described) {
       if (options.tones && !lexicon.matchesTonePattern(entry, options.tones)) continue;
       if (seen.has(entry.text)) continue;
       seen.add(entry.text);

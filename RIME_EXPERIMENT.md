@@ -69,3 +69,10 @@
 ## 真实扩展宿主验证
 - 1970-01-01 真实 VS Code next 内核 host smoke 通过：出栈 ￥M@妊娠@ 后目标正文去壳、快捷建议存储登记 manual/enabled/第一二行；首次 queryQuickSuggestions('renshen') 懒加载 Rime 索引并把捕获的妊娠排在首位；'cuican' 能找到词库候选璀璨。
 - 宿主 smoke 的装饰预览断言偶发首次失败，重跑通过；此项为已有已知时序波动，不代表 Rime 查询失败。
+
+## 最终内核：描述查询第一版
+- 新增 src/quickSuggestions/description.ts：纯确定性解析数字声调 1–5、结构 a/s/d/f/g/h/j/k、助记宏 ap→j / fp→g / sp→k、下排 z=1–5 / x=6–9 / c=≥10；各流独立指针、可任意交错、- 仅作为紧贴右侧值的跳位前缀。
+- 非法超字数、悬空跳位、未知符号和非法宏返回明确 code/index/message，不静默降级。
+- 新增 CharacterEvidenceProvider 可注入接口与 MapCharacterEvidenceProvider 测试夹具；声调兼容多读音，结构/从属笔画缺少证据记入 unknown，不伪造匹配；捕获用户气泡不受实验词库过滤。
+- queryQuickSuggestions 已接受 constraints/evidence；构字结构与笔画完整 IDS 数据因许可尚未核验，本版只提供接口与夹具，不打包全量数据。arabic 模式继续暂缓。
+- 全量测试与类型检查在本地提交前执行。
