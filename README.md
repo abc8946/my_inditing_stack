@@ -46,12 +46,12 @@
 
 1. 在 VS Code 中打开「扩展」视图（`Ctrl+Shift+X`）。
 2. 点击视图右上角的 `...`，选择 **Install from VSIX...**。
-3. 选择本发行版的安装包，例如 `abc8946.text-creation-input-stack-0.2.1.vsix`。
+3. 选择本发行版的安装包，例如 `abc8946.text-creation-input-stack-0.2.2.vsix`。
 
 也可以在终端执行：
 
 ```text
-code --install-extension abc8946.text-creation-input-stack-0.2.1.vsix
+code --install-extension abc8946.text-creation-input-stack-0.2.2.vsix
 ```
 
 > 本仓库是 **AGPL-3.0-only** 发行版。另有采用自定义 MITNC-1.0 许可证的 NC 版；两个版本使用不同的扩展标识，请按需选择其中一个安装。

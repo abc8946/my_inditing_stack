@@ -347,10 +347,12 @@ try {
     const page = await open();
     await page.keyboard.press("F2");
     await wait(220);
-    await typeText(page, "你好你好，再见");
+    await typeText(page, "你好你好你好你好，再见");
     const m = await page.evaluate(() => {
       const host = document.querySelector(".v12-editor-host")?.getBoundingClientRect();
       const tok = document.querySelector(".editor-content .tok");
+      const toneA = document.querySelector(".editor-content .tok.tone-a");
+      const toneB = document.querySelector(".editor-content .tok.tone-b");
       const prot = document.querySelector(".editor-content .tok.protected");
       const gap = document.querySelector(".editor-content .gap");
       const hint = document.querySelector(".v12-inline-hint-float");
@@ -363,13 +365,25 @@ try {
         protBottom: rect(prot)?.bottom ?? 0,
         tokBorderWidth: style(tok)?.borderBottomWidth,
         tokBorderStyle: style(tok)?.borderBottomStyle,
+        toneAColor: style(toneA)?.borderBottomColor,
+        toneBColor: style(toneB)?.borderBottomColor,
         protBorderStyle: style(prot)?.borderBottomStyle,
         gapBorderWidth: style(gap)?.borderBottomWidth,
+        gapColor: style(gap)?.borderBottomColor,
         tokAfterDisplay: tok ? getComputedStyle(tok, "::after").display : null,
         hintDisplay: style(hint)?.display,
       };
     });
     assert(m.tokBorderWidth === "2px" && m.tokBorderStyle === "solid", `word underline CSS missing: ${JSON.stringify(m)}`);
+    assert(m.toneAColor && m.toneBColor, `both alternating token tones must have computed colors: ${JSON.stringify(m)}`);
+    assert(
+      m.toneAColor !== m.toneBColor,
+      `adjacent token tones must be visually distinguishable: A=${m.toneAColor}, B=${m.toneBColor}`,
+    );
+    assert(
+      new Set([m.toneAColor, m.toneBColor, m.gapColor]).size === 3,
+      `word tones and symbol gap should use distinct underline colors: ${JSON.stringify(m)}`,
+    );
     assert(m.tokAfterDisplay === "none", `legacy tok::after underline must be disabled, got ${m.tokAfterDisplay}`);
     assert(m.protBorderStyle === "dashed", `protected underline should be dashed: ${JSON.stringify(m)}`);
     assert(m.gapBorderWidth === "2px", `symbol underline CSS missing: ${JSON.stringify(m)}`);

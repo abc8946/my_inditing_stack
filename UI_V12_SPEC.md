@@ -50,7 +50,7 @@
 
 全部 token 常驻下划线，不用符号框、也不以“没有下划线”表达保护：
 
-- **word token**：连续淡紫实线；
+- **word token**：连续实线，相邻可见 word token 按 `tone-a` 淡紫 `#aaa4e8` / `tone-b` 青绿 `#6fc9c4` 交替着色，用来直接区分相邻 token 边界；受保护单字不参与交替序号；
 - **symbol token**：连续琥珀实线；连续任意符号（含空格）整体一个 token；符号文字可用琥珀色；
 - **保护四字**：每个受保护单字 token 各自一条**断开虚线（dashed）**淡紫线；
 - **选区/抓取块**：蓝色/淡紫背景高亮叠加，可覆盖下划线；不是 token 类型；
@@ -254,7 +254,7 @@
 - [x] inline hint 在 token 上方、13px、预留空间不跳动；不在下方；当前命中显示，hover 可只读预览其他命中（不改变聚焦/F7 目标）。
 - [x] 候选选中只边框+轻染，序号不点亮；A 当前命中徽标是唯一实心琥珀；无大面积鲜艳实心块。
 - [x] Enter 深蓝低亮 `#263a55`，不用黄色；F7/F4/ShiftF4 文案与交互正确。
-- [x] 所有 token 下划线：word 淡紫实线、symbol 琥珀实线、保护四字断开虚线、选区叠加。
+- [x] 所有 token 下划线：word 淡紫/青绿交替实线、symbol 琥珀实线、保护四字断开淡紫虚线、选区叠加。
 - [x] 撤销/默认切换/替换在正式实现中走真实内核与宿主，而非原型内存。
 - [x] 第 4+ 候选在候选区内部横向滚动，固定 3 列、不增行高。
 - [x] 1920×1080 默认左侧文件视图约 1572px；Webview 宽度 ≥960px（1572/1400/1240/960 的 novice/advanced）无横向溢出、高度保持。
@@ -285,7 +285,6 @@
 - **视觉/交互补充（实现）**：word/symbol/protected 每 token 只显示一根下划线（V12 用 border-bottom，旧 FormalUi 的 tok::after 在 V12 禁用）；高谬开放期=平涂红底、窗口期=斜线 hatch，提示栏与功能面板显示对应「高谬 · 开放期 / 窗口期」状态徽标；新增「反转 Bksp：开/关」按钮与 `backspaceInverted` 配置（反转 Backspace/Ctrl+Backspace，window 内普通 Backspace 可触发旧稿、Ctrl+Backspace 回到普通 Backspace；不反转 Delete）；VS Code 嵌入模式（`.v12-embedded`）去掉外层暗色 padding/背景与 app 边框，local 浏览器预览仍保留演示边距。
 - **最新交互模型**：替换不使用 F4/Shift+F4/F7；Tab 顺序为编辑模式分组（一个焦点）→ 错误模式分组（一个焦点）→ 固定「替换…」入口；Enter 进入替换面板后 Tab 循环候选、Enter 替换、Backspace 移除焦点所在候选条目、Esc 退出；候选队列不显示与当前文本相同的自身候选；↑/↓ 与 Shift+↑/↓ 透传到目标编辑器，Ctrl+↑/↓ 不处理，无站内上下导航；出栈按钮为最后受控焦点。任意别名气泡与 SortableJS 拖拽吸附托盘已实现（`pinnedAliases`/`aliasDefaults`，点击循环、默认相同不高亮；ta 保留专用按钮）；活动栏「替换配置」GUI 可编辑替换条目/候选与气泡放置；校读标记/Bookmarks 仍待开发。替换配置新格式：`replacements` 原始中文词扁平数组自动推导拼音并分组，`aliases` 以原始中文别名为键；自动写入每行四个普通词、每行一个别名；旧拼音键格式兼容。
 - **优先验证入口**：`pnpm dev` 后打开 `http://127.0.0.1:5173/formal.html?ui=v12`；扩展内默认即 V12；重新加载 VS Code 窗口后运行最新 VSIX。
-
 
 
 
