@@ -80,3 +80,13 @@ SOFTWARE.
 - License: Apache License 2.0; full text and AUTHORS are vendored at third_party/rime-pinyin-simp/LICENSE and AUTHORS.
 - Source file pinyin_simp.dict.yaml is read-only experimental source data. `resources/rime-pinyin-simp.index.json.gz` is a derived compact index (normalized records plus pinyin-pro experimental tone readings) for the extension runtime; raw third_party source files are not shipped.
 - Modifications: normalized fields, ordering for lookup, and added experimental deterministic tone readings. Original data file is unmodified.
+
+## mozillazg/pinyin-data (vendored development source, not yet loaded by runtime)
+
+- Source: https://github.com/mozillazg/pinyin-data
+- Pinned commit: 5294a278fbb187bd8fe966b7e83151e0416f22b3
+- License: MIT; full text is at third_party/open-lexicons/mozillazg-pinyin-data/LICENSE.
+- Vendored unmodified sources: pinyin.txt (985,564 bytes, SHA256 5242BB4FB1EFE352A9EEDA8276C00CB6A503560F2C4A579382E9E2691E9846DC), kMandarin_8105.txt (168,050 bytes, SHA256 3538219DB8EF4809E8DE51C82655AEDABACBC54F92ACBE6A0E6925156F845F76).
+- Modifications: none. These raw source tables are currently vendored for open-lexicon intake only; no runtime index has yet been generated from them.
+- Upstream README states the data is assembled from Unihan pinyin fields; original upstream licensing and attribution are retained.
+- Full audit and optional recommendation list: docs/LEXICON-CATALOG.md and docs/lexicon-catalog.json.

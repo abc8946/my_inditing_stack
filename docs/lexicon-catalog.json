@@ -1,0 +1,107 @@
+{
+  "schema": 1,
+  "auditNotes": "License metadata verified against upstream repository APIs and raw license/README text. Repository license is not automatically a data-file license. Not legal advice.",
+  "builtinDirect": [
+    {
+      "id": "mozillazg-pinyin-data",
+      "status": "vendored-source-not-yet-built-or-runtime-loaded",
+      "repo": "https://github.com/mozillazg/pinyin-data",
+      "commit": "5294a278fbb187bd8fe966b7e83151e0416f22b3",
+      "declaredLicense": "MIT",
+      "path": "third_party/open-lexicons/mozillazg-pinyin-data",
+      "files": [
+        {"name":"pinyin.txt","bytes":985564,"sha256":"5242BB4FB1EFE352A9EEDA8276C00CB6A503560F2C4A579382E9E2691E9846DC"},
+        {"name":"kMandarin_8105.txt","bytes":168050,"sha256":"3538219DB8EF4809E8DE51C82655AEDABACBC54F92ACBE6A0E6925156F845F76"},
+        {"name":"LICENSE","bytes":1076,"sha256":"9C048697BE2502A16E8BCB282D5D465A07295B2DEF0FFB05A269C5D39DBE1586"}
+      ],
+      "use": ["character-level pronunciation fallback", "retain all readings"],
+      "provenanceNote": "Upstream README states files are assembled from Unihan pinyin fields; retain upstream license and attribution."
+    },
+    {
+      "id": "unicode-unihan",
+      "status": "recommended-upstream-not-yet-downloaded-or-extracted",
+      "repo": "https://www.unicode.org/charts/unihan.html",
+      "license": "Unicode License",
+      "licenseUrl": "https://www.unicode.org/license.txt",
+      "fields": ["kMandarin", "kHanyuPinyin", "kTotalStrokes", "kRSUnicode"],
+      "use": ["character reading fallback", "component total strokes", "radical-stroke cross-check"],
+      "note": "Pin Unicode version. Extract only required fields into a derived table. Does not provide word-sense tone disambiguation or reliable IDS structure."
+    },
+    {
+      "id": "cc-cedict",
+      "status": "license-verified-not-yet-vendored",
+      "repo": "https://www.mdbg.net/chinese/dictionary?page=cc-cedict",
+      "license": "CC-BY-SA-4.0",
+      "use": ["word-level toned pinyin", "polyphonic entries"],
+      "obligations": "Attribution, license link, indicate changes, share adapted data under same license. Derived bundled indexes must not be labeled MIT."
+    },
+    {
+      "id": "phrase-pinyin-data-cc-cedict-subset",
+      "status": "license-audited-download-incomplete-not-vendored",
+      "repo": "https://github.com/mozillazg/phrase-pinyin-data",
+      "commit": "99b9fa87503f6598c94dd7c083c170b71675410b",
+      "repositoryDeclaredLicense": "MIT",
+      "recommendedFile": "cc_cedict.txt",
+      "expectedBytes": 2680510,
+      "sha256": null,
+      "upstreamDataLicense": "CC-BY-SA-4.0 for CC-CEDICT-derived subset",
+      "excludedFiles": ["zdic_cibs.txt", "zdic_cybs.txt", "large_pinyin.txt"],
+      "exclusionReason": "Aggregate includes data attributed to third-party dictionaries with unverified redistribution permission."
+    },
+    {
+      "id": "hanzi-writer-data",
+      "status": "optional-heavy-license-obligations",
+      "repo": "https://github.com/chanind/hanzi-writer-data",
+      "dataLicense": "Arphic Public License",
+      "licenseFile": "ARPHICPL.TXT",
+      "use": ["glyph stroke paths for derived counts if license compliance is implemented"],
+      "note": "Do not bundle full character graphics by default; derived modifications require notices and source availability."
+    },
+    {
+      "id": "makemeahanzi",
+      "status": "optional-heavy-license-obligations",
+      "repo": "https://github.com/skishore/makemeahanzi",
+      "files": [
+        {"name":"dictionary.txt","license":"LGPL-3.0-or-later"},
+        {"name":"graphics.txt","license":"Arphic Public License"}
+      ],
+      "note": "Large repository; optional/offline build input, not a default bundle."
+    },
+    {
+      "id": "opencc",
+      "status": "optional-normalization-dependency-license-audit-per-dictionary",
+      "repo": "https://github.com/BYVoid/OpenCC",
+      "repositoryDeclaredLicense": "Apache-2.0",
+      "use": ["simplified/traditional/regional normalization only"],
+      "note": "Not tone, stroke or structure evidence. Confirm individual dictionary notices before bundling."
+    }
+  ],
+  "excludedFromBuiltin": [
+    {
+      "id": "cjkvi-ids",
+      "repo": "https://github.com/cjkvi/cjkvi-ids",
+      "status": "blocked-unclear-license",
+      "evidence": "ids.txt header states Copyright (c) 2014-2017 CJKVI Database, Based on CHISE IDS Database; no LICENSE file detected by GitHub API.",
+      "decision": "Do not vendor/package derived tables until explicit redistribution permission is obtained."
+    },
+    {
+      "id": "commercial-input-method-exports",
+      "status": "excluded",
+      "reason": "Proprietary Sogou/Microsoft/Baidu exported or scraped dictionaries are not open-source data regardless of permissive repository wrapper."
+    }
+  ],
+  "userInstalledRecommendations": [
+    {"id":"rime-luna-pinyin","repo":"https://github.com/rime/rime-luna-pinyin","license":"LGPL-3.0","role":"optional general pinyin scheme","bundleByDefault":false},
+    {"id":"rime-terra-pinyin","repo":"https://github.com/rime/rime-terra-pinyin","license":"LGPL-3.0","role":"optional toned pinyin scheme reference","bundleByDefault":false},
+    {"id":"rime-essay-simp","repo":"https://github.com/rime/rime-essay-simp","license":"LGPL-3.0","role":"optional simplified-Chinese word-frequency/language model","bundleByDefault":false},
+    {"id":"rime-pinyin-simp","repo":"https://github.com/rime/rime-pinyin-simp","license":"Apache-2.0","role":"already bundled as derived compact index","bundleByDefault":true},
+    {"id":"rime-ice","repo":"https://github.com/iDvel/rime-ice","license":"GPL-3.0","role":"optional comprehensive Rime setup for experienced users","bundleByDefault":false,"reason":"large and GPL-3.0"},
+    {"id":"rime-frost","repo":"https://github.com/gaboolic/rime-frost","license":"GPL-3.0","role":"optional corpus-derived comprehensive Rime lexicon","bundleByDefault":false,"reason":"large and GPL-3.0"},
+    {"id":"rime-stroke","repo":"https://github.com/rime/rime-stroke","license":"LGPL-3.0","role":"optional five-stroke input scheme, NOT stroke-count evidence","bundleByDefault":false}
+  ],
+  "domainTerminology": {
+    "bundled": [],
+    "status": "No Chinese domain terminology dataset has yet passed provenance and redistribution audit.",
+    "policy": "Only incorporate public/open licensed terms with pinned version and manifest; otherwise user imports own authorized open wordlist."
+  }
+}
