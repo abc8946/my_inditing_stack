@@ -80,6 +80,9 @@ export class V12FormalUi {
   private quickBeforeComposition: { text: string; start: number; end: number } | null = null;
   private quickPopup: HTMLElement | null = null;
   private quickActive: { raw: string; start: number; end: number } | null = null;
+  private quickCandidates: readonly import("../../quickSuggestions/query").QuickSuggestionCandidate[] = [];
+  private quickPage = 0;
+  private static readonly QUICK_PAGE_SIZE = 4;
   private quickSequence = 0;
   private pendingNativeText: string | null = null;
   private pendingNativeAdjustment = false;
@@ -1486,6 +1489,8 @@ export class V12FormalUi {
   private hideQuickSuggestions(): void {
     this.quickSequence++;
     this.quickActive = null;
+    this.quickCandidates = [];
+    this.quickPage = 0;
     if (this.quickPopup) this.quickPopup.hidden = true;
   }
 
@@ -1503,18 +1508,37 @@ export class V12FormalUi {
     popup.replaceChildren();
     popup.hidden = false;
     this.quickActive = { raw, start, end };
+    this.quickCandidates = candidates;
+    this.quickPage = 0;
+    this.renderQuickSuggestionsPage(raw);
+  }
+
+  private quickPageCount(): number {
+    return Math.max(1, Math.ceil(this.quickCandidates.length / V12FormalUi.QUICK_PAGE_SIZE));
+  }
+
+  private renderQuickSuggestionsPage(raw: string): void {
+    const popup = this.quickPopup;
+    if (!popup || !this.quickActive) return;
+    popup.replaceChildren();
+    popup.hidden = false;
+    const pageCount = this.quickPageCount();
+    this.quickPage = Math.max(0, Math.min(this.quickPage, pageCount - 1));
+    const offset = this.quickPage * V12FormalUi.QUICK_PAGE_SIZE;
+    const pageItems = this.quickCandidates.slice(offset, offset + V12FormalUi.QUICK_PAGE_SIZE);
     const title = this.document.createElement("div");
-    title.textContent = `快捷建议 · ${raw}`;
+    title.textContent = `快捷建议 · ${raw}${pageCount > 1 ? ` · ${this.quickPage + 1}/${pageCount}` : ""}`;
     title.style.cssText = "margin:0 0 4px;color:#f0dd9a;font-size:11px";
     popup.appendChild(title);
     const row = this.document.createElement("div");
     row.style.cssText = "display:flex;gap:5px;overflow-x:auto;padding-bottom:2px";
-    for (const candidate of candidates.slice(0, 12)) {
+    for (const [pageIndex, candidate] of pageItems.entries()) {
+      const number = offset + pageIndex + 1;
       const button = this.document.createElement("button");
       button.type = "button";
       button.dataset.quickTarget = candidate.target;
       const tones = candidate.kind === "lexicon" ? candidate.entry.tones.join("") : "";
-      button.textContent = `${candidate.kind === "captured" ? "★ " : ""}${candidate.target}${tones ? ` · ${tones}` : ""}`;
+      button.textContent = `${number} ${candidate.kind === "captured" ? "★ " : ""}${candidate.target}${tones ? ` · ${tones}` : ""}`;
       button.title = candidate.kind === "captured" ? "已捕获快捷建议：优先显示" : "Rime 严格拼音词库（实验声调）";
       button.style.cssText = `flex:none;cursor:pointer;border:1px ${candidate.kind === "captured" ? "solid #55c6c0" : "dashed #596171"};border-radius:12px;background:${candidate.kind === "captured" ? "#173b3b" : "#252a35"};color:#e6e8ee;padding:3px 9px;font:12px system-ui,'Microsoft YaHei UI',sans-serif`;
       button.addEventListener("mousedown", (event) => event.preventDefault());
@@ -1526,6 +1550,37 @@ export class V12FormalUi {
       row.appendChild(button);
     }
     popup.appendChild(row);
+    if (pageCount > 1) {
+      const pager = this.document.createElement("span");
+      pager.className = "v12-quick-pager";
+      pager.textContent = `，翻页`;
+      pager.title = "逗号：下一页（末页回到第一页）";
+      pager.style.cssText = "flex:none;color:#9de0dc;font-size:10px;align-self:center";
+      row.appendChild(pager);
+    }
+  }
+
+  /** Candidate-layer keys only; never active while IME is composing or description input has focus. */
+  private handleQuickSuggestionKey(event: KeyboardEvent): boolean {
+    if (!this.quickActive || !this.quickPopup || this.quickPopup.hidden) return false;
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return false;
+    if (/^[1-4]$/.test(event.key)) {
+      const index = this.quickPage * V12FormalUi.QUICK_PAGE_SIZE + Number(event.key) - 1;
+      const candidate = this.quickCandidates[index];
+      event.preventDefault(); event.stopPropagation();
+      if (candidate) this.acceptQuickSuggestion(candidate.target);
+      return true;
+    }
+    if ((event.key === "," || event.key === "，") && this.quickPageCount() > 1) {
+      event.preventDefault(); event.stopPropagation();
+      this.quickPage = (this.quickPage + 1) % this.quickPageCount();
+      if (this.quickActive) this.renderQuickSuggestionsPage(this.quickActive.raw);
+      return true;
+    }
+    if (event.key === "Escape") {
+      event.preventDefault(); event.stopPropagation(); this.hideQuickSuggestions(); return true;
+    }
+    return false;
   }
 
   private acceptQuickSuggestion(target: string): void {
@@ -1570,6 +1625,7 @@ export class V12FormalUi {
     if (event.isComposing || this.composing || event.keyCode === 229) {
       return;
     }
+    if (this.handleQuickSuggestionKey(event)) return;
     this.hideQuickSuggestions();
     const view = this.currentView;
     const ctrl = event.ctrlKey || event.metaKey;

@@ -71,8 +71,13 @@
 - 宿主 smoke 的装饰预览断言偶发首次失败，重跑通过；此项为已有已知时序波动，不代表 Rime 查询失败。
 
 ## 最终内核：描述查询第一版
-- 新增 src/quickSuggestions/description.ts：纯确定性解析数字声调 1–5、结构 a/s/d/f/g/h/j/k、助记宏 ap→j / fp→g / sp→k、下排 z=1–5 / x=6–9 / c=≥10；各流独立指针、可任意交错、- 仅作为紧贴右侧值的跳位前缀。
+- 新增 src/quickSuggestions/description.ts：纯确定性解析下排声调 v=1声/b=2声/n=3声/m=4声（后续确认替代旧数字声调）、结构 a/s/d/f/g/h/j/k、助记宏 ap→j / fp→g / sp→k、下排 z=1–5 / x=6–9 / c=≥10；各流独立指针、可任意交错、- 仅作为紧贴右侧值的跳位前缀。数字声调已正式弃用并释放给候选选择。
 - 非法超字数、悬空跳位、未知符号和非法宏返回明确 code/index/message，不静默降级。
 - 新增 CharacterEvidenceProvider 可注入接口与 MapCharacterEvidenceProvider 测试夹具；声调兼容多读音，结构/从属笔画缺少证据记入 unknown，不伪造匹配；捕获用户气泡不受实验词库过滤。
 - queryQuickSuggestions 已接受 constraints/evidence；构字结构与笔画完整 IDS 数据因许可尚未核验，本版只提供接口与夹具，不打包全量数据。arabic 模式继续暂缓。
 - 全量测试与类型检查在本地提交前执行。
+
+## 候选选择与翻页
+- V12 仅在 IME 最终坠落候选条可见且描述输入框未聚焦时截获普通数字 1–4，选当前页第 1–4 项；捕获项始终排最前，Ctrl+数字替换不变。
+- 每页四项；逗号键翻下一页并在末页回绕；Esc 收起且不捕获、不替换；其他文本键继续正常输入并收起候选。
+- quick-suggestions-ui E2E 已验证 1 选中捕获项、逗号翻页、Esc 关闭。

@@ -21,6 +21,7 @@ export type DescriptionParseResult =
 
 const BASE_STRUCTURE: Record<string, CanonicalStructure> = { a: "a", s: "s", d: "d", f: "f", g: "g", h: "h", j: "j", k: "k" };
 const MACRO: Record<string, CanonicalStructure> = { ap: "j", fp: "g", sp: "k" };
+const TONE_KEYS: Record<string, number> = { v: 1, b: 2, n: 3, m: 4 };
 const BASE_NAME: Record<CanonicalStructure, string> = { a: "左右", s: "上下", d: "独体", f: "半包围", g: "全包围", h: "品字", j: "左中右", k: "上中下" };
 export function structureName(code: CanonicalStructure): string { return BASE_NAME[code]; }
 /** Bottom-row thresholds confirmed for v1: z 1–5, x 6–9, c >= 10. */
@@ -49,7 +50,7 @@ export function parseDescription(code: string, charCount: number): DescriptionPa
     const ch = code[at]!;
     let channel: ParsedToken["channel"];
     let value: ParsedToken["value"];
-    if (/^[1-5]$/.test(ch)) { channel = "tone"; value = Number(ch); at++; }
+    if (ch in TONE_KEYS) { channel = "tone"; value = TONE_KEYS[ch]!; at++; }
     else if ("zxc".includes(ch)) { channel = "stroke"; value = ch as StrokeBand; at++; }
     else if (ch in BASE_STRUCTURE) {
       channel = "structure"; value = BASE_STRUCTURE[ch]!;

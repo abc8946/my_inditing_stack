@@ -18,6 +18,10 @@ try {
       return [
         { kind: "captured", target: "妊娠", entry: { id: "a", target: "妊娠", triggers: ["renshen"], origin: "auto", count: 2, enabled: true, row: 0, x: 0, createdAt: 1, updatedAt: 1 } },
         { kind: "lexicon", target: "人参", entry: { text: "人参", syllables: ["ren", "shen"], tones: [2, 1], key: "renshen", weight: 10 } },
+        { kind: "lexicon", target: "人神", entry: { text: "人神", syllables: ["ren", "shen"], tones: [2, 4], key: "renshen", weight: 9 } },
+        { kind: "lexicon", target: "壬申", entry: { text: "壬申", syllables: ["ren", "shen"], tones: [2, 1], key: "renshen", weight: 8 } },
+        { kind: "lexicon", target: "仁参", entry: { text: "仁参", syllables: ["ren", "shen"], tones: [2, 1], key: "renshen", weight: 7 } },
+        { kind: "lexicon", target: "认神", entry: { text: "认神", syllables: ["ren", "shen"], tones: [4, 4], key: "renshen", weight: 6 } },
       ];
     };
     client.captureQuickSuggestion = (source, target) => { window.__qsCapture = [source, target]; };
@@ -44,16 +48,35 @@ try {
   assert.equal(await page.evaluate(() => window.__stateFormalDev.runtime.text), "renshen");
   assert.equal(await popup.isVisible(), true);
   const buttons = popup.locator("button[data-quick-target]");
-  assert.equal(await buttons.count(), 2);
-  assert.match(await buttons.nth(0).innerText(), /^★ 妊娠/);
-  assert.match(await buttons.nth(1).innerText(), /^人参/);
-  await buttons.nth(0).click();
+  assert.equal(await buttons.count(), 4);
+  assert.match(await buttons.nth(0).innerText(), /^1 ★ 妊娠/);
+  assert.match(await buttons.nth(1).innerText(), /^2 人参/);
+  assert.match(await buttons.nth(3).innerText(), /^4 壬申/);
+  await page.keyboard.press(",");
+  await page.waitForTimeout(120);
+  assert.equal(await buttons.count(), 2, "comma moves to next candidate page");
+  assert.match(await buttons.nth(0).innerText(), /^5 仁参/);
+  assert.match(await buttons.nth(1).innerText(), /^6 认神/);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(120);
+  assert.equal(await popup.isVisible(), false, "Esc dismisses without selection");
+  assert.equal(await page.evaluate(() => window.__qsCapture), null);
+  assert.equal(await page.evaluate(() => window.__stateFormalDev.runtime.text), "renshen");
+  // Reopen after undo: press digit 1 for top captured candidate.
+  await page.keyboard.press("Control+z");
+  await page.waitForTimeout(180);
+  await page.locator(".editor-content").click();
+  await cdp.send("Input.imeSetComposition", { text: "renshen", selectionStart: 7, selectionEnd: 7 });
+  await cdp.send("Input.insertText", { text: "renshen" });
+  await page.waitForTimeout(350);
+  assert.equal(await popup.isVisible(), true);
+  await page.keyboard.press("1");
   await page.waitForTimeout(250);
   const after = await page.evaluate(() => ({ text: window.__stateFormalDev.runtime.text, cursor: window.__stateFormalDev.runtime.cursor, capture: window.__qsCapture }));
   assert.equal(after.text, "妊娠");
   assert.equal(after.cursor, 2);
   assert.deepEqual(after.capture, ["renshen", "妊娠"]);
-  assert.equal(await popup.isVisible(), false);
+  assert.equal(await popup.isVisible(), false, "numeric selection dismisses popup");
   await page.keyboard.press("Control+z");
   await page.waitForTimeout(250);
   assert.equal(await page.evaluate(() => window.__stateFormalDev.runtime.text), "renshen", "one undo restores released Latin string");
