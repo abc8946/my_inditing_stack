@@ -86,7 +86,8 @@ export async function activate(
   const stateCardPath = resolveStateCardPath();
   const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
   const workspaceFolderPath = workspaceFolder?.uri.fsPath;
-  const shortcutGroups = new ShortcutGroupsStore(path.join(context.globalStorageUri.fsPath, "shortcut-groups.json"));
+  const legacyUiForGroups = loadWorkspaceUiConfig(workspaceFolderPath);
+  const shortcutGroups = new ShortcutGroupsStore(path.join(context.globalStorageUri.fsPath, "shortcut-groups.json"), legacyUiForGroups.quickSymbols);
   shortcutGroups.save(shortcutGroups.snapshot());
   const globalPreferences = new GlobalPreferencesStore(path.join(context.globalStorageUri.fsPath, "preferences.json"));
   const readUiConfig = () => {

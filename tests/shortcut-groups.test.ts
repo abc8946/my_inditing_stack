@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
 import { createDefaultShortcutGroups, cycleShortcutGroup, emptyQuickSymbols, effectiveShortcutSymbols, normalizeShortcutGroups, shortcutGroupLabel, shortcutGroupQueue } from "../src/kernel/shortcutGroups";
+import { ShortcutGroupsStore } from "../src/extension/shortcutGroupsStore";
 
 const group = (id: string, five: string) => ({ id, symbols: { ...emptyQuickSymbols(), "5": five } });
 const state = () => normalizeShortcutGroups({
@@ -46,5 +50,21 @@ describe("global shortcut character groups", () => {
     expect(shortcutGroupLabel(emptyQuickSymbols())).toBe("空白组");
     expect(createDefaultShortcutGroups().groups).toHaveLength(1);
     expect(() => normalizeShortcutGroups({ groups: "bad", placements: null })).not.toThrow();
+  });
+  it("seeds global JSON once from legacy workspace symbols, then keeps the global file authoritative", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dsh-groups-"));
+    const file = path.join(dir, "shortcut-groups.json");
+    try {
+      const legacy = { ...emptyQuickSymbols(), "5": "旧工作区自定义", "6": "旧第二项" };
+      const first = new ShortcutGroupsStore(file, legacy);
+      expect(first.snapshot().groups[0]!.symbols["5"]).toBe("旧工作区自定义");
+      expect(first.snapshot().placements.default!.enabled).toBe(true);
+      const saved = first.save(first.snapshot());
+      expect(fs.existsSync(file)).toBe(true);
+      expect(saved.groups[0]!.symbols["6"]).toBe("旧第二项");
+      const reopened = new ShortcutGroupsStore(file, { ...emptyQuickSymbols(), "5": "其他工作区别覆盖" });
+      expect(reopened.snapshot().groups[0]!.symbols["5"]).toBe("旧工作区自定义");
+      expect(reopened.save({ ...reopened.snapshot(), activeId: "missing-deleted" }).groups[0]!.id).toBe("default");
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   });
 });
