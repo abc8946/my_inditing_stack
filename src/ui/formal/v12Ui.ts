@@ -1530,33 +1530,45 @@ export class V12FormalUi {
     title.textContent = `快捷建议 · ${raw}${pageCount > 1 ? ` · ${this.quickPage + 1}/${pageCount}` : ""}`;
     title.style.cssText = "margin:0 0 4px;color:#f0dd9a;font-size:11px";
     popup.appendChild(title);
-    const row = this.document.createElement("div");
-    row.style.cssText = "display:flex;gap:5px;overflow-x:auto;padding-bottom:2px";
-    for (const [pageIndex, candidate] of pageItems.entries()) {
-      const number = offset + pageIndex + 1;
-      const button = this.document.createElement("button");
-      button.type = "button";
-      button.dataset.quickTarget = candidate.target;
-      const tones = candidate.kind === "lexicon" ? candidate.entry.tones.join("") : "";
-      button.textContent = `${number} ${candidate.kind === "captured" ? "★ " : ""}${candidate.target}${tones ? ` · ${tones}` : ""}`;
-      button.title = candidate.kind === "captured" ? "已捕获快捷建议：优先显示" : "Rime 严格拼音词库（实验声调）";
-      button.style.cssText = `flex:none;cursor:pointer;border:1px ${candidate.kind === "captured" ? "solid #55c6c0" : "dashed #596171"};border-radius:12px;background:${candidate.kind === "captured" ? "#173b3b" : "#252a35"};color:#e6e8ee;padding:3px 9px;font:12px system-ui,'Microsoft YaHei UI',sans-serif`;
-      button.addEventListener("mousedown", (event) => event.preventDefault());
-      button.addEventListener("click", (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        this.acceptQuickSuggestion(candidate.target);
-      });
-      row.appendChild(button);
-    }
-    popup.appendChild(row);
+    const addRow = (items: typeof pageItems, rowOffset: number, preview: boolean) => {
+      const row = this.document.createElement("div");
+      row.className = `v12-quick-row ${preview ? "is-next-page" : "is-current-page"}`;
+      row.style.cssText = "display:flex;gap:5px;overflow-x:auto;padding-bottom:2px;align-items:center;min-height:24px";
+      if (preview) {
+        const marker = this.document.createElement("span");
+        marker.className = "v12-quick-next-label";
+        marker.textContent = "，▸";
+        marker.title = "逗号后的下一页预览（已提前载入，可直接点击）";
+        marker.style.cssText = "flex:none;color:#70918f;font-size:10px";
+        row.appendChild(marker);
+      }
+      for (const [pageIndex, candidate] of items.entries()) {
+        const button = this.document.createElement("button");
+        button.type = "button";
+        button.className = `v12-quick-candidate${preview ? " is-preview" : ""}`;
+        button.dataset.quickTarget = candidate.target;
+        button.dataset.quickRow = preview ? "next" : "current";
+        button.dataset.quickIndex = String(rowOffset + pageIndex);
+        const tones = candidate.kind === "lexicon" ? candidate.entry.tones.join("") : "";
+        const label = `${candidate.kind === "captured" ? "★ " : ""}${candidate.target}${tones ? ` · ${tones}` : ""}`;
+        button.textContent = preview ? label : `${pageIndex + 1} ${label}`;
+        button.title = candidate.kind === "captured" ? "已捕获快捷建议：优先显示" : "Rime 严格拼音词库（实验声调）";
+        button.style.cssText = `flex:none;cursor:pointer;border:1px ${candidate.kind === "captured" ? "solid #55c6c0" : "dashed #596171"};border-radius:12px;background:${candidate.kind === "captured" ? "#173b3b" : "#252a35"};color:${preview ? "#9ba8b3" : "#e6e8ee"};opacity:${preview ? "0.72" : "1"};padding:2px 9px;font:12px system-ui,'Microsoft YaHei UI',sans-serif`;
+        button.addEventListener("mousedown", (event) => event.preventDefault());
+        button.addEventListener("click", (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          this.acceptQuickSuggestion(candidate.target);
+        });
+        row.appendChild(button);
+      }
+      return row;
+    };
+    popup.appendChild(addRow(pageItems, offset, false));
     if (pageCount > 1) {
-      const pager = this.document.createElement("span");
-      pager.className = "v12-quick-pager";
-      pager.textContent = `，翻页`;
-      pager.title = "逗号：下一页（末页回到第一页）";
-      pager.style.cssText = "flex:none;color:#9de0dc;font-size:10px;align-self:center";
-      row.appendChild(pager);
+      const nextPage = (this.quickPage + 1) % pageCount;
+      const nextOffset = nextPage * V12FormalUi.QUICK_PAGE_SIZE;
+      popup.appendChild(addRow(this.quickCandidates.slice(nextOffset, nextOffset + V12FormalUi.QUICK_PAGE_SIZE), nextOffset, true));
     }
   }
 
