@@ -12,6 +12,7 @@ import {
   type ConfigurableSession,
 } from "./replacementConfigLoader";
 import { StateSessionHost } from "./stateSessionHost";
+import { TrackingService } from "./trackingService";
 import { TargetEditorTracker } from "./targetEditorTracker";
 import {
   WORKSPACE_UI_CONFIG_PATH,
@@ -68,6 +69,7 @@ export async function activate(
   const kernel: KernelChoice = configured === "next" ? "next" : "legacy";
 
   const targetTracker = new TargetEditorTracker();
+  const tracking = new TrackingService(context);
   let host: FormalSessionHost | StateSessionHost;
   let configurable: ConfigurableSession;
   let session: InputStackSession | undefined;
@@ -97,6 +99,10 @@ export async function activate(
     });
     host = new StateSessionHost(runtime, targetTracker, {
       stateCardPath,
+      onCommitted: (commit) => {
+        const written = targetTracker.lastCommit;
+        if (written) tracking.registerCommitted(commit, written.document, written.startOffset);
+      },
       onProfileChange,
       onAliasStateChange: (state) => {
         saveWorkspaceAliasState(
@@ -263,6 +269,7 @@ export async function activate(
 
   context.subscriptions.push(
     targetTracker,
+    tracking,
     host,
     configLoader,
     provider,

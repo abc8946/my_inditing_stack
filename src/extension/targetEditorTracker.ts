@@ -11,6 +11,8 @@ interface Target {
  */
 export class TargetEditorTracker implements vscode.Disposable {
   private target: Target | null = null;
+  /** Details of the most recent successful write, for post-commit tracking. */
+  lastCommit: { document: vscode.TextDocument; startOffset: number } | null = null;
   private readonly disposables: vscode.Disposable[] = [];
 
   constructor() {
@@ -83,6 +85,7 @@ export class TargetEditorTracker implements vscode.Disposable {
     if (!inserted) {
       return false;
     }
+    this.lastCommit = { document: editor.document, startOffset };
 
     // The write has succeeded at this point. Cursor/reveal updates are
     // best-effort: a failure there must not make the host treat the commit as

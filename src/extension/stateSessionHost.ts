@@ -2,7 +2,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
 import { applyStateKernelCommand } from "../bridge/stateKernelCommands";
-import type { StateRuntime } from "../kernel";
+import type { CommitResult, StateRuntime } from "../kernel";
 import { createStateCard } from "../projection/stateCard";
 import { createStateFormalView } from "../projection/stateView";
 import type { FormalView } from "../projection/formalView";
@@ -42,6 +42,8 @@ export interface StateSessionHostOptions {
   onBubbleEntryEnabledChange?: (identity: string, enabled: boolean) => void;
   /** Show a read-only decoration preview in the target editor (default false). */
   decorativePreview?: boolean;
+  /** Called after the target editor accepted a commit (including R/C directives). */
+  onCommitted?: (commit: CommitResult) => void;
 }
 
 /**
@@ -405,6 +407,7 @@ export class StateSessionHost implements vscode.Disposable {
     }
 
     if (committed) {
+      try { this.options.onCommitted?.(commit); } catch (error) { console.warn("提交后的追踪登记失败", error); }
       this.runtime.finishCommit();
       this.revision += 1;
       this.postView();
