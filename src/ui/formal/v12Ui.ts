@@ -433,7 +433,8 @@ export class V12FormalUi {
       bubble.dataset.shortcutKey = item.key;
       bubble.dataset.shortcutText = item.text;
       const visibleText = item.text.replace(/\r\n?/g, "↵").replace(/\n/g, "↵").replace(/\t/g, "⇥");
-      bubble.textContent = this.isGuidedLayout() ? `Ctrl+${item.key} → ${visibleText}` : `${item.key}> ${visibleText}`;
+      // The leading key label is enough; Ctrl and separator arrows only wasted space.
+      bubble.textContent = `${item.key} ${visibleText}`;
       bubble.title = `Ctrl+${item.key} 插入：${item.text}`;
       bubble.setAttribute("aria-label", `Ctrl+${item.key} 插入 ${item.text}`);
       bubble.style.cssText = "flex:none;height:20px;display:inline-flex;align-items:center;padding:0 7px;border:1px solid rgba(164,154,232,.66);border-radius:5px;background:rgba(128,112,214,.12);color:#d7d0ff;font:11px/18px system-ui,'Microsoft YaHei UI',sans-serif;white-space:nowrap;cursor:pointer";
@@ -473,10 +474,10 @@ export class V12FormalUi {
       bubble.dataset.shortcutKey = item.key;
       bubble.dataset.shortcutText = item.text;
       const visibleText = item.text.replace(/\r\n?/g, "↵").replace(/\n/g, "↵").replace(/\t/g, "⇥");
-      bubble.textContent = this.isGuidedLayout() ? `Ctrl+${item.key} → ${visibleText}` : `${item.key}> ${visibleText}`;
+      bubble.textContent = `${item.key} ${visibleText}`;
       bubble.title = `Ctrl+${item.key} 插入：${item.text}`;
       bubble.setAttribute("aria-label", `Ctrl+${item.key} 插入 ${item.text}`);
-      bubble.style.cssText = `position:absolute;display:inline-flex;align-items:center;height:20px;max-width:${this.isGuidedLayout() ? 180 : 150}px;padding:0 8px;box-sizing:border-box;border:1px solid #a39ae3;border-radius:10px;background:rgba(128,112,214,.17);color:#ded7ff;font:11px/18px system-ui,'Microsoft YaHei UI',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;pointer-events:auto;box-shadow:0 1px 4px rgba(0,0,0,.22)`;
+      bubble.style.cssText = `position:absolute;display:inline-flex;align-items:center;height:20px;max-width:120px;padding:0 6px;box-sizing:border-box;border:1px solid #a39ae3;border-radius:10px;background:rgba(128,112,214,.17);color:#ded7ff;font:10.5px/18px system-ui,'Microsoft YaHei UI',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;pointer-events:auto;box-shadow:0 1px 4px rgba(0,0,0,.22)`;
       bubble.addEventListener("click", (event) => {
         event.preventDefault();
         event.stopPropagation();

@@ -172,3 +172,8 @@
 - 快捷键气泡为淡靛蓝实边圆角胶囊，高20、圆角10，进阶 `5> 内容`／引导 `Ctrl+5 → 内容`。逐行 first-fit 避让普通/快捷气泡，6px间距，自动落在0/22/44三轨；不进入拖拽/焦点层，不捕获，点击插入同 Ctrl 宏可撤销。
 - 配置变更重绘自动重排；清空某项即隐藏并让后续补位，全空无快捷键层也不增高。引导204px仅用于操作表，表格在面板下方，不与气泡重叠。
 - modes:v12 5场景、scenarios:final 11场景、suggest:ui、gateway:v12、hotkeys:v12 22 checks、voice:kernel、typecheck、全量32文件423单测通过。截图 three-modes-advanced.png／three-modes-guided.png 更新为普通气泡布局。
+
+## 快捷键气泡只保留按键前缀（0.9.2）
+- 显示统一为 `5 ⤙ < ྀི`／`6 =￣ω￣=`，去掉可见的 `Ctrl+`、`→`、`>`；减号／等号键映射显示 `- 内容`／`= 内容`。title/aria-label 保留 Ctrl 完整提示。
+- 最大宽度统一120px、内边距6px、字号10.5px；仍高20圆角10胶囊。实测默认8项宽度45–99px（旧引导最宽149px）。
+- modes:v12 5场景更新并通过；截图 three-modes-advanced/guided.png 更新。typecheck、全量单测与打包验证见发布记录。

@@ -66,7 +66,7 @@ try {
     } finally { await context.close(); }
   });
 
-  await test("新手完整模式复用完整模板：常驻操作表、完整控件、捕获默认关闭、快捷键显示 Ctrl+→", async () => {
+  await test("新手完整模式复用完整模板：常驻操作表、完整控件、捕获默认关闭、快捷键只显示按键与内容", async () => {
     const { context, page } = await open("novice-full");
     try {
       const cls = await page.locator(".app").getAttribute("class");
@@ -83,7 +83,9 @@ try {
       assert.ok(bars.table.y >= bars.panel.bottom, "operation table sits below normal bubble rows");
       assert.ok(bars.shortcut.y >= bars.panel.y && bars.shortcut.bottom <= bars.panel.bottom, "guided shortcut bubble is inside the normal panel");
       const shortcut = page.locator(".v12-shortcut-bubble[data-shortcut-key='5']");
-      assert.equal(await shortcut.innerText(), "Ctrl+5 → (๑•̀ㅂ•́)و✧");
+      assert.equal(await shortcut.innerText(), "5 (๑•̀ㅂ•́)و✧");
+      assert.match(await shortcut.getAttribute("aria-label"), /^Ctrl\+5 /, "accessible hint retains full shortcut");
+      assert.match(await shortcut.getAttribute("title"), /^Ctrl\+5 /);
       assert.equal(await shortcut.getAttribute("tabindex"), "-1");
       await page.locator(".editor-content").click();
       await compose(page, "renshen");
@@ -107,9 +109,10 @@ try {
       assert.ok(rounded.radius >= 10, "shortcut is a normal capsule-shaped bubble");
       assert.ok([0, 22, 44].some((dy) => Math.abs(rounded.top - rounded.panelTop - dy) < 0.6), "shortcut sits on one of the three ordinary bubble rows");
       assert.deepEqual(await buttons.evaluateAll((els) => els.map((e) => e.dataset.shortcutKey)), ["5", "6", "7", "8", "9", "0", "-", "="]);
-      assert.equal(await buttons.nth(0).innerText(), "5> (๑•̀ㅂ•́)و✧");
-      assert.equal(await buttons.nth(1).innerText(), "6> =￣ω￣=");
-      assert.equal(await buttons.nth(7).innerText(), "=> (╯°□°）╯︵ ┻━┻");
+      assert.equal(await buttons.nth(0).innerText(), "5 (๑•̀ㅂ•́)و✧");
+      assert.equal(await buttons.nth(1).innerText(), "6 =￣ω￣=");
+      assert.equal(await buttons.nth(7).innerText(), "= (╯°□°）╯︵ ┻━┻");
+      assert.ok((await buttons.evaluateAll((els) => els.map((e) => e.innerText))).every((text) => !/[>→]|Ctrl\+/.test(text)), "visible shortcut bubbles contain only leading key and content");
       for (const el of await buttons.all()) assert.equal(await el.getAttribute("tabindex"), "-1");
       await page.locator(".editor-content").click();
       await buttons.nth(1).click();
@@ -132,12 +135,12 @@ try {
       assert.equal(await buttons.count(), 3);
       assert.deepEqual(await buttons.evaluateAll((els) => els.map((e) => e.dataset.shortcutKey)), ["5", "7", "8"]);
       const b5 = page.locator(".v12-shortcut-bubble[data-shortcut-key='5']");
-      assert.equal(await b5.innerText(), "5> ⤙ < ྀི");
+      assert.equal(await b5.innerText(), "5 ⤙ < ྀི");
       const b7 = page.locator(".v12-shortcut-bubble[data-shortcut-key='7']");
-      assert.equal(await b7.innerText(), "7> 第一行↵第二行⇥尾");
+      assert.equal(await b7.innerText(), "7 第一行↵第二行⇥尾");
       assert.equal(await b7.getAttribute("data-shortcut-text"), "第一行\n第二行\t尾");
       const b8 = page.locator(".v12-shortcut-bubble[data-shortcut-key='8']");
-      assert.equal(await b8.innerText(), "8> <b>x</b>");
+      assert.equal(await b8.innerText(), "8 <b>x</b>");
       assert.equal(await b8.locator("b").count(), 0, "shortcut text is never interpreted as markup");
       await page.locator(".editor-content").click();
       await b5.click();
