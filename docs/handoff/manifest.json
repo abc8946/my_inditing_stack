@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "kind": "raw-html-ui-state-handoff",
+  "version": "0.14.4",
+  "description": "Static real DOM snapshots for a later text-to-image/video AI. Not final illustrations and not interactive recordings. Scripts removed, CSS inline, zero external requests.",
+  "captureViewport": "1214 CSS px wide; heights vary 270–350; responsive stage width 1214 px",
+  "source": "Vite formal.html?ui=v12&layout=advanced rendered in Chromium/Edge",
+  "finalIllustrationsIncluded": false,
+  "scenes": [
+    {
+      "id": "01",
+      "file": "html/01-input-written.html",
+      "state": "Advanced stack contains complete Chinese sentence; window.__stateFormalDev client rendered output is frozen as static DOM.",
+      "targetType": "button",
+      "primaryTarget": { "visibleText": "Enter 写入", "selector": ".rl-row.enter[data-action=\"enter\"]", "action": "click" },
+      "alternative": "Press Enter while focus is in input stack.",
+      "expectedAfter": "Text is written to external target editor at its caret; input stack clears.",
+      "illustrationHint": "Highlight bottom-right blue Enter 写入 button with click ripple; arrow from input area toward document."
+    },
+    {
+      "id": "02",
+      "file": "html/02-candidates-capture-on.html",
+      "state": "Input stack shows renshen; candidate popup open with green solid capture light; first candidate is captured fetus/妊娠, second row previews next page.",
+      "targetType": "button",
+      "primaryTarget": { "visibleText": "1 ★ 妊娠 · 41", "selector": ".v12-quick-candidate:first-of-type", "action": "click" },
+      "alternative": "Press digit 1. To demonstrate learning toggle only, click .v12-quick-capture-led.is-on (green ● becomes gray ○).",
+      "expectedAfter": "First candidate replaces pinyin with 妊娠, popup closes, Ctrl+Z can undo. Capture light stays green if choosing candidate.",
+      "illustrationHint": "Focus glow on first candidate; optionally show second row as dimmer comma-page preview."
+    },
+    {
+      "id": "03",
+      "file": "html/03-alias-and-groups.html",
+      "state": "Rich layout: alias bubble 他; quick suggestions 妊娠/璀璨; enabled indigo shortcut groups 1 经典颜文字 (active) and 2 无奈吐槽; three folders.",
+      "targetType": "button",
+      "primaryTarget": { "visibleText": "他", "selector": ".v12-bubble.is-alias[data-bubble=\"alias:他\"]", "action": "left click" },
+      "alternative": "Click 2 无奈吐槽 group bubble to activate that shortcut group; pointer drag is supported only in live app, not in static HTML.",
+      "expectedAfter": "Alias default cycles from 他 to 她; alias bubble/person label updates. Group bubble remains visible.",
+      "illustrationHint": "Small pointer/cursor ring on 他 bubble; next frame could show changed glyph 她 in same bubble."
+    },
+    {
+      "id": "04",
+      "file": "html/04-line-start-after-up.html",
+      "state": "Multi-line input stack text: 第一行内容 / empty line / 第三行 abc / 第四行. From middle of fourth line, ↑ was pressed twice; semantic cursor=6 at start of empty line.",
+      "targetType": "keyboard",
+      "primaryTarget": { "visibleText": "↑", "selector": null, "action": "press and release" },
+      "alternative": "Press ↓ to go back to third-line start; Alt+↑/↓ moves external editor line instead.",
+      "expectedAfter": "Three ↑ from start point reaches cursor=0 start of first line. Text unchanged; external editor untouched.",
+      "illustrationHint": "Do not invent a visible new button. Draw a keyboard keycap ↑ and a thin caret at line start in the input stack."
+    },
+    {
+      "id": "05",
+      "file": "html/05-ctrl-held.html",
+      "state": "Rich layout with bottom transient hold-Control hint bar visible: lead reads current group 1 经典颜文字 and Ctrl+↑↓切换组; items list key digits and kaomoji.",
+      "targetType": "keyboard-hold",
+      "primaryTarget": { "visibleText": "按住 Ctrl，然后按 6", "selector": ".v12-ctrl-hint", "action": "hold Ctrl, press 6, release Ctrl later" },
+      "alternative": "No mouse target: hint has pointer-events none. Ctrl+Alt does not show this bar.",
+      "expectedAfter": "While Ctrl held, pressing 6 inserts =￣ω￣= and bar stays visible. Releasing Ctrl removes bar and restores compact panel.",
+      "illustrationHint": "Emphasize Ctrl key held down and bottom transient bar; it overlays inner bottom of stack, not viewport bottom."
+    },
+    {
+      "id": "06",
+      "file": "html/06-indigo-folder-open.html",
+      "state": "Only classic group enabled; indigo drawer expanded listing literal lowercase x + names: 开心庆祝, 卖萌日常, 无奈吐槽, 来自小可莉丝.",
+      "targetType": "button",
+      "primaryTarget": { "visibleText": "x 无奈吐槽", "selector": ".v12-group-dormant-item[data-shortcut-group=\"builtin-shrug\"]", "action": "click" },
+      "alternative": "Click its color cap or drag item into bubble panel row 0 or row 1 in live app. x is placeholder meaning disabled, not a close/delete icon.",
+      "expectedAfter": "This item leaves drawer; becomes enabled group bubble 2 无奈吐槽 on bubble panel, participates in Ctrl+↑/↓; never row 2 for group bubbles.",
+      "illustrationHint": "Highlight x 无奈吐槽 row, not a delete cross; show after state with numbered group bubble."
+    }
+  ]
+}
