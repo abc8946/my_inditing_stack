@@ -79,7 +79,10 @@ describe("bubble v2 managed activation and priority", () => {
       "normal:张三": { row: 0, x: 0 },
       "alias:他": { row: 0, x: 40 },
     });
-    expect(withImplicit.matches.map((match) => match.text)).toEqual(["张三", "李四", "他", "某"]);
+    // 张三 and 他 now have panel bubbles and are the current displayed
+    // targets, so those already-correct words are neither highlighted nor
+    // offered as replacements. Off-panel implicit entries still scan.
+    expect(withImplicit.matches.map((match) => match.text)).toEqual(["李四", "某"]);
     // # disabled entries never appear even when implicit matches are enabled.
     expect(withImplicit.matches.some((match) => match.text === "王五" || match.text === "旧")).toBe(false);
   });
@@ -98,5 +101,35 @@ describe("bubble v2 managed activation and priority", () => {
     expect(runtime.matches).toHaveLength(1);
     expect(runtime.matches[0]?.item.targets).toEqual(["张叁", "张三"]);
     expect(runtime.getFocusCandidateInfo()?.defaultTarget).toBe("张叁");
+  });
+
+  it("neither highlights nor queues wording that already equals its displayed bubble", () => {
+    const runtime = new StateRuntime({
+      text: "张三张叁李四李肆",
+      cursor: 8,
+      config: { replacements: ["张三"], aliases: { 李四: ["李四", "李肆"] } },
+      settings: {
+        errorMode: "normal",
+        protectCount: 0,
+        bubbleLayout: {
+          "normal:张三": { row: 1, x: 95 },
+          "alias:李四": { row: 0, x: 185 },
+        },
+        aliasDefaults: { "li,si": "李四" },
+      },
+    });
+    // Correct current bubble targets 张三 and 李四 disappear completely.
+    expect(runtime.matches.map((match) => match.text)).toEqual(["张叁", "李肆"]);
+    expect(runtime.getCandidateQueue().map((row) => [row.match.text, row.candidates])).toEqual([
+      ["李肆", ["李四", "李肆"]],
+      ["张叁", ["张三"]],
+    ]);
+    // Changing the displayed alias target shifts suppression to the new target.
+    expect(runtime.cycleAliasDefault("li,si")).toBe(true);
+    expect(runtime.matches.map((match) => match.text)).toEqual(["张叁", "李四"]);
+    expect(runtime.undo()).toBe(true);
+    expect(runtime.matches.map((match) => match.text)).toEqual(["张叁", "李肆"]);
+    // A homophone of the anchor is still highlighted and replaceable.
+    expect(runtime.getCandidateQueue()[1]?.candidates).toEqual(["张三"]);
   });
 });

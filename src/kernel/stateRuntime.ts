@@ -568,10 +568,36 @@ export class StateRuntime {
     const stream = buildPinyinStream(this.text);
     this.matches = scanPinyin(this.text, stream, this.index).flatMap((match) => {
       const effective = this.effectiveItemForActivation(match.item);
-      return effective ? [{ ...match, item: effective }] : [];
+      if (!effective) return [];
+      // A word already represented by the current bubble is correct: it must
+      // not be underlined/highlighted and must not offer a replacement for
+      // itself. In managed mode each active normal anchor is a bubble target;
+      // an alias group has one bubble showing its current default target.
+      // Legacy, unmanaged configs keep their historical scan-only behavior.
+      if (
+        this.config.managedActivation &&
+        this.isCurrentBubbleText(effective, match.text)
+      ) {
+        return [];
+      }
+      return [{ ...match, item: effective }];
     });
     this.focusMatchId = this.matches.at(-1)?.id ?? null;
     this.candidateTargetIndex = null;
+  }
+
+  private isCurrentBubbleText(item: ReplacementItem, text: string): boolean {
+    const layout = this.settings.bubbleLayout;
+    if (item.kind === "normal") {
+      // Only an anchor actually placed as a bubble counts. Implicit
+      // background entries without a panel slot are not "current bubbles".
+      return Object.prototype.hasOwnProperty.call(layout, `normal:${text}`);
+    }
+    const identity = `alias:${item.sourceText ?? item.key}`;
+    return (
+      Object.prototype.hasOwnProperty.call(layout, identity) &&
+      this.effectiveAliasDefault(item.key, item.targets) === text
+    );
   }
 
   private effectiveItemForActivation(item: ReplacementItem): ReplacementItem | null {
@@ -989,6 +1015,7 @@ export class StateRuntime {
     }
     this.aliasDefault = info.selectedTarget ?? info.defaultTarget;
     this.candidateTargetIndex = null;
+    this.rescan();
     return true;
   }
 
@@ -1013,6 +1040,7 @@ export class StateRuntime {
     this.settings.aliasDefaults = { ...this.settings.aliasDefaults, ta: next };
     this.candidateTargetIndex = null;
     this.historyForce = true;
+    this.rescan();
     this.recordHistory(before);
     return true;
   }
@@ -1043,12 +1071,14 @@ export class StateRuntime {
       this.aliasDefault = next;
     }
     this.historyForce = true;
+    this.rescan();
     this.recordHistory(before);
     return true;
   }
 
   setAliasDefaults(defaults: Record<string, string>): void {
     this.settings.aliasDefaults = { ...defaults };
+    this.rescan();
   }
 
   setPinnedAliases(keys: readonly string[]): void {
