@@ -58,6 +58,15 @@ try {
   assert.match(await currentRow.nth(3).innerText(), /^4 壬申/);
   assert.match(await nextRow.nth(0).innerText(), /^仁参/);
   assert.match(await nextRow.nth(1).innerText(), /^认神/);
+  const captureLed = popup.locator(".v12-quick-capture-led");
+  assert.equal(await captureLed.getAttribute("data-capture-enabled"), "true");
+  assert.equal(await captureLed.innerText(), "●");
+  await captureLed.click();
+  assert.equal(await captureLed.getAttribute("data-capture-enabled"), "false", "capture switch is user-controllable");
+  assert.equal(await captureLed.innerText(), "○");
+  assert.match(await popup.innerText(), /不捕获/);
+  await captureLed.click();
+  assert.equal(await captureLed.getAttribute("data-capture-enabled"), "true");
   await page.keyboard.press(",");
   await page.waitForTimeout(120);
   assert.equal(await currentRow.count(), 2, "comma promotes previously previewed page to current");

@@ -82,6 +82,8 @@ export class V12FormalUi {
   private quickActive: { raw: string; start: number; end: number } | null = null;
   private quickCandidates: readonly import("../../quickSuggestions/query").QuickSuggestionCandidate[] = [];
   private quickPage = 0;
+  /** User-controlled auto-capture switch for quick suggestions (default on). */
+  private quickCaptureEnabled = true;
   private static readonly QUICK_PAGE_SIZE = 4;
   private quickSequence = 0;
   private pendingNativeText: string | null = null;
@@ -118,6 +120,9 @@ export class V12FormalUi {
     options: V12MountOptions = {},
   ) {
     this.document = root.ownerDocument;
+    try {
+      this.quickCaptureEnabled = this.document.defaultView?.localStorage.getItem("v12.quickCaptureEnabled") !== "false";
+    } catch { this.quickCaptureEnabled = true; }
     this.layout = options.layout ?? "novice";
     this.root.classList.add("formal-root", "v12-root");
     if (hasVsCodeApi()) {
@@ -1517,6 +1522,12 @@ export class V12FormalUi {
     return Math.max(1, Math.ceil(this.quickCandidates.length / V12FormalUi.QUICK_PAGE_SIZE));
   }
 
+  private setQuickCaptureEnabled(enabled: boolean): void {
+    this.quickCaptureEnabled = enabled;
+    try { this.document.defaultView?.localStorage.setItem("v12.quickCaptureEnabled", String(enabled)); } catch { /* per-session fallback */ }
+    if (this.quickActive) this.renderQuickSuggestionsPage(this.quickActive.raw);
+  }
+
   private renderQuickSuggestionsPage(raw: string): void {
     const popup = this.quickPopup;
     if (!popup || !this.quickActive) return;
@@ -1527,8 +1538,24 @@ export class V12FormalUi {
     const offset = this.quickPage * V12FormalUi.QUICK_PAGE_SIZE;
     const pageItems = this.quickCandidates.slice(offset, offset + V12FormalUi.QUICK_PAGE_SIZE);
     const title = this.document.createElement("div");
-    title.textContent = `快捷建议 · ${raw}${pageCount > 1 ? ` · ${this.quickPage + 1}/${pageCount}` : ""}`;
-    title.style.cssText = "margin:0 0 4px;color:#f0dd9a;font-size:11px";
+    title.style.cssText = "display:flex;align-items:center;gap:5px;margin:0 0 4px;color:#9fb4b8;font-size:11px";
+    const led = this.document.createElement("button");
+    led.type = "button";
+    led.className = `v12-quick-capture-led${this.quickCaptureEnabled ? " is-on" : ""}`;
+    led.dataset.captureEnabled = String(this.quickCaptureEnabled);
+    led.textContent = this.quickCaptureEnabled ? "●" : "○";
+    led.setAttribute("aria-pressed", String(this.quickCaptureEnabled));
+    led.setAttribute("aria-label", this.quickCaptureEnabled ? "捕获已开启，点击关闭" : "捕获已关闭，点击开启");
+    led.title = this.quickCaptureEnabled ? "捕获已开启：选择后加入快捷建议（点击关闭）" : "捕获已关闭：选择只替换文字，不加入快捷建议（点击开启）";
+    led.style.cssText = `flex:none;cursor:pointer;border:0;background:transparent;padding:0;line-height:1;font-size:11px;color:${this.quickCaptureEnabled ? "#67e8a5" : "#7c8794"};text-shadow:${this.quickCaptureEnabled ? "0 0 6px rgba(103,232,165,.75)" : "none"}`;
+    led.addEventListener("mousedown", (event) => event.preventDefault());
+    led.addEventListener("click", (event) => {
+      event.preventDefault(); event.stopPropagation();
+      this.setQuickCaptureEnabled(!this.quickCaptureEnabled);
+    });
+    const titleText = this.document.createElement("span");
+    titleText.textContent = `${this.quickCaptureEnabled ? "捕获" : "不捕获"} · 快捷建议 · ${raw}${pageCount > 1 ? ` · ${this.quickPage + 1}/${pageCount}` : ""}`;
+    title.append(led, titleText);
     popup.appendChild(title);
     const addRow = (items: typeof pageItems, rowOffset: number, preview: boolean) => {
       const row = this.document.createElement("div");
@@ -1603,7 +1630,7 @@ export class V12FormalUi {
     const next = state.text.slice(0, active.start) + target + state.text.slice(active.end);
     const cursor = active.start + target.length;
     this.dispatch({ type: "adopt-text", text: next, start: cursor, end: cursor });
-    this.client.captureQuickSuggestion?.(active.raw, target);
+    if (this.quickCaptureEnabled) this.client.captureQuickSuggestion?.(active.raw, target);
     this.editor.focusEditor();
   }
 
