@@ -1,0 +1,17 @@
+import { describe, expect, it } from "vitest";
+import { DEFAULT_GLOBAL_PREFERENCES, normalizeGlobalPreferences } from "../src/extension/globalPreferences";
+
+describe("global personal preferences", () => {
+  it("starts conservative when no global file exists", () => {
+    expect(normalizeGlobalPreferences(null)).toEqual(DEFAULT_GLOBAL_PREFERENCES);
+    expect(normalizeGlobalPreferences(null).quickSuggest.captureEnabled).toBeNull();
+    expect(normalizeGlobalPreferences(null).voice.enabled).toBe(false);
+  });
+  it("keeps valid ergonomic settings across workspaces", () => {
+    const value = normalizeGlobalPreferences({ profile: "advanced", editMode: "token", errorMode: "high", backspaceSuite: "token-boundary", deletionFollowsMovement: false, voice: { enabled: true, punctuation: "clear", numbers: "chinese" }, quickSuggest: { captureEnabled: true } });
+    expect(value).toMatchObject({ profile: "advanced", editMode: "token", errorMode: "high", backspaceSuite: "token-boundary", deletionFollowsMovement: false, voice: { enabled: true, punctuation: "clear", numbers: "chinese" }, quickSuggest: { captureEnabled: true } });
+  });
+  it("sanitizes unknown values without throwing", () => {
+    expect(normalizeGlobalPreferences({ profile: "bad", voice: "bad", quickSuggest: { captureEnabled: "yes" } })).toEqual(DEFAULT_GLOBAL_PREFERENCES);
+  });
+});

@@ -28,6 +28,7 @@ import {
 } from "./workspaceUiConfig";
 import { SettingsWebviewProvider } from "./settingsWebviewProvider";
 import { ShortcutGroupsStore } from "./shortcutGroupsStore";
+import { GlobalPreferencesStore } from "./globalPreferences";
 import { ReplacementSettingsProvider } from "./replacementSettingsProvider";
 import {
   readReplacementEditFile,
@@ -87,13 +88,18 @@ export async function activate(
   const workspaceFolderPath = workspaceFolder?.uri.fsPath;
   const shortcutGroups = new ShortcutGroupsStore(path.join(context.globalStorageUri.fsPath, "shortcut-groups.json"));
   shortcutGroups.save(shortcutGroups.snapshot());
-  const readUiConfig = () => loadWorkspaceUiConfig(workspaceFolderPath);
+  const globalPreferences = new GlobalPreferencesStore(path.join(context.globalStorageUri.fsPath, "preferences.json"));
+  const readUiConfig = () => {
+    const config = loadWorkspaceUiConfig(workspaceFolderPath);
+    const pref = globalPreferences.snapshot();
+    return { ...config, profile: pref.profile, editMode: pref.editMode, errorMode: pref.errorMode, backspaceSuite: pref.backspaceSuite, deletionFollowsMovement: pref.deletionFollowsMovement };
+  };
   const readDecorativePreviewEnabled = (): boolean =>
     vscode.workspace
       .getConfiguration(CONFIG_SECTION, workspaceFolder?.uri)
       .get<boolean>("decorativePreview", true);
   const onProfileChange = (profile: UiProfile): void => {
-    saveWorkspaceUiProfile(workspaceFolderPath, profile);
+    globalPreferences.save({ ...globalPreferences.snapshot(), profile });
     // The workspace file watcher applies the change and refreshes the shell.
   };
 
@@ -189,7 +195,10 @@ export async function activate(
   );
   const settingsProvider = new SettingsWebviewProvider(
     () => readUiConfig(),
-    (config) => saveWorkspaceUiConfig(workspaceFolderPath, config),
+    (config) => {
+      globalPreferences.save({ ...globalPreferences.snapshot(), profile: config.profile, editMode: config.editMode, errorMode: config.errorMode, backspaceSuite: config.backspaceSuite, deletionFollowsMovement: config.deletionFollowsMovement });
+      return saveWorkspaceUiConfig(workspaceFolderPath, config);
+    },
     () => shortcutGroups.snapshot(),
     (state) => { const saved = shortcutGroups.save(state); runtime?.setShortcutGroups(saved); host?.notify(); return saved; },
   );
