@@ -22,9 +22,19 @@
 
 普通模式适合顺畅起草；高谬模式用红色围栏与处理窗口标出需要回头核对、替换的片段，支持在窗口内覆写、自动替换与撤销，让「先写下来，再校读」也成为可回退的工作流。
 
+### 实时装饰预览，不写入正文
+
+输入栈获得焦点时，目标编辑器会在当前光标位置以淡紫色虚影和点状下划线显示待提交文字，让你直接在文章中看到即将写入的效果。它只是 VS Code 的只读装饰（空行上使用原生 Inlay Hint），**不会修改文档、不会让文件变脏，也不进入撤销、保存、搜索或复制**。
+
+预览只在输入栈获得焦点、光标为折叠状态且目标是可见编辑器时显示。点击编辑器后预览会隐藏，回到输入栈时再次出现；选中一段文字或进入高谬围栏／处理窗口时暂不显示。可在设置中用 `textCreationInputStack.decorativePreview` 完全关闭。
+
 ### 完整的键盘操作
 
 选候选、替换、移动编辑粒度、切换模式和提交都提供键盘操作。界面内的 **?** 帮助与快捷键提示列出了当前版本的操作表；不用离开键盘也能完成大部分写作流程。
+
+### 长句输入不顶到边缘
+
+输入框里的文字达到当前可见宽度的 **95%** 时自动横向滚动，光标始终留在右侧 5% 的视觉缓冲之前；继续输入时视图跟随推进，删字或调整窗口宽度后会按新的容量重新计算。
 
 ### 工作区级配置界面
 
@@ -36,12 +46,12 @@
 
 1. 在 VS Code 中打开「扩展」视图（`Ctrl+Shift+X`）。
 2. 点击视图右上角的 `...`，选择 **Install from VSIX...**。
-3. 选择本发行版的安装包，例如 `abc8946.text-creation-input-stack-0.1.0.vsix`。
+3. 选择本发行版的安装包，例如 `abc8946.text-creation-input-stack-0.2.0.vsix`。
 
 也可以在终端执行：
 
 ```text
-code --install-extension abc8946.text-creation-input-stack-0.1.0.vsix
+code --install-extension abc8946.text-creation-input-stack-0.2.0.vsix
 ```
 
 > 本仓库是 **AGPL-3.0-only** 发行版。另有采用自定义 MITNC-1.0 许可证的 NC 版；两个版本使用不同的扩展标识，请按需选择其中一个安装。
@@ -80,12 +90,14 @@ code --install-extension abc8946.text-creation-input-stack-0.1.0.vsix
 |---|---|---|
 | `textCreationInputStack.configPath` | `.vscode/text-input-stack.json` | 替换规则文件路径，可相对工作区或使用绝对路径；留空表示空规则。 |
 | `textCreationInputStack.stateCardPath` | `.vscode/text-input-stack-state.jsonl` | 本地调试状态卡片输出路径；留空可完全关闭。 |
+| `textCreationInputStack.decorativePreview` | `true` | 在目标编辑器显示只读装饰预览；关闭后只保留输入栈面板内的显示。 |
 
 > 工作区设置与气泡布局保存在 `.vscode/text-creation-input-stack.json`。本项目源代码目录自带的演示配置只用于开发测试，不会打包进安装包。
 
 ## 数据与隐私
 
 - 扩展在本机 VS Code 中运行；源代码不包含遥测、远程请求或数据上传逻辑。
+- 装饰预览只绘制在编辑器界面上，不修改文档，不参与保存、撤销、搜索或复制；关闭窗口后不会留下预览内容。
 - 替换规则、工作区设置与气泡布局保存到你当前项目的 `.vscode/` 目录中，是否同步或提交到版本库由你决定。
 - 为便于排查问题，扩展默认会把调试状态卡片追加写入 `.vscode/text-input-stack-state.jsonl`。**状态卡片可能包含原始输入文本**；如果不希望留下这类记录，请把 `textCreationInputStack.stateCardPath` 设置为空。该文件只在本地生成，不会由扩展上传。
 

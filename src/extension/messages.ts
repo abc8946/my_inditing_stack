@@ -2,7 +2,8 @@ import type { KernelCommand } from "../ui/formal/bridge/kernelClient";
 import type { FormalView } from "../projection/formalView";
 
 export type WebviewToHostMessage =
-  | { type: "ready" }
+  | { type: "ready"; focused?: boolean }
+  | { type: "preview-focus"; focused: boolean }
   | { type: "command"; command: KernelCommand }
   | { type: "move-active-line"; direction: -1 | 1 }
   | { type: "move-target-cursor"; direction: -1 | 1; select: boolean }

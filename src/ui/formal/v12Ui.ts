@@ -138,7 +138,7 @@ export class V12FormalUi {
     this.editorHost = this.document.createElement("div");
     this.editorHost.className = "app-editor v12-editor-host";
     this.appEl.append(this.editorHost);
-    this.editor = new EditorSurface(this.editorHost);
+    this.editor = new EditorSurface(this.editorHost, "horizontal");
     this.hintEl = this.document.createElement("div");
     this.hintEl.className = "v12-inline-hint-float";
     this.hintEl.hidden = true;
@@ -630,7 +630,7 @@ export class V12FormalUi {
       this.hintEl.hidden = true;
       return;
     }
-    const stageRect = this.editor.stage.getBoundingClientRect();
+    const viewportRect = this.editor.viewport.getBoundingClientRect();
     const range = this.document.createRange();
     // Locate the focused match's DOM text through the same offset utilities
     // used by EditorSurface's underlay.
@@ -675,15 +675,16 @@ export class V12FormalUi {
     }
     this.hintEl.hidden = false;
     this.hintEl.innerHTML = `<span class="arrow">↗</span>${esc(info.target)}`;
-    const desiredLeft = rect.left + rect.width / 2 - stageRect.left;
+    const desiredLeft = rect.left + rect.width / 2 - viewportRect.left;
     const halfHint = (this.hintEl.offsetWidth || 0) / 2;
     const minLeft = halfHint + 2;
-    const maxLeft = Math.max(minLeft, stageRect.width - halfHint - 2);
+    const maxLeft = Math.max(minLeft, viewportRect.width - halfHint - 2);
     this.hintEl.style.left = `${Math.min(Math.max(desiredLeft, minLeft), maxLeft)}px`;
-    this.hintEl.style.top = `${Math.max(0, rect.top - stageRect.top - 23)}px`;
+    this.hintEl.style.top = `${Math.max(0, rect.top - viewportRect.top - 23)}px`;
   }
 
   private handleResize = (): void => {
+    this.editor.ensureCaretVisible();
     this.editor.refreshUnderlay();
     this.refreshHint();
   };

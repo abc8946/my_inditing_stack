@@ -1,7 +1,7 @@
 {
   "name": "text-creation-input-stack",
   "displayName": "文本创作输入栈",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "abc8946",
   "type": "module",
   "description": "在 VS Code 中辅助中文写作的输入栈：拼音锚点与别名替换、高谬检查、可拖放气泡。",
@@ -127,6 +127,12 @@
           "default": ".vscode/text-input-stack-state.jsonl",
           "scope": "resource",
           "markdownDescription": "调试状态卡片 JSONL 文件路径（相对工作区或绝对路径）。每次输入/命令后追加一条完整状态卡片；留空关闭。"
+        },
+        "textCreationInputStack.decorativePreview": {
+          "type": "boolean",
+          "default": true,
+          "scope": "window",
+          "markdownDescription": "在目标编辑器当前插入点显示输入栈内容的只读装饰预览。预览看起来像正文，但不会写入文档，也不参与保存、撤销、搜索或复制。"
         }
       }
     }
@@ -144,6 +150,7 @@
     "smoke:formal": "node scripts/formal-ui-smoke.mjs",
     "smoke:state-formal": "node scripts/state-formal-smoke.mjs",
     "smoke:v12": "node scripts/v12-ui-smoke.mjs",
+    "scroll:v12": "node scripts/v12-editor-scroll-e2e.mjs",
     "smoke:vscode": "pnpm build && node scripts/vscode-host-smoke.mjs && node scripts/vscode-webview-smoke.mjs",
     "smoke:vscode-webview": "pnpm build && node scripts/vscode-webview-smoke.mjs",
     "scenario:e2e": "node scripts/scenario-e2e.mjs",

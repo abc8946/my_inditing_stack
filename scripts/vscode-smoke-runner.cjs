@@ -62,8 +62,77 @@ async function run() {
   await delay(120);
   assert.ok(api.targetTracker.resolve(), "VS Code host resolves the real target editor");
 
+  if (expectedKernel === "next") {
+    // Decoration preview: real read-only VS Code decorations on a non-empty
+    // line. It must appear while the stack is focused and never edit the doc.
+    const previewDoc = await vscode.workspace.openTextDocument({
+      content: "已经写好的正文",
+      language: "plaintext",
+    });
+    const previewEditor = await vscode.window.showTextDocument(previewDoc);
+    previewEditor.selection = new vscode.Selection(
+      new vscode.Position(0, 4),
+      new vscode.Position(0, 4),
+    );
+    await delay(120);
+    const previewVersion = previewDoc.version;
+    const previewDirtyBefore = previewDoc.isDirty;
+    // Extension-host tests run without a resolved bottom-panel WebviewView.
+    // Attach a tiny view-shaped harness so visibility/focus messages exercise
+    // the same host path as the real Webview.
+    api.host.attachView({
+      visible: true,
+      webview: {
+        onDidReceiveMessage: () => ({ dispose() {} }),
+        postMessage: async () => true,
+      },
+      onDidDispose: () => ({ dispose() {} }),
+      onDidChangeVisibility: () => ({ dispose() {} }),
+    });
+    api.host.receiveMessage({ type: "ready", focused: true });
+    api.host.receiveMessage({
+      type: "command",
+      command: { type: "adopt-text", text: "装饰预览", start: 4, end: 4 },
+    });
+    await waitFor(
+      () =>
+        api.host.getDecorativePreviewSnapshot().visible &&
+        api.host.getDecorativePreviewSnapshot().text === "装饰预览",
+      "decorative preview becomes visible for real frame text",
+    );
+    assert.equal(
+      api.host.getDecorativePreviewSnapshot().kind,
+      "after",
+      "non-empty line anchors the preview after the caret",
+    );
+    assert.equal(previewDoc.getText(), "已经写好的正文", "preview never edits the document");
+    assert.equal(previewDoc.version, previewVersion, "preview never bumps document version");
+    assert.equal(previewDoc.isDirty, previewDirtyBefore, "preview never changes dirty state");
+    api.host.receiveMessage({ type: "preview-focus", focused: false });
+    assert.equal(
+      api.host.getDecorativePreviewSnapshot().visible,
+      false,
+      "preview hides when the input stack loses focus",
+    );
+    api.host.receiveMessage({
+      type: "command",
+      command: { type: "clear-frame" },
+    });
+    await waitFor(() => api.runtime.text === "", "preview probe frame clears");
+    await vscode.commands.executeCommand("workbench.action.closeActiveEditor");
+    await delay(120);
+    const restored = await vscode.window.showTextDocument(document);
+    restored.selection = new vscode.Selection(
+      new vscode.Position(0, 0),
+      new vscode.Position(0, 0),
+    );
+    await delay(120);
+  }
+
   const normalizeEol = () => document.getText().replace(/\r\n?/g, "\n");
-  api.host.receiveMessage({ type: "ready" });
+  const documentVersionBeforePreview = document.version;
+  const documentDirtyBeforePreview = document.isDirty;
+  api.host.receiveMessage({ type: "ready", focused: true });
   api.host.receiveMessage({
     type: "command",
     command: { type: "adopt-text", text: "你好", start: 2, end: 2 },
@@ -72,6 +141,15 @@ async function run() {
   if (expectedKernel === "next") {
     const runtime = api.runtime;
     await waitFor(() => runtime.text === "你好", "native adopt reaches StateRuntime");
+    await waitFor(
+      () => api.host.getDecorativePreviewSnapshot().visible,
+      "empty-line inlay preview becomes visible",
+    );
+    assert.equal(api.host.getDecorativePreviewSnapshot().kind, "inlay");
+    assert.equal(api.host.getDecorativePreviewSnapshot().text, "你好");
+    assert.equal(document.getText(), "", "empty-line preview does not write text");
+    assert.equal(document.version, documentVersionBeforePreview, "empty-line preview never bumps document version");
+    assert.equal(document.isDirty, documentDirtyBeforePreview, "empty-line preview never changes dirty state");
 
     // A clean normal tail commits in one Enter through the host transaction.
     api.host.receiveMessage({ type: "command", command: { type: "press-enter" } });
@@ -80,6 +158,11 @@ async function run() {
       "target editor receives the committed frame from one Enter",
     );
     await waitFor(() => runtime.text === "", "frame clears after commit");
+    assert.equal(
+      api.host.getDecorativePreviewSnapshot().visible,
+      false,
+      "preview is gone after a real commit",
+    );
     assert.equal(runtime.commitPending, false);
     assert.equal(runtime.lastCommit?.insertedText, "你好\n");
     const afterFirst = api.targetTracker.resolve();
@@ -125,12 +208,18 @@ async function run() {
 
     // Second out-of-stack: the target cursor must follow the inserted newline
     // so the next commit appends on the next line instead of piling blank lines.
-    api.host.receiveMessage({ type: "ready" });
+    api.host.receiveMessage({ type: "ready", focused: true });
     api.host.receiveMessage({
       type: "command",
       command: { type: "adopt-text", text: "世界", start: 2, end: 2 },
     });
     await waitFor(() => runtime.text === "世界", "second native adopt reaches StateRuntime");
+    await waitFor(
+      () => api.host.getDecorativePreviewSnapshot().visible,
+      "second preview becomes visible",
+    );
+    assert.equal(api.host.getDecorativePreviewSnapshot().kind, "inlay");
+    assert.equal(normalizeEol(), "你好\n", "second preview does not write into the document");
     api.host.receiveMessage({ type: "command", command: { type: "press-enter" } });
     await waitFor(
       () => normalizeEol() === "你好\n世界\n",

@@ -33,6 +33,8 @@ export class VscodeBridge implements KernelClient {
     }
     this.api = api;
     window.addEventListener("message", this.handleMessage);
+    window.addEventListener("focus", this.handleWindowFocus);
+    window.addEventListener("blur", this.handleWindowBlur);
   }
 
   getInitialView(): Promise<FormalView> {
@@ -41,7 +43,7 @@ export class VscodeBridge implements KernelClient {
     }
     return new Promise<FormalView>((resolve) => {
       this.initialResolver = resolve;
-      this.api.postMessage({ type: "ready" });
+      this.api.postMessage({ type: "ready", focused: document.hasFocus() });
     });
   }
 
@@ -91,6 +93,8 @@ export class VscodeBridge implements KernelClient {
 
   dispose(): void {
     window.removeEventListener("message", this.handleMessage);
+    window.removeEventListener("focus", this.handleWindowFocus);
+    window.removeEventListener("blur", this.handleWindowBlur);
     this.listeners.clear();
     this.initialResolver = null;
     this.finishCopy(false);
@@ -122,5 +126,18 @@ export class VscodeBridge implements KernelClient {
     const resolve = this.initialResolver;
     this.initialResolver = null;
     resolve?.(message.view);
+  };
+
+  /**
+   * The host shows the optional target-editor decoration only while the input
+   * stack itself has keyboard focus. These messages are advisory UI hints;
+   * they never change document or kernel state.
+   */
+  private readonly handleWindowFocus = (): void => {
+    this.api.postMessage({ type: "preview-focus", focused: true });
+  };
+
+  private readonly handleWindowBlur = (): void => {
+    this.api.postMessage({ type: "preview-focus", focused: false });
   };
 }

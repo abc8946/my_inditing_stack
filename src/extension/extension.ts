@@ -76,6 +76,10 @@ export async function activate(
   const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
   const workspaceFolderPath = workspaceFolder?.uri.fsPath;
   const readUiConfig = () => loadWorkspaceUiConfig(workspaceFolderPath);
+  const readDecorativePreviewEnabled = (): boolean =>
+    vscode.workspace
+      .getConfiguration(CONFIG_SECTION, workspaceFolder?.uri)
+      .get<boolean>("decorativePreview", true);
   const onProfileChange = (profile: "novice" | "advanced"): void => {
     saveWorkspaceUiProfile(workspaceFolderPath, profile);
     // The workspace file watcher applies the change and refreshes the shell.
@@ -119,6 +123,7 @@ export async function activate(
         }
       },
     });
+    host.setDecorativePreviewEnabled(readDecorativePreviewEnabled());
     configurable = runtime;
   } else {
     session = new InputStackSession({
@@ -260,6 +265,14 @@ export async function activate(
     settingsProvider,
     replacementProvider,
     ...(uiConfigWatcher ? [uiConfigWatcher] : []),
+    vscode.workspace.onDidChangeConfiguration((event) => {
+      if (
+        host instanceof StateSessionHost &&
+        event.affectsConfiguration(`${CONFIG_SECTION}.decorativePreview`)
+      ) {
+        host.setDecorativePreviewEnabled(readDecorativePreviewEnabled());
+      }
+    }),
     vscode.window.registerWebviewViewProvider(
       FORMAL_VIEW_ID,
       provider,

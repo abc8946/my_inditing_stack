@@ -223,7 +223,7 @@
 .v12-root .app-editor { display: block; padding: 0; }
 .v12-editor-host { flex: 0 0 56px; height: 56px; position: relative; background: #1d1e22; overflow: hidden; }
 .v12-editor-host .editor-viewport { position: absolute; inset: 0; overflow: hidden; }
-.v12-editor-host .editor-stage { position: absolute; inset: 0; }
+.v12-editor-host .editor-stage { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .v12-editor-host .editor-underlay { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 .v12-editor-host .underlay-box { position: absolute; pointer-events: none; }
 .v12-editor-host .underlay-box.hit.focus { background: rgba(170,164,232,.12); border-radius: 4px; }

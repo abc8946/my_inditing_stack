@@ -72,7 +72,10 @@ export class EditorSurface {
   private currentSelection: TextSelection | null = null;
   private composing = false;
 
-  constructor(private readonly root: HTMLElement) {
+  constructor(
+    private readonly root: HTMLElement,
+    private readonly scrollMode: "vertical" | "horizontal" = "vertical",
+  ) {
     const document = root.ownerDocument;
     this.viewport = document.createElement("div");
     this.viewport.className = "editor-viewport";
@@ -361,7 +364,8 @@ export class EditorSurface {
     }
   }
 
-  private ensureCaretVisible(): void {
+  /** Re-apply the active scroll rules, for example after the viewport resizes. */
+  ensureCaretVisible(): void {
     if (!this.isFocused) {
       return;
     }
@@ -371,6 +375,10 @@ export class EditorSurface {
     }
     const rect = selection.getRangeAt(0).getBoundingClientRect();
     if (rect.width === 0 && rect.height === 0) {
+      return;
+    }
+    if (this.scrollMode === "horizontal") {
+      this.ensureHorizontalCaretVisible(rect);
       return;
     }
     const computed = this.root.ownerDocument.defaultView?.getComputedStyle(this.content);
@@ -388,6 +396,62 @@ export class EditorSurface {
     } else if (top < viewportRect.top) {
       this.viewport.scrollTop -= viewportRect.top - top;
     }
+  }
+
+  /**
+   * Single-line V12 scrolling.
+   *
+   * The right boundary sits at 95% of the visible viewport width, so a caret
+   * reaching it starts scrolling and keeps a 5% visual gutter on its right.
+   * The stage gets just enough width for the full text plus that gutter;
+   * native scrollLeft then lets the caret behave like a typewriter at the tail
+   * while still allowing ordinary leftward exploration of longer text.
+   */
+  private ensureHorizontalCaretVisible(caretRect: DOMRect): void {
+    const viewport = this.viewport;
+    const width = viewport.clientWidth;
+    if (width <= 0) {
+      return;
+    }
+    const viewportRect = viewport.getBoundingClientRect();
+    if (viewportRect.width <= 0) {
+      return;
+    }
+    const stageRect = this.stage.getBoundingClientRect();
+    const scale =
+      this.stage.offsetWidth > 0 && stageRect.width > 0
+        ? stageRect.width / this.stage.offsetWidth
+        : 1;
+    const toViewportCss = (rect: DOMRect): number =>
+      (rect.right - viewportRect.left) / scale + viewport.scrollLeft;
+
+    // Measure natural glyph extents rather than the stage's previous width:
+    // the stage may have been widened for a longer frame.
+    const contentRange = this.root.ownerDocument.createRange();
+    contentRange.selectNodeContents(this.content);
+    const caretRight = toViewportCss(caretRect);
+    const naturalRight = Math.max(
+      caretRight,
+      toViewportCss(contentRange.getBoundingClientRect()),
+    );
+    const gap = width * 0.05;
+    const stageWidth = Math.max(width, Math.ceil(naturalRight + gap));
+    this.stage.style.width = `${stageWidth}px`;
+
+    const maxScroll = Math.max(0, stageWidth - width);
+    const rightBoundary = width - gap;
+    const leftBoundary =
+      Number.parseFloat(
+        this.root.ownerDocument.defaultView?.getComputedStyle(this.content)
+          .paddingLeft ?? "",
+      ) || 0;
+    let scroll = viewport.scrollLeft;
+    if (caretRight - scroll > rightBoundary) {
+      scroll = caretRight - rightBoundary;
+    } else if (caretRight - scroll < leftBoundary) {
+      scroll = caretRight - leftBoundary;
+    }
+    viewport.scrollLeft = Math.min(Math.max(0, scroll), maxScroll);
   }
 
   /**

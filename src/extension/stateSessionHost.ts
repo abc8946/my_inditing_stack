@@ -9,6 +9,10 @@ import type { FormalView } from "../projection/formalView";
 import type { KernelCommand } from "../ui/formal/bridge/kernelClient";
 import type { HostToWebviewMessage } from "./messages";
 import { moveActiveLineInEditor, moveTargetCursorInEditor } from "./activeLineMove";
+import {
+  DecorativePreview,
+  type DecorativePreviewSnapshot,
+} from "./decorativePreview";
 import { TargetEditorTracker } from "./targetEditorTracker";
 
 interface WebviewMessage {
@@ -17,6 +21,7 @@ interface WebviewMessage {
   direction?: unknown;
   select?: unknown;
   profile?: unknown;
+  focused?: unknown;
 }
 
 export interface StateSessionHostOptions {
@@ -35,6 +40,8 @@ export interface StateSessionHostOptions {
     highMissAutoReplaceEnabled: boolean;
   }) => void;
   onBubbleEntryEnabledChange?: (identity: string, enabled: boolean) => void;
+  /** Show a read-only decoration preview in the target editor (default false). */
+  decorativePreview?: boolean;
 }
 
 /**
@@ -50,17 +57,26 @@ export class StateSessionHost implements vscode.Disposable {
   private queuedCommit: KernelCommand | null = null;
   private viewDisposables: vscode.Disposable[] = [];
   private stateCardSequence = 0;
+  private preview: DecorativePreview | null = null;
+  private previewFocused = false;
+  private viewVisible = false;
 
   constructor(
     readonly runtime: StateRuntime,
     private readonly targetTracker: TargetEditorTracker,
     private readonly options: StateSessionHostOptions = {},
-  ) {}
+  ) {
+    if (options.decorativePreview === true) {
+      this.enableDecorativePreview();
+    }
+  }
 
   attachView(view: vscode.WebviewView): void {
     this.disposeView();
     this.view = view;
     this.ready = false;
+    this.previewFocused = false;
+    this.viewVisible = view.visible !== false;
 
     this.viewDisposables.push(
       view.webview.onDidReceiveMessage((message: unknown) => {
@@ -72,6 +88,15 @@ export class StateSessionHost implements vscode.Disposable {
         }
       }),
     );
+    if (typeof view.onDidChangeVisibility === "function") {
+      this.viewDisposables.push(
+        view.onDidChangeVisibility(() => {
+          this.viewVisible = view.visible;
+          this.updateDecorativePreview();
+        }),
+      );
+    }
+    this.updateDecorativePreview();
   }
 
   buildView(): FormalView {
@@ -82,11 +107,14 @@ export class StateSessionHost implements vscode.Disposable {
   notify(): void {
     this.revision += 1;
     this.postView();
+    this.updateDecorativePreview();
     this.writeStateCard("external");
   }
 
   dispose(): void {
     this.disposeView();
+    this.preview?.dispose();
+    this.preview = null;
   }
 
   private disposeView(): void {
@@ -96,6 +124,51 @@ export class StateSessionHost implements vscode.Disposable {
     this.viewDisposables.length = 0;
     this.view = null;
     this.ready = false;
+    this.previewFocused = false;
+    this.viewVisible = false;
+    this.updateDecorativePreview();
+  }
+
+  /** Toggle the optional decoration preview when its configuration changes. */
+  setDecorativePreviewEnabled(enabled: boolean): void {
+    if (enabled) {
+      this.enableDecorativePreview();
+    } else {
+      this.preview?.dispose();
+      this.preview = null;
+    }
+    this.updateDecorativePreview();
+  }
+
+  /** Stable diagnostic view used by host-level tests. */
+  getDecorativePreviewSnapshot(): DecorativePreviewSnapshot {
+    return (
+      this.preview?.snapshot ?? {
+        enabled: false,
+        focused: this.previewFocused,
+        viewVisible: this.viewVisible,
+        visible: false,
+        kind: null,
+        text: "",
+      }
+    );
+  }
+
+  private enableDecorativePreview(): void {
+    if (this.preview) {
+      return;
+    }
+    this.preview = new DecorativePreview(this.runtime, this.targetTracker);
+    this.preview.setEnabled(true);
+  }
+
+  private updateDecorativePreview(): void {
+    if (!this.preview) {
+      return;
+    }
+    this.preview.setFocused(this.previewFocused);
+    this.preview.setViewVisible(this.viewVisible);
+    this.preview.refresh();
   }
 
   /** Public entry used by the webview and by host smoke tests. */
@@ -110,8 +183,15 @@ export class StateSessionHost implements vscode.Disposable {
     const message = input as WebviewMessage;
     if (message.type === "ready") {
       this.ready = true;
+      this.previewFocused = message.focused === true;
       this.postView();
+      this.updateDecorativePreview();
       this.writeStateCard("ready");
+      return;
+    }
+    if (message.type === "preview-focus") {
+      this.previewFocused = message.focused === true;
+      this.updateDecorativePreview();
       return;
     }
     if (message.type === "copy-state-card") {
@@ -245,6 +325,7 @@ export class StateSessionHost implements vscode.Disposable {
 
     this.revision += 1;
     this.postView();
+    this.updateDecorativePreview();
     this.writeStateCard(command.type);
   }
 
@@ -312,6 +393,9 @@ export class StateSessionHost implements vscode.Disposable {
       this.postError("正在提交，已忽略重复提交。");
       return;
     }
+    // The real write is now in flight: hide the decorative echo before the
+    // document starts changing, so text is never visually doubled.
+    this.updateDecorativePreview();
 
     let committed = false;
     try {
@@ -324,10 +408,12 @@ export class StateSessionHost implements vscode.Disposable {
       this.runtime.finishCommit();
       this.revision += 1;
       this.postView();
+      this.updateDecorativePreview();
       return;
     }
 
     this.runtime.cancelCommit();
+    this.updateDecorativePreview();
     const message = "提交失败：目标编辑器不可用或编辑被拒绝；输入帧已保留。";
     void vscode.window.showErrorMessage(`文本创作输入栈：${message}`);
     this.postError(message);
