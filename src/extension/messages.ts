@@ -2,6 +2,7 @@ import type { KernelCommand } from "../ui/formal/bridge/kernelClient";
 import type { FormalView } from "../projection/formalView";
 import type { QuickSuggestionCandidate } from "../quickSuggestions/query";
 import type { QuickSuggestion } from "../quickSuggestions/store";
+import type { UiProfile } from "./workspaceUiConfig";
 
 export type WebviewToHostMessage =
   | { type: "ready"; focused?: boolean }
@@ -9,7 +10,7 @@ export type WebviewToHostMessage =
   | { type: "command"; command: KernelCommand }
   | { type: "move-active-line"; direction: -1 | 1 }
   | { type: "move-target-cursor"; direction: -1 | 1; select: boolean }
-  | { type: "set-ui-profile"; profile: "novice" | "advanced" }
+  | { type: "set-ui-profile"; profile: UiProfile }
   | { type: "copy-state-card" }
   | { type: "quick-suggestions-query"; requestId: number; raw: string; tones?: number[] }
   | { type: "quick-suggestions-capture"; source: string; target: string }

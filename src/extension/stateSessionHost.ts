@@ -10,6 +10,7 @@ import type { KernelCommand } from "../ui/formal/bridge/kernelClient";
 import type { QuickSuggestionCandidate } from "../quickSuggestions/query";
 import type { QuickSuggestion } from "../quickSuggestions/store";
 import type { HostToWebviewMessage } from "./messages";
+import type { UiProfile } from "./workspaceUiConfig";
 import { moveActiveLineInEditor, moveTargetCursorInEditor } from "./activeLineMove";
 import {
   DecorativePreview,
@@ -39,7 +40,7 @@ export interface StateSessionHostOptions {
   /** JSONL file appended after every command for debugging / scenario E2E. */
   stateCardPath?: string;
   /** Persist V12 novice/advanced layout when the webview asks for a switch. */
-  onProfileChange?: (profile: "novice" | "advanced") => void;
+  onProfileChange?: (profile: UiProfile) => void;
   /** Persist alias bubble/default changes back into the workspace UI config. */
   onAliasStateChange?: (state: {
     aliasDefaults: Record<string, string>;
@@ -260,7 +261,7 @@ export class StateSessionHost implements vscode.Disposable {
       return;
     }
     if (message.type === "set-ui-profile") {
-      if (message.profile === "novice" || message.profile === "advanced") {
+    if (message.profile === "novice" || message.profile === "novice-full" || message.profile === "advanced") {
         this.options.onProfileChange?.(message.profile);
       }
       return;

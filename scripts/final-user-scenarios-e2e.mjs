@@ -481,17 +481,21 @@ try {
     assert.equal(before.calls.length, 0);
   });
 
-  await test("新手模式完全隐藏新UI且IME释放不触发；切回进阶后恢复显示", async (page) => {
+  await test("简洁新手隐藏进阶气泡与快捷键托盘，但保留带文字候选说明；切回进阶恢复完整显示", async (page) => {
     const cdp = await page.context().newCDPSession(page);
     await installProvider(page);
     await installFakeQuickHost(page);
     await page.evaluate(() => window.__stateFormalDev.ui.setLayout("novice"));
     await page.waitForTimeout(150);
-    for (const selector of [".v12-ext-controls", ".v12-quick-menu-btn", ".v12-voice-split", ".v12-bubble-gateway-btn", ".v12-quick-lane", "[data-quick-folder]", ".v12-quick-suggestions:visible"]) assert.equal(await page.locator(selector).count(), 0, `novice must hide ${selector}`);
+    for (const selector of [".v12-ext-controls", ".v12-quick-menu-btn", ".v12-voice-split", ".v12-bubble-gateway-btn", ".v12-shortcut-tray", ".v12-quick-lane", "[data-quick-folder]", ".v12-quick-suggestions:visible"]) assert.equal(await page.locator(selector).count(), 0, `simple novice must hide ${selector}`);
     await page.locator(".editor-content").click();
     await imeFallback(page, cdp, "renshen");
-    assert.deepEqual(await page.evaluate(() => window.__queried), [], "novice release never queries quick suggestions");
+    assert.deepEqual(await page.evaluate(() => window.__queried), ["renshen"], "simple novice exposes IME-style descriptive candidates");
+    assert.equal(await page.locator(".v12-quick-suggestions").isVisible(), true);
+    assert.match(await page.locator(".v12-novice-candidate-guide").innerText(), /候选词 · 拼音 renshen/);
+    assert.match(await page.locator(".v12-novice-candidate-help").innerText(), /按数字1–4选择/);
     assert.equal(await page.evaluate(() => window.__stateFormalDev.runtime.text), "renshen", "typing itself still works in novice");
+    await page.keyboard.press("Escape");
     await page.evaluate(() => window.__stateFormalDev.ui.setLayout("advanced"));
     await page.waitForTimeout(160);
     assert.equal(await page.locator(".v12-bubble-gateway-btn").count(), 1);

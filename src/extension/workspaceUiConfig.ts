@@ -3,7 +3,7 @@ import * as path from "node:path";
 import type { BackspaceSuite, BubblePlacement, EditMode, ErrorMode } from "../kernel";
 import { DEFAULT_QUICK_SYMBOLS, normalizeQuickSymbols, type QuickSymbols } from "../kernel/quickSymbols";
 
-export type UiProfile = "novice" | "advanced";
+export type UiProfile = "novice" | "novice-full" | "advanced";
 
 export interface WorkspaceUiConfig {
   profile: UiProfile;
@@ -81,8 +81,10 @@ export function parseWorkspaceUiConfig(input: unknown): WorkspaceUiConfig {
   }
   sources.push(input);
   for (const source of sources) {
-    if (source.profile === "novice" || source.profile === "advanced") {
-      result.profile = source.profile;
+    if (source.profile === "novice" || source.profile === "novice-full" || source.profile === "advanced") {
+      // Files written before the three-mode UI have no schema marker. Their
+      // "novice" was the full guided layout, so migrate it to novice-full.
+      result.profile = source.profile === "novice" && input.profileVersion !== 2 ? "novice-full" : source.profile;
     }
     if (source.editMode === "character" || source.editMode === "token") {
       result.editMode = source.editMode;
@@ -199,7 +201,7 @@ export function saveWorkspaceUiProfile(
   workspaceFolderPath: string | undefined,
   profile: UiProfile,
 ): boolean {
-  return updateWorkspaceConfig(workspaceFolderPath, { profile });
+  return updateWorkspaceConfig(workspaceFolderPath, { profile, profileVersion: 2 });
 }
 
 function updateWorkspaceConfig(
@@ -237,9 +239,10 @@ export function saveWorkspaceUiConfig(
   workspaceFolderPath: string | undefined,
   config: WorkspaceUiConfig,
 ): boolean {
-  const normalized = parseWorkspaceUiConfig(config);
+  const normalized = parseWorkspaceUiConfig({ ...config, profileVersion: 2 });
   return updateWorkspaceConfig(workspaceFolderPath, {
     profile: normalized.profile,
+    profileVersion: 2,
     editMode: normalized.editMode,
     errorMode: normalized.errorMode,
     backspaceSuite: normalized.backspaceSuite,

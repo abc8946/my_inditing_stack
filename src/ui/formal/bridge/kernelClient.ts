@@ -2,6 +2,7 @@ import type { BackspaceSuite, EditMode, ErrorMode, StateUnit } from "../../../ke
 import type { FormalView } from "../../../projection/formalView";
 import type { QuickSuggestionCandidate } from "../../../quickSuggestions/query";
 import type { QuickSuggestion } from "../../../quickSuggestions/store";
+import type { UiProfile } from "../../../extension/workspaceUiConfig";
 
 export type KernelCommand =
   | { type: "adopt-text"; text: string; start: number; end: number }
@@ -61,7 +62,7 @@ export interface KernelClient {
   /** VS Code host only: delegate plain/Shift Up/Down to target-editor cursor movement. */
   moveTargetCursor?(direction: -1 | 1, select: boolean): void;
   /** VS Code host only: persist the novice/advanced layout profile. */
-  setUiProfile?(profile: "novice" | "advanced"): void;
+  setUiProfile?(profile: UiProfile): void;
   /** Full debug snapshot for the "copy state card" action (next kernel only). */
   getDebugStateCard?: () => unknown;
   /** Copy the current debug state card; VS Code delegates to the host clipboard. */

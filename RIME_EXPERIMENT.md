@@ -157,3 +157,12 @@
 - 同时通过：`pnpm typecheck`；单元/组件 Vitest 32 文件 422 项；`pnpm suggest:ui`；`pnpm gateway:v12`；`pnpm hotkeys:v12`（22 checks）；`pnpm voice:kernel`；`pnpm replacement:v12`（18 assertions）；V12 workflow E2E；V12 resilience E2E（5 suites，含900步混合操作不变量）。
 - 旧 `scripts/v12-scenario-e2e.mjs` 首个 character-token 族仍断言 Token 模式下从字符游标4按右移到5（逐字保护），与当前内核单测 `v2-editor-units.test.ts` 中 `你好世界` 按词 token →6 的现行规则不符；属遗留断言，未为通过而更改内核或整套旧脚本。
 - 测试中确认：多个停用项叠为颜色帽时，最上层帽可直接点选；被其覆盖的下层项通过展开文件夹抽屉列表恢复，避免强制点击假通过。
+
+## 三模式 UI 与快捷键气泡（0.9.0 第一版）
+
+- 内部布局三态：novice（新手·简洁）、novice-full（新手完整·guided）、advanced（进阶）。旧原始 profile=novice 迁移到 novice-full；新保存 novice 带 profileVersion:2，不误迁移；设置页和宿主消息都支持三值。
+- 简单新手：沿用基础面板，IME 坠落候选仍开放且带普通中文标题、组数、记住开关状态和按键提示；新上下文默认不自动捕获；保留显式切换。
+- 新手完整：复用 advanced 模板、控件与气泡层，底部随内容增高显示常驻操作表；快捷键气泡显示 Ctrl+5 → 内容；捕获默认保守关闭。高级保持96px紧凑模板。
+- 快捷键气泡：由 view.state.quickSymbols 按5,6,7,8,9,0,-,=顺序派生非空项。进阶显示 `5> …`，引导显示 `Ctrl+5 → …`；点击发送 insert-text 与 Ctrl+热键同义、一步撤销；不在快捷建议 store、不进入气泡焦点层或拖拽；换行Tab显示可见符号，原始值保存并可插入；HTML只按文本呈现。清空对应值隐藏该气泡，全部为空托盘消失、高度恢复96。
+- 托盘独立在高级气泡区下方；普通/快捷气泡仍占原三轨，红分割线仍可见。独立非受管快捷建议栏在托盘上方停放。
+- 新增 scripts/v12-three-modes-e2e.mjs（pnpm modes:v12）5场景通过；suggest:ui、gateway:v12、hotkeys:v12、voice:kernel、scenarios:final（更新简单新手预期后11场景）通过；typecheck与全量32文件423单测通过。截图 artifacts/three-modes-novice.png、three-modes-guided.png、three-modes-advanced.png。

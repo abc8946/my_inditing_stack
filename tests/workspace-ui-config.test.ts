@@ -41,6 +41,21 @@ describe("V12 workspace UI config", () => {
     expect(parseWorkspaceUiConfig("bad")).toEqual(DEFAULT_WORKSPACE_UI_CONFIG);
   });
 
+  it("migrates legacy guided novice to novice-full, keeps explicit three-mode profiles, and saves the new novice as simple", () => {
+    expect(parseWorkspaceUiConfig({ profile: "novice" }).profile).toBe("novice-full");
+    expect(parseWorkspaceUiConfig({ profile: "novice", profileVersion: 2 }).profile).toBe("novice");
+    expect(parseWorkspaceUiConfig({ profile: "novice-full" }).profile).toBe("novice-full");
+    expect(parseWorkspaceUiConfig({ profile: "advanced" }).profile).toBe("advanced");
+    const folder = mkdtempSync(join(tmpdir(), "input-stack-three-mode-"));
+    tempDirectories.push(folder);
+    expect(saveWorkspaceUiProfile(folder, "novice")).toBe(true);
+    const saved = JSON.parse(readFileSync(join(folder, WORKSPACE_UI_CONFIG_PATH), "utf8"));
+    expect(saved).toMatchObject({ profile: "novice", profileVersion: 2 });
+    expect(loadWorkspaceUiConfig(folder).profile).toBe("novice");
+    expect(saveWorkspaceUiProfile(folder, "novice-full")).toBe(true);
+    expect(loadWorkspaceUiConfig(folder).profile).toBe("novice-full");
+  });
+
   it("reads flat V12 fields and ignores invalid values", () => {
     expect(
       parseWorkspaceUiConfig({
@@ -102,7 +117,7 @@ describe("V12 workspace UI config", () => {
         entryReplaceEnabled: false,
       }),
     ).toMatchObject({
-      profile: "novice",
+      profile: "novice-full",
       editMode: "token",
       errorMode: "high",
       entryReplaceEnabled: false,

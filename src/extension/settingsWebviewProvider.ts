@@ -139,7 +139,8 @@ export class SettingsWebviewProvider
   <form id="form">
     <div class="group">
       <div class="row"><label for="profile">界面布局</label><select id="profile" name="profile">
-        <option value="novice"${value(config.profile, "novice")}>新手完整模式</option>
+        <option value="novice"${value(config.profile, "novice")}>新手模式</option>
+        <option value="novice-full"${value(config.profile, "novice-full")}>新手完整模式</option>
         <option value="advanced"${value(config.profile, "advanced")}>进阶模式</option>
       </select></div>
       <div class="hint">修改后立即生效，也会同步到输入栈里的布局切换按钮。</div>

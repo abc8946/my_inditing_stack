@@ -4,6 +4,7 @@ import type { InputStackSession } from "../kernel";
 import { createFormalView, type FormalView } from "../projection/formalView";
 import type { KernelCommand } from "../ui/formal/bridge/kernelClient";
 import type { HostToWebviewMessage } from "./messages";
+import type { UiProfile } from "./workspaceUiConfig";
 import { moveActiveLineInEditor, moveTargetCursorInEditor } from "./activeLineMove";
 import { TargetEditorTracker } from "./targetEditorTracker";
 
@@ -31,7 +32,7 @@ export class FormalSessionHost implements vscode.Disposable {
   constructor(
     readonly session: InputStackSession,
     private readonly targetTracker: TargetEditorTracker,
-    private readonly onProfileChange?: (profile: "novice" | "advanced") => void,
+    private readonly onProfileChange?: (profile: UiProfile) => void,
   ) {}
 
   attachView(view: vscode.WebviewView): void {
@@ -102,7 +103,7 @@ export class FormalSessionHost implements vscode.Disposable {
       return;
     }
     if (message.type === "set-ui-profile") {
-      if (message.profile === "novice" || message.profile === "advanced") {
+    if (message.profile === "novice" || message.profile === "novice-full" || message.profile === "advanced") {
         this.onProfileChange?.(message.profile);
       }
       return;

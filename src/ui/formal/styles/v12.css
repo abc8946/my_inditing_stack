@@ -452,3 +452,21 @@
 .v12-root .v12-quick-folder-drawer:after { background:#12333e; border-color:#59cfc9; }
 .v12-root .v12-quick-folder-drawer .items { scrollbar-color:rgba(126,221,215,.48) transparent; }
 .v12-root .v12-quick-folder-drawer .dormant-item, .v12-root .v12-quick-folder-drawer .v12-dormant-item { color:#e4fbf8; }
+
+/* Three-mode UI: shortcut bubbles share a config-derived tray below user bubbles. */
+.v12-root .app.adv.has-shortcuts .bottom-row { height:122px !important; }
+.v12-root .app.adv.has-shortcuts .v12-bubble-panel { bottom:26px; }
+.v12-root .app.adv.has-shortcuts .rl-column { bottom:24px; }
+.v12-root .v12-shortcut-bubble:hover { background:rgba(128,112,214,.24); border-color:#c4bbff; }
+.v12-root .v12-shortcut-bubble:focus-visible { outline:2px solid #c4bbff; outline-offset:1px; }
+
+/* Novice complete: same advanced template, expanded vertically for the on-panel operation table. */
+.v12-root .app.adv.guided .bottom-row { height:204px !important; }
+.v12-root .app.guided .v12-bubble-panel { bottom:auto; height:66px; }
+.v12-root .app.adv.guided.has-shortcuts .v12-bubble-panel { bottom:auto; height:66px; }
+.v12-root .app.guided .rl-column { bottom:28px; }
+.v12-root .v12-guided-table { position:absolute; left:10px; right:224px; top:100px; bottom:29px; z-index:4; display:grid; grid-template-columns:1fr 1fr; gap:2px 14px; align-content:center; padding:3px 8px; border:1px solid rgba(232,200,75,.22); border-radius:6px; background:rgba(232,200,75,.035); color:#b7ad84; font:9.5px/1.35 system-ui,"Microsoft YaHei UI",sans-serif; overflow:hidden; }
+.v12-root .v12-guided-title { grid-column:1 / -1; color:#e8cf76; font-weight:600; letter-spacing:.08em; }
+.v12-root .v12-guided-row { display:flex; align-items:baseline; gap:6px; min-width:0; white-space:nowrap; }
+.v12-root .v12-guided-key { color:#dfd1a0; flex:0 0 55px; }
+.v12-root .v12-guided-desc { color:#a8b0bd; overflow:hidden; text-overflow:ellipsis; }

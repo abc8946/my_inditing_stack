@@ -1,6 +1,7 @@
 import { buildEditorModel } from "../../projection/editorModel";
 import type { FormalView } from "../../projection/formalView";
 import type { CandidateQueueRow, ReplacementMatch } from "../../kernel";
+import { QUICK_SYMBOL_KEYS, type QuickSymbolKey } from "../../kernel/quickSymbols";
 import Sortable from "sortablejs";
 import type { KernelClient, KernelCommand } from "./bridge/kernelClient";
 import { EditorSurface } from "./editor/editorSurface";
@@ -40,7 +41,7 @@ function hasVsCodeApi(): boolean {
   return typeof api === "function";
 }
 
-type LayoutMode = "novice" | "advanced";
+type LayoutMode = "novice" | "novice-full" | "advanced";
 type ModalKind = "help" | "more" | null;
 
 export interface V12MountOptions {
@@ -128,8 +129,11 @@ export class V12FormalUi {
     options: V12MountOptions = {},
   ) {
     this.document = root.ownerDocument;
+    const initialLayout = options.layout ?? "novice";
     try {
-      this.quickCaptureEnabled = this.document.defaultView?.localStorage.getItem("v12.quickCaptureEnabled") !== "false";
+      const storedCapture = this.document.defaultView?.localStorage.getItem("v12.quickCaptureEnabled");
+      // Simple novice starts conservative: explicit opt-in before remembering.
+      this.quickCaptureEnabled = storedCapture === null ? initialLayout === "advanced" : storedCapture !== "false";
     } catch { this.quickCaptureEnabled = true; }
     try {
       const saved = JSON.parse(this.document.defaultView?.localStorage.getItem("v12.voiceSuite") ?? "null") as Partial<typeof this.voiceSettings> | null;
@@ -139,7 +143,7 @@ export class V12FormalUi {
         if (saved.numbers === "keep" || saved.numbers === "chinese") this.voiceSettings.numbers = saved.numbers;
       }
     } catch { /* defaults */ }
-    this.layout = options.layout ?? "novice";
+    this.layout = initialLayout;
     this.root.classList.add("formal-root", "v12-root");
     if (hasVsCodeApi()) {
       this.root.classList.add("v12-embedded");
@@ -255,10 +259,24 @@ export class V12FormalUi {
     this.root.replaceChildren();
   }
 
+  /** Guided and advanced share the full template; simple novice is the compact beginner path. */
+  private isFullLayout(): boolean {
+    return this.layout === "advanced" || this.layout === "novice-full";
+  }
+
+  private isGuidedLayout(): boolean {
+    return this.layout === "novice-full";
+  }
+
   setLayout(layout: LayoutMode): void {
     if (this.layout === layout) {
       return;
     }
+    this.quickMenuOpen = false;
+    this.voiceMenuOpen = false;
+    this.bubbleLayerActive = false;
+    this.aliasSettingsKey = null;
+    this.hideQuickSuggestions();
     this.layout = layout;
     if (this.currentView) {
       this.renderChrome(this.currentView);
@@ -382,20 +400,92 @@ export class V12FormalUi {
     return this.focusedHintInfo(view);
   }
 
+  private shortcutItems(view: FormalView): Array<{ key: QuickSymbolKey; text: string }> {
+    const symbols = view.state.quickSymbols ?? {};
+    return QUICK_SYMBOL_KEYS.flatMap((key) => {
+      const text = symbols[key];
+      return typeof text === "string" && text.length > 0 ? [{ key, text }] : [];
+    });
+  }
+
+  /** Config-derived shortcut bubbles: read-only, click-to-insert, not part of user bubble storage. */
+  private renderShortcutTray(view: FormalView): void {
+    this.functionPane.querySelector(".v12-shortcut-tray")?.remove();
+    if (!this.isFullLayout()) return;
+    const items = this.shortcutItems(view);
+    if (items.length === 0) return;
+    const tray = this.document.createElement("div");
+    tray.className = "v12-shortcut-tray";
+    tray.setAttribute("role", "toolbar");
+    tray.setAttribute("aria-label", "快捷键气泡");
+    tray.style.cssText = "position:absolute;left:8px;right:8px;bottom:1px;height:22px;z-index:8;display:flex;align-items:center;gap:5px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:thin;pointer-events:auto";
+    const lead = this.document.createElement("span");
+    lead.className = "v12-shortcut-tray-label";
+    lead.textContent = "⌨";
+    lead.title = "快捷键气泡：点击与按对应 Ctrl 组合键相同";
+    lead.style.cssText = "flex:none;color:#aaa2e8;font-size:10px;margin-right:1px";
+    tray.appendChild(lead);
+    for (const item of items) {
+      const bubble = this.document.createElement("button");
+      bubble.type = "button";
+      bubble.tabIndex = -1;
+      bubble.className = "v12-shortcut-bubble";
+      bubble.dataset.shortcutKey = item.key;
+      bubble.dataset.shortcutText = item.text;
+      const visibleText = item.text.replace(/\r\n?/g, "↵").replace(/\n/g, "↵").replace(/\t/g, "⇥");
+      bubble.textContent = this.isGuidedLayout() ? `Ctrl+${item.key} → ${visibleText}` : `${item.key}> ${visibleText}`;
+      bubble.title = `Ctrl+${item.key} 插入：${item.text}`;
+      bubble.setAttribute("aria-label", `Ctrl+${item.key} 插入 ${item.text}`);
+      bubble.style.cssText = "flex:none;height:20px;display:inline-flex;align-items:center;padding:0 7px;border:1px solid rgba(164,154,232,.66);border-radius:5px;background:rgba(128,112,214,.12);color:#d7d0ff;font:11px/18px system-ui,'Microsoft YaHei UI',sans-serif;white-space:nowrap;cursor:pointer";
+      bubble.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        this.dispatch({ type: "insert-text", text: item.text });
+        this.editor.focusEditor();
+      });
+      tray.appendChild(bubble);
+    }
+    this.functionPane.appendChild(tray);
+  }
+
+  /** Guided mode reuses advanced template and exposes the full operation table on-panel. */
+  private renderGuidedTable(): void {
+    this.functionPane.querySelector(".v12-guided-table")?.remove();
+    if (!this.isGuidedLayout()) return;
+    const rows: Array<[string, string]> = [
+      ["移动单位", "F2：字符／Token"],
+      ["普通／高谬", "F3：标出不确定用词"],
+      ["替换选词", "Tab → Enter；候选内 Tab／Enter／Esc"],
+      ["快捷建议", "数字 1–4 选词 · 逗号翻组 · Esc 关闭"],
+      ["确认写入", "Enter 出栈；Ctrl+Z 撤销"],
+      ["气泡管理", "↹ 气泡 → Enter 操作；Esc 返回"],
+    ];
+    const table = this.document.createElement("div");
+    table.className = "v12-guided-table";
+    table.setAttribute("role", "table");
+    table.setAttribute("aria-label", "新手完整操作表");
+    table.innerHTML = `<div class="v12-guided-title">操作表</div>${rows.map(([name, keys]) => `<div class="v12-guided-row" role="row"><span class="v12-guided-key">${esc(name)}</span><span class="v12-guided-desc">${esc(keys)}</span></div>`).join("")}`;
+    this.functionPane.appendChild(table);
+  }
+
   private renderChrome(view: FormalView): void {
-    if (this.layout !== "advanced" && (this.quickActive || this.quickMenuOpen || this.voiceMenuOpen || this.bubbleLayerActive)) {
+    if (!this.isFullLayout() && (this.quickMenuOpen || this.voiceMenuOpen || this.bubbleLayerActive)) {
       this.quickMenuOpen = false;
       this.voiceMenuOpen = false;
       this.bubbleLayerActive = false;
       this.bubbleLayerKey = null;
       this.aliasSettingsKey = null;
       this.aliasSettingsReturnKey = null;
-      this.hideQuickSuggestions();
     }
-    this.appEl.className = `app ${this.layout === "novice" ? "novice" : "adv"}`;
+    const hasShortcuts = this.isFullLayout() && this.shortcutItems(view).length > 0;
+    this.appEl.className = `app ${this.layout === "novice" ? "novice" : this.isGuidedLayout() ? "adv guided" : "adv"}${hasShortcuts ? " has-shortcuts" : ""}`;
+    // Guided mode needs room for the always-visible operation table; advanced
+    // grows only while at least one shortcut bubble is configured.
+    this.appEl.style.height = this.isGuidedLayout() || hasShortcuts ? "auto" : "";
+    this.bottomEl.style.height = this.isGuidedLayout() ? "204px" : hasShortcuts ? "122px" : "";
     this.renderTopBar(view);
     if (this.devBar) {
-      this.devBar.innerHTML = `<span class="proto-title">V12 · 正式内核接入</span><button class="proto-btn ${this.layout === "novice" ? "active" : ""}" type="button" data-action="set-layout" data-value="novice">新手完整模式</button><button class="proto-btn ${this.layout === "advanced" ? "active" : ""}" type="button" data-action="set-layout" data-value="advanced">进阶模式</button><span class="proto-toast">${esc(this.modal ? "弹层已打开" : "原型布局 · 数据来自真实内核")}</span>`;
+      this.devBar.innerHTML = `<span class="proto-title">V12 · 正式内核接入</span><button class="proto-btn ${this.layout === "novice" ? "active" : ""}" type="button" data-action="set-layout" data-value="novice">新手模式</button><button class="proto-btn ${this.layout === "novice-full" ? "active" : ""}" type="button" data-action="set-layout" data-value="novice-full">新手完整模式</button><button class="proto-btn ${this.layout === "advanced" ? "active" : ""}" type="button" data-action="set-layout" data-value="advanced">进阶模式</button><span class="proto-toast">${esc(this.modal ? "弹层已打开" : "原型布局 · 数据来自真实内核")}</span>`;
     }
     this.renderCandidatePane(view);
     this.renderFunctionPane(view);
@@ -405,8 +495,7 @@ export class V12FormalUi {
   /** Dedicated user-bubble lane: distinct shape/tone from replacement anchors and aliases. */
   private renderQuickLane(view: FormalView): void {
     this.functionPane.querySelector(".v12-quick-lane")?.remove();
-    // First release exposes these experimental UIs in advanced mode only.
-    if (this.layout !== "advanced") return;
+    if (!this.isFullLayout()) return;
     const ordered = [...this.quickEntries].sort((a, b) => a.row - b.row || a.x - b.x);
     const enabled = ordered.filter((entry) => entry.enabled);
     if (enabled.length === 0) return;
@@ -417,7 +506,8 @@ export class V12FormalUi {
     }
     const lane = this.document.createElement("div");
     lane.className = "v12-quick-lane";
-    lane.style.cssText = "display:flex;align-items:center;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding:4px 10px;border-top:1px solid rgba(85,198,192,.35);font:11px system-ui,'Microsoft YaHei UI',sans-serif";
+    const trayVisible = this.shortcutItems(view).length > 0;
+    lane.style.cssText = `display:flex;align-items:center;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding:4px 10px;border-top:1px solid rgba(85,198,192,.35);font:11px system-ui,'Microsoft YaHei UI',sans-serif;${trayVisible ? "position:absolute;left:0;right:0;bottom:25px;z-index:9;box-sizing:border-box;" : ""}`;
     const title = this.document.createElement("span");
     title.textContent = "◈ 快捷建议";
     title.title = "捕获或 M 登记的快捷建议；与替换锚点、别名分开管理";
@@ -605,7 +695,7 @@ export class V12FormalUi {
     } else {
       this.functionPane.innerHTML = `
         <div class="fn-reverse-l">
-          <div class="rl-top">${suites}${fenceBadge}<span class="top-push"></span><button class="top-chip v12-layout-btn" type="button" data-action="set-layout" data-value="novice" title="切换到新手模式">新手模式</button><button class="top-help" type="button" data-action="help" title="帮助与操作表">?</button></div>
+          <div class="rl-top">${suites}${fenceBadge}<span class="top-push"></span><button class="top-chip v12-layout-btn" type="button" data-action="set-layout" data-value="${this.isGuidedLayout() ? "advanced" : "novice"}" title="${this.isGuidedLayout() ? "切换到进阶模式" : "切换到新手模式"}">${this.isGuidedLayout() ? "进阶模式" : "新手模式"}</button><button class="top-help" type="button" data-action="help" title="帮助与操作表">?</button></div>
           <div class="rl-column">
             <div class="rl-row v12-rl-hint" title="Tab 到「替换…」再按 Enter 打开替换面板">Tab 替换…</div>
             <div class="rl-enter-row">${managed ? "" : pronoun}<button class="rl-row enter" type="button" data-action="enter" title="Enter 出栈"><span class="kbd">Enter</span><span>出栈</span></button></div>
@@ -617,7 +707,7 @@ export class V12FormalUi {
     if (managed) {
       // Generic bubbles exist only in advanced mode. Novice mode keeps only
       // the existing fixed third-person pronoun learning button.
-      if (this.layout === "advanced") {
+      if (this.isFullLayout()) {
         const panel = this.document.createElement("div");
         panel.className = "v12-bubble-panel";
         panel.dataset.bubblePanel = "";
@@ -646,11 +736,13 @@ export class V12FormalUi {
         this.mountAliasSortable(tray);
       }
     }
-    if (this.layout === "advanced") {
+    if (this.isFullLayout()) {
       this.functionPane.insertAdjacentHTML("beforeend", this.renderDormantQuickFolder(view));
     }
     this.renderExtensionControls(view);
     this.renderQuickLane(view);
+    this.renderShortcutTray(view);
+    this.renderGuidedTable();
     this.renderAliasEditor();
     if (this.aliasSettingsKey !== null) this.focusAliasEditor();
     else if (this.bubbleLayerActive) this.focusBubbleLayer();
@@ -693,7 +785,7 @@ export class V12FormalUi {
   }
 
   private enterBubbleLayer(): void {
-    if (this.layout !== "advanced") return;
+    if (!this.isFullLayout()) return;
     this.quickMenuOpen = false;
     this.voiceMenuOpen = false;
     this.bubbleLayerActive = true;
@@ -752,7 +844,7 @@ export class V12FormalUi {
   /** Direct alias settings editor: switch alias group and choose its saved default target. */
   private renderAliasEditor(): void {
     this.appEl.querySelectorAll(".v12-alias-editor").forEach((node) => node.remove());
-    if (this.aliasSettingsKey === null || this.layout !== "advanced") return;
+    if (this.aliasSettingsKey === null || !this.isFullLayout()) return;
     const items = this.currentView?.state.aliasItems ?? [];
     const selected = items.find((item) => item.key === this.aliasSettingsKey) ?? items[0];
     if (!selected) { this.aliasSettingsKey = null; return; }
@@ -767,7 +859,7 @@ export class V12FormalUi {
   /** Compact advanced-only controls. Ambient Tab reaches command buttons; bubbles use the gateway layer. */
   private renderExtensionControls(view: FormalView): void {
     this.appEl.querySelectorAll(".v12-ext-menu").forEach((node) => node.remove());
-    if (this.layout !== "advanced") return;
+    if (!this.isFullLayout()) return;
     const top = this.functionPane.querySelector(".fn-reverse-l .rl-top");
     if (!top) return;
     const enabledCount = this.quickEntries.filter((entry) => entry.enabled).length;
@@ -1816,7 +1908,7 @@ export class V12FormalUi {
     }
     if (action === "set-layout") {
       const value = button.dataset.value;
-      if (value === "novice" || value === "advanced") {
+      if (value === "novice" || value === "novice-full" || value === "advanced") {
         this.modal = null;
         this.setLayout(value);
         if (this.currentView) {
@@ -1884,7 +1976,7 @@ export class V12FormalUi {
   private detectReleasedLatin(): void {
     const before = this.quickBeforeComposition;
     this.quickBeforeComposition = null;
-    if (!before || this.disposed || this.layout !== "advanced") return;
+    if (!before || this.disposed) return;
     const { text, selection } = this.editor.readTextAndSelection();
     if (!selection || selection.start !== selection.end) return;
     const prefix = before.text.slice(0, before.start);
@@ -1952,6 +2044,13 @@ export class V12FormalUi {
     this.quickPage = Math.max(0, Math.min(this.quickPage, pageCount - 1));
     const offset = this.quickPage * V12FormalUi.QUICK_PAGE_SIZE;
     const pageItems = this.quickCandidates.slice(offset, offset + V12FormalUi.QUICK_PAGE_SIZE);
+    if (this.layout !== "advanced") {
+      const guide = this.document.createElement("div");
+      guide.className = "v12-novice-candidate-guide";
+      guide.textContent = `候选词 · 拼音 ${raw} · 第${this.quickPage + 1}组，共${pageCount}组 · 记住这个词：${this.quickCaptureEnabled ? "开" : "关"}`;
+      guide.style.cssText = "margin:0 2px 3px;color:#b9c8d6;font-size:11px";
+      popup.appendChild(guide);
+    }
     const led = this.document.createElement("button");
     led.type = "button";
     led.className = `v12-quick-capture-led${this.quickCaptureEnabled ? " is-on" : ""}`;
@@ -2014,6 +2113,13 @@ export class V12FormalUi {
     } else {
       popup.appendChild(addRow(previewItems, nextPage * V12FormalUi.QUICK_PAGE_SIZE, true));
       popup.appendChild(addRow(pageItems, offset, false));
+    }
+    if (this.layout !== "advanced") {
+      const help = this.document.createElement("div");
+      help.className = "v12-novice-candidate-help";
+      help.textContent = "按数字1–4选择 · 逗号看下一组 · Esc取消";
+      help.style.cssText = "margin:3px 2px 0;color:#7e9da2;font-size:10px";
+      popup.appendChild(help);
     }
     this.positionQuickPopup(popup);
   }
@@ -2418,10 +2524,10 @@ export async function mountV12Ui(
   const ui = new V12FormalUi(root, client, {
     layout:
       options.layout ??
-      (root.dataset.v12Layout === "advanced" ||
-      new URLSearchParams(window.location.search).get("layout") === "advanced"
-        ? "advanced"
-        : "novice"),
+      (() => {
+        const requested = root.dataset.v12Layout || new URLSearchParams(window.location.search).get("layout");
+        return requested === "advanced" || requested === "novice-full" ? requested : "novice";
+      })(),
     showDevBar: options.showDevBar ?? !hasVsCodeApi(),
   });
   await ui.ready;

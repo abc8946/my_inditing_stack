@@ -1,6 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as vscode from "vscode";
+import type { UiProfile } from "./workspaceUiConfig";
 
 export const FORMAL_VIEW_ID = "textCreationInputStack.formalView";
 
@@ -22,7 +23,7 @@ export class FormalWebviewViewProvider
   constructor(
     private readonly extensionUri: vscode.Uri,
     private readonly host: FormalViewHost,
-    private readonly getLayout: () => "novice" | "advanced" = () => "novice",
+    private readonly getLayout: () => UiProfile = () => "novice",
     private readonly useLegacyUi = false,
   ) {}
 
@@ -77,7 +78,7 @@ export class FormalWebviewViewProvider
       vscode.Uri.joinPath(distUri, "assets"),
     ).toString()}/`;
     html = html.replaceAll("./assets/", assetBase);
-    const layout = this.getLayout() === "advanced" ? "advanced" : "novice";
+    const layout = this.getLayout();
     html = html.replace(
       '<div id="app"></div>',
       `<div id="app" data-v12-layout="${layout}" data-ui="${this.useLegacyUi ? "legacy" : "v12"}"></div>`,

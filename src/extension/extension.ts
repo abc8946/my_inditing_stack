@@ -23,6 +23,7 @@ import {
   saveWorkspaceBubbleState,
   saveWorkspaceUiConfig,
   saveWorkspaceUiProfile,
+  type UiProfile,
 } from "./workspaceUiConfig";
 import { SettingsWebviewProvider } from "./settingsWebviewProvider";
 import { ReplacementSettingsProvider } from "./replacementSettingsProvider";
@@ -87,7 +88,7 @@ export async function activate(
     vscode.workspace
       .getConfiguration(CONFIG_SECTION, workspaceFolder?.uri)
       .get<boolean>("decorativePreview", true);
-  const onProfileChange = (profile: "novice" | "advanced"): void => {
+  const onProfileChange = (profile: UiProfile): void => {
     saveWorkspaceUiProfile(workspaceFolderPath, profile);
     // The workspace file watcher applies the change and refreshes the shell.
   };

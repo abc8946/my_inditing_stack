@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import * as vscode from "vscode";
 import type { ReplacementEditEntry } from "./replacementConfigEditor";
+import type { UiProfile } from "./workspaceUiConfig";
 
 function esc(value: unknown): string {
   return String(value).replace(/[&<>"']/g, (ch) => ({
@@ -17,7 +18,7 @@ export interface ReplacementSettingsState {
   entries: ReplacementEditEntry[];
   pinnedAliases: string[];
   bubbleLayout: Record<string, { row: 0 | 1 | 2; x: number; color?: string }>;
-  profile: "novice" | "advanced";
+  profile: UiProfile;
   error?: string;
 }
 

@@ -1,4 +1,5 @@
 import type { HostToWebviewMessage } from "../../../extension/messages";
+import type { UiProfile } from "../../../extension/workspaceUiConfig";
 import type { FormalView } from "../../../projection/formalView";
 import type { QuickSuggestionCandidate } from "../../../quickSuggestions/query";
 import type { QuickSuggestion } from "../../../quickSuggestions/store";
@@ -97,7 +98,7 @@ export class VscodeBridge implements KernelClient {
     this.api.postMessage({ type: "move-target-cursor", direction, select });
   }
 
-  setUiProfile(profile: "novice" | "advanced"): void {
+  setUiProfile(profile: UiProfile): void {
     this.api.postMessage({ type: "set-ui-profile", profile });
   }
 
