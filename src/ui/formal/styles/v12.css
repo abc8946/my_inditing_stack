@@ -519,3 +519,7 @@
 .v12-root .v12-group-folder-drawer .items { scrollbar-color:rgba(160,147,234,.48) transparent; }
 .v12-root .v12-group-dormant-item { background:rgba(128,112,214,.15) !important; border-color:rgba(160,147,234,.36) !important; color:#ece7ff !important; }
 .v12-root .v12-group-dormant-item:hover { background:rgba(128,112,214,.27) !important; }
+.v12-root .v12-group-bubble { cursor:grab; touch-action:none; user-select:none; }
+.v12-root .v12-group-bubble.is-dragging { cursor:grabbing; opacity:.92; z-index:8!important; transition:none; box-shadow:0 5px 14px rgba(0,0,0,.5),0 0 0 1px rgba(236,232,255,.55)!important; }
+.v12-root .v12-group-dormant-item { touch-action:none; user-select:none; cursor:grab; }
+.v12-root .v12-group-dormant-item.is-dragging { z-index:80!important; position:relative; cursor:grabbing; pointer-events:none; }

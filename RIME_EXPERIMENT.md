@@ -224,3 +224,8 @@
 - normalize placements row2折叠到row1；拖拽计算row clamp0..1，普通快捷气泡仍三行。
 - 快捷字符组根视图增加名称输入、新建/复制带名、导入JSON按钮：解析groups或数组，最多40字符名称，缺键为空，空组跳过，新id停用不覆盖，保存才写全局。
 - typecheck/全量38文件451项通过。VSIX0.13.0 18,028,125 bytes已安装。说明：导入文件脚本及新版拖拽仅单测/语法校验，未做真实VS Code点验；旧 browser groups E2E因内置组/行约束未更新，不是全通过状态。
+
+## 0.13.1 快捷字符组改用 Pointer Capture 拖动
+- groupDrag状态独立于普通bubbleDrag；handleGroupPointerDown/Move/Up绑定到v12-group-bubble与[data-drag-group](caps/抽屉项)。阈值4px，setPointerCapture，拖动结束240ms suppress click防止误激活/误点击启用；移动时grab样式与浮层。
+- 启用组向右拖到第三排测试：甲组从row0→目标第三排，实际style.top22px(row1)、placement.row1、gid从1变3且保持active；从靛蓝抽屉停用组指针拖到面板第三排落点row1 x102，启用后gid3；乙组指针拖到靛蓝抽屉停用，剩余丙/甲重排gid1/2。Chromium pointer mouse down/move/up真实测试通过；尚未在安装后的VS Code人工验证。
+- 全量38文件451项、typecheck通过；VSIX0.13.1 18,029,319 bytes SHA256 7A1D8254B7794D4460A94320CEC945F8440ABAED8B349C479EBB90F13F71532B，已安装。

@@ -127,6 +127,10 @@ export class V12FormalUi {
     moved: boolean;
   } | null = null;
   private suppressBubbleClick = false;
+  private groupDrag: {
+    pointerId: number; id: string; node: HTMLElement; fromFolder: boolean;
+    startX: number; startY: number; originX: number; offsetX: number; moved: boolean;
+  } | null = null;
 
   constructor(
     private readonly root: HTMLElement,
@@ -502,7 +506,7 @@ export class V12FormalUi {
       bubble.textContent = `${item.key} ${visibleText}`;
       bubble.title = `Ctrl+${item.key} 插入：${item.text}`;
       bubble.setAttribute("aria-label", `Ctrl+${item.key} 插入 ${item.text}`);
-      bubble.style.cssText = `position:absolute;display:inline-flex;align-items:center;height:20px;max-width:120px;padding:0 6px;box-sizing:border-box;border:1px solid #a39ae3;border-radius:10px;background:rgba(128,112,214,.17);color:#ded7ff;font:10.5px/18px system-ui,'Microsoft YaHei UI',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;pointer-events:auto;box-shadow:0 1px 4px rgba(0,0,0,.22)`;
+      bubble.style.cssText = `position:absolute;display:inline-flex;align-items:center;height:20px;max-width:120px;padding:0 6px;box-sizing:border-box;border:1px solid #a39ae3;border-radius:10px;background:rgba(128,112,214,.17);color:#ded7ff;font:10.5px/18px system-ui,'Microsoft YaHei UI',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:grab;touch-action:none;user-select:none;pointer-events:auto;box-shadow:0 1px 4px rgba(0,0,0,.22)`;
       bubble.addEventListener("click", (event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -547,13 +551,13 @@ export class V12FormalUi {
     for (const entry of shortcutGroupQueue(state)) {
       const bubble = this.document.createElement("button");
       bubble.type = "button"; bubble.tabIndex = -1;
-      bubble.draggable = true;
+      bubble.draggable = false;
       bubble.className = `v12-shortcut-bubble v12-group-bubble${entry.active ? " is-active" : ""}`;
       bubble.dataset.shortcutGroup = entry.group.id; bubble.dataset.gid = String(entry.gid);
       bubble.textContent = `${entry.gid} ${shortcutGroupName(entry.group)}`;
       bubble.title = `快捷字符组 ${entry.gid}${entry.active ? "（当前组）" : ""}：${entry.label}\\nCtrl+↑↓ 切换当前组`;
-      bubble.style.cssText = `position:absolute;display:inline-flex;align-items:center;height:20px;max-width:150px;padding:0 8px;box-sizing:border-box;border:1px solid ${entry.active ? "#ece8ff" : "#a39ae3"};border-radius:10px;background:${entry.active ? "rgba(128,112,214,.48)" : "rgba(128,112,214,.17)"};color:#f0ecff;font:10.5px/18px system-ui,'Microsoft YaHei UI',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;pointer-events:auto;box-shadow:${entry.active ? "0 0 0 1px rgba(236,232,255,.35),0 0 8px rgba(150,132,255,.4)" : "0 1px 4px rgba(0,0,0,.22)"}`;
-      bubble.addEventListener("click", (event) => { event.preventDefault(); event.stopPropagation(); this.dispatch({ type: "set-shortcut-groups", state: { ...state, activeId: entry.group.id } }); this.editor.focusEditor(); });
+      bubble.style.cssText = `position:absolute;display:inline-flex;align-items:center;height:20px;max-width:150px;padding:0 8px;box-sizing:border-box;border:1px solid ${entry.active ? "#ece8ff" : "#a39ae3"};border-radius:10px;background:${entry.active ? "rgba(128,112,214,.48)" : "rgba(128,112,214,.17)"};color:#f0ecff;font:10.5px/18px system-ui,'Microsoft YaHei UI',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:grab;touch-action:none;user-select:none;pointer-events:auto;box-shadow:${entry.active ? "0 0 0 1px rgba(236,232,255,.35),0 0 8px rgba(150,132,255,.4)" : "0 1px 4px rgba(0,0,0,.22)"}`;
+      bubble.addEventListener("click", (event) => { if (this.suppressBubbleClick) { event.preventDefault(); event.stopPropagation(); return; } event.preventDefault(); event.stopPropagation(); this.dispatch({ type: "set-shortcut-groups", state: { ...state, activeId: entry.group.id } }); this.editor.focusEditor(); });
       bubble.addEventListener("contextmenu", (event) => {
         event.preventDefault(); event.stopPropagation();
         const remaining = shortcutGroupQueue(state).filter((item) => item.group.id !== entry.group.id);
@@ -564,6 +568,10 @@ export class V12FormalUi {
         event.dataTransfer?.setData("application/x-v12-group-drag", JSON.stringify({ id: entry.group.id, offsetX: Math.max(0, (event as DragEvent).clientX - rect.left) }));
         if (event.dataTransfer) event.dataTransfer.effectAllowed = "move";
       });
+      bubble.addEventListener("pointerdown", this.handleGroupPointerDown);
+      bubble.addEventListener("pointermove", this.handleGroupPointerMove);
+      bubble.addEventListener("pointerup", this.handleGroupPointerUp);
+      bubble.addEventListener("pointercancel", this.handleGroupPointerUp);
       layer.appendChild(bubble);
       const width = bubble.offsetWidth;
       // Stored placement is authoritative: gid is derived from it, not from auto-packing.
@@ -1237,11 +1245,11 @@ export class V12FormalUi {
     if (!state) return "";
     const dormant = state.groups.filter((group) => state.placements[group.id]?.enabled !== true);
     const colors = ["#a39ae3", "#8b82d9", "#b8adf0", "#7b70c9"];
-    const caps = dormant.slice(0, 4).map((group, index) => `<button type="button" tabindex="-1" draggable="true" data-drag-group="${esc(group.id)}" class="v12-folder-cap p${index + 1}" style="--c:${colors[index % colors.length]}" data-action="enable-shortcut-group" data-shortcut-group="${esc(group.id)}" title="启用快捷字符组：${esc(shortcutGroupName(group))}" aria-label="启用快捷字符组 ${esc(shortcutGroupName(group))}"></button>`).join("");
+    const caps = dormant.slice(0, 4).map((group, index) => `<button type="button" tabindex="-1" draggable="false" data-drag-group="${esc(group.id)}" class="v12-folder-cap p${index + 1}" style="--c:${colors[index % colors.length]}" data-action="enable-shortcut-group" data-shortcut-group="${esc(group.id)}" title="启用快捷字符组：${esc(shortcutGroupName(group))}" aria-label="启用快捷字符组 ${esc(shortcutGroupName(group))}"></button>`).join("");
     const alone = view.state.managedActivation === true ? "" : " v12-group-folder-top";
     const icon = `<div class="v12-folder v12-folder-compact v12-group-folder${alone}${this.groupFolderOpen ? " is-open" : ""}" data-shortcut-group-folder aria-label="停用快捷字符组文件夹"><span class="tab"></span><span class="frame"></span><span class="bunch">${caps}</span><span class="lip"></span><span class="badge">${dormant.length}</span><button type="button" tabindex="-1" class="v12-folder-toggle" data-action="toggle-group-folder" aria-expanded="${this.groupFolderOpen}" title="快捷字符组文件夹：停用组无 gid，以 x 占位；点击展开或直接拖入气泡栏"></button></div>`;
     if (!this.groupFolderOpen) return icon;
-    const items = dormant.length ? dormant.map((group) => `<button type="button" tabindex="-1" draggable="true" data-drag-group="${esc(group.id)}" class="v12-dormant-item v12-group-dormant-item" data-action="enable-shortcut-group" data-shortcut-group="${esc(group.id)}" title="拖入气泡栏或点击启用，并动态分配 gid"><span class="x-placeholder">x</span><span class="word">${esc(shortcutGroupName(group))}</span></button>`).join("") : '<div class="v12-dormant-empty">文件夹是空的</div>';
+    const items = dormant.length ? dormant.map((group) => `<button type="button" tabindex="-1" draggable="false" data-drag-group="${esc(group.id)}" class="v12-dormant-item v12-group-dormant-item" data-action="enable-shortcut-group" data-shortcut-group="${esc(group.id)}" title="拖入气泡栏或点击启用，并动态分配 gid"><span class="x-placeholder">x</span><span class="word">${esc(shortcutGroupName(group))}</span></button>`).join("") : '<div class="v12-dormant-empty">文件夹是空的</div>';
     return `${icon}<div class="v12-folder-drawer v12-group-folder-drawer" role="dialog" aria-label="停用快捷字符组"><div class="otab"></div><div class="ohead"><span class="ficon" style="color:#d8d1ff;font-size:16px">⌘</span><span class="otitle">快捷字符组 <span class="ocount">${dormant.length}</span></span><span class="osub">x = 尚未分配 gid</span><button type="button" tabindex="-1" class="collapse-pill" data-action="close-group-folder" aria-label="收起快捷字符组文件夹"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div><div class="rule"></div><div class="open-note"><i></i>停用组退出队列 · 启用后自动计算 gid</div><div class="items">${items}</div><div class="lip2"></div></div>`;
   }
 
@@ -1265,6 +1273,10 @@ export class V12FormalUi {
     const drawer = this.functionPane.querySelector<HTMLElement>(".v12-group-folder-drawer");
     if (drawer) dropZone(drawer);
     this.functionPane.querySelectorAll<HTMLElement>("[data-drag-group]").forEach((item) => {
+      item.addEventListener("pointerdown", this.handleGroupPointerDown);
+      item.addEventListener("pointermove", this.handleGroupPointerMove);
+      item.addEventListener("pointerup", this.handleGroupPointerUp);
+      item.addEventListener("pointercancel", this.handleGroupPointerUp);
       item.addEventListener("dragstart", (event) => { event.dataTransfer?.setData("application/x-v12-group-drag", JSON.stringify({ id: item.dataset.dragGroup, offsetX: 0 })); if (event.dataTransfer) event.dataTransfer.effectAllowed = "move"; });
     });
   }
@@ -1791,6 +1803,90 @@ export class V12FormalUi {
     return bubble && this.functionPane.contains(bubble) ? bubble : null;
   }
 
+  /** Pointer-captured dragging for group bubbles and dormant indigo items. */
+  private readonly handleGroupPointerDown = (event: PointerEvent): void => {
+    if (event.button !== 0 || this.groupDrag) return;
+    const target = event.target as Element | null;
+    const node = target?.closest?.(".v12-group-bubble[data-shortcut-group], [data-drag-group]") as HTMLElement | null;
+    const state = this.currentView?.state.shortcutGroups;
+    if (!node || !state || !this.functionPane.contains(node)) return;
+    const fromFolder = node.dataset.dragGroup !== undefined;
+    const id = fromFolder ? node.dataset.dragGroup ?? "" : node.dataset.shortcutGroup ?? "";
+    if (!state.groups.some((g) => g.id === id)) return;
+    const rect = node.getBoundingClientRect(); const old = state.placements[id];
+    this.groupDrag = { pointerId: event.pointerId, id, node, fromFolder, startX: event.clientX, startY: event.clientY, originX: old?.x ?? 8, offsetX: Math.max(0, event.clientX - rect.left), moved: false };
+    try { node.setPointerCapture(event.pointerId); } catch { /* pointer capture is optional */ }
+    event.preventDefault(); event.stopPropagation();
+  };
+
+  private groupFolderHit(clientX: number, clientY: number): boolean {
+    for (const el of this.functionPane.querySelectorAll<HTMLElement>(".v12-group-folder, .v12-group-folder-drawer")) {
+      const r = el.getBoundingClientRect();
+      if (clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom) return true;
+    }
+    return false;
+  }
+
+  private readonly handleGroupPointerMove = (event: PointerEvent): void => {
+    const drag = this.groupDrag;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    const dx = event.clientX - drag.startX; const dy = event.clientY - drag.startY;
+    if (!drag.moved && Math.hypot(dx, dy) < 4) return;
+    drag.moved = true; drag.node.classList.add("is-dragging");
+    if (drag.fromFolder) {
+      drag.node.style.transform = `translate(${dx}px, ${dy}px) scale(1.08)`;
+      drag.node.classList.toggle("is-trashing", this.groupFolderHit(event.clientX, event.clientY));
+      return;
+    }
+    const panel = this.functionPane.querySelector<HTMLElement>(".v12-bubble-panel");
+    if (!panel) return;
+    const rect = panel.getBoundingClientRect();
+    const x = Math.max(2, Math.min(Math.max(2, panel.clientWidth - drag.node.offsetWidth - 2), Math.round(drag.originX + dx)));
+    // Group bubbles may occupy only rows 0 and 1. Row 2 is deliberately unreachable.
+    const row = Math.max(0, Math.min(1, Math.round((event.clientY - rect.top - drag.node.offsetHeight / 2) / 22)));
+    drag.node.style.left = `${x}px`; drag.node.style.top = `${row * 22}px`;
+    drag.node.dataset.dragX = String(x); drag.node.dataset.dragRow = String(row);
+    const overFolder = this.groupFolderHit(event.clientX, event.clientY);
+    drag.node.classList.toggle("is-trashing", overFolder);
+    this.functionPane.querySelector(".v12-group-folder")?.classList.toggle("is-drop-target", overFolder);
+  };
+
+  private readonly handleGroupPointerUp = (event: PointerEvent): void => {
+    const drag = this.groupDrag;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    this.groupDrag = null; drag.node.classList.remove("is-dragging", "is-trashing");
+    this.functionPane.querySelector(".v12-group-folder")?.classList.remove("is-drop-target");
+    try { drag.node.releasePointerCapture(event.pointerId); } catch { /* already released */ }
+    if (!drag.moved) return; // preserve normal click activation/enable
+    this.suppressBubbleClick = true; window.setTimeout(() => { this.suppressBubbleClick = false; }, 240);
+    event.preventDefault(); event.stopPropagation();
+    const state = this.currentView?.state.shortcutGroups; if (!state) return;
+    const panel = this.functionPane.querySelector<HTMLElement>(".v12-bubble-panel");
+    const rect = panel?.getBoundingClientRect();
+    const overFolder = this.groupFolderHit(event.clientX, event.clientY);
+    const old = state.placements[drag.id];
+    if (drag.fromFolder) {
+      drag.node.style.transform = "";
+      if (!rect || overFolder || event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom + 22) return;
+      const row = Math.max(0, Math.min(1, Math.floor((event.clientY - rect.top) / 22))) as 0 | 1;
+      const x = Math.max(2, Math.round(event.clientX - rect.left - Math.min(drag.offsetX, 24)));
+      this.dispatch({ type: "set-shortcut-groups", state: { ...state, activeId: state.activeId && state.placements[state.activeId]?.enabled ? state.activeId : drag.id, placements: { ...state.placements, [drag.id]: { enabled: true, row, x, ...(old?.color ? { color: old.color } : {}) } } } });
+      return;
+    }
+    if (overFolder) {
+      const remaining = shortcutGroupQueue(state).filter((item) => item.group.id !== drag.id);
+      this.dispatch({ type: "set-shortcut-groups", state: { ...state, activeId: state.activeId === drag.id ? (remaining[0]?.group.id ?? null) : state.activeId, placements: { ...state.placements, [drag.id]: { enabled: false, row: old?.row ?? 0, x: old?.x ?? 8, ...(old?.color ? { color: old.color } : {}) } } } });
+      return;
+    }
+    if (!rect || event.clientX < rect.left - 12 || event.clientX > rect.right + 12 || event.clientY < rect.top - 8 || event.clientY > rect.bottom + 8) {
+      const view = this.currentView; if (view) this.renderFunctionPane(view); return;
+    }
+    const row = Math.max(0, Math.min(1, Math.round((event.clientY - rect.top - drag.node.offsetHeight / 2) / 22))) as 0 | 1;
+    const x = Math.max(2, Math.round(drag.originX + event.clientX - drag.startX));
+    const clampedX = Math.max(2, Math.min(Math.max(2, (panel?.clientWidth ?? 505) - drag.node.offsetWidth - 2), x));
+    this.dispatch({ type: "set-shortcut-groups", state: { ...state, placements: { ...state.placements, [drag.id]: { enabled: true, row, x: clampedX, ...(old?.color ? { color: old.color } : {}) } } } });
+  };
+
   private trashContainsPoint(clientX: number, clientY: number): boolean {
     const folder = this.functionPane.querySelector<HTMLElement>("[data-bubble-folder]");
     if (!folder) return false;
@@ -1951,6 +2047,7 @@ export class V12FormalUi {
       return;
     }
     const action = button.dataset.action;
+    if (this.suppressBubbleClick && (action === "enable-shortcut-group" || action === "toggle-group-folder")) return;
     if (!action) {
       return;
     }
