@@ -72,3 +72,11 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## rime-pinyin-simp (experimental lexicon data)
+
+- Source: https://github.com/rime/rime-pinyin-simp
+- Pinned upstream commit: 615f87326eb3a03bc529c1e0c63b2f6bd30fa456
+- License: Apache License 2.0; full text and AUTHORS are vendored at third_party/rime-pinyin-simp/LICENSE and AUTHORS.
+- Source file pinyin_simp.dict.yaml is used read-only by the experimental strict-pinyin lookup tests. It is not yet included in the packaged VSIX.
+- Modifications: normalized at runtime for experimental lookup; original data file is unmodified.

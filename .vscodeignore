@@ -23,3 +23,5 @@ vite.config.ts
 dist/index.html
 dist/assets/testUi-*
 dist/**/*.map
+
+third_party/**
