@@ -33,6 +33,7 @@ import { loadBundledLexiconPlugins } from "./lexiconPluginCatalog";
 import { LexiconPluginRegistry } from "../lexiconPlugins/registry";
 import { RimeIceLexiconProvider } from "./rimeIceProvider";
 import { deriveExperimentalTones } from "../quickSuggestions/rimeLexicon";
+import { LexiconPluginsViewProvider, ShortcutGroupsViewProvider } from "./globalSettingsViews";
 import { ReplacementSettingsProvider } from "./replacementSettingsProvider";
 import {
   readReplacementEditFile,
@@ -228,8 +229,12 @@ export async function activate(
       globalPreferences.save({ ...globalPreferences.snapshot(), profile: config.profile, editMode: config.editMode, errorMode: config.errorMode, backspaceSuite: config.backspaceSuite, deletionFollowsMovement: config.deletionFollowsMovement });
       return saveWorkspaceUiConfig(workspaceFolderPath, config);
     },
+  );
+  const groupsProvider = new ShortcutGroupsViewProvider(
     () => shortcutGroups.snapshot(),
     (state) => { const saved = shortcutGroups.save(state); runtime?.setShortcutGroups(saved); host?.notify(); return saved; },
+  );
+  const pluginsProvider = new LexiconPluginsViewProvider(
     () => loadBundledLexiconPlugins(path.join(context.extensionUri.fsPath, "resources", "lexicon-packs"), globalPreferences.snapshot().lexiconPlugins),
     (id, enabled) => {
       const plugins = loadBundledLexiconPlugins(path.join(context.extensionUri.fsPath, "resources", "lexicon-packs"), globalPreferences.snapshot().lexiconPlugins);
@@ -358,6 +363,8 @@ export async function activate(
     configLoader,
     provider,
     settingsProvider,
+    groupsProvider,
+    pluginsProvider,
     replacementProvider,
     ...(uiConfigWatcher ? [uiConfigWatcher] : []),
     vscode.workspace.onDidChangeConfiguration((event) => {
@@ -386,6 +393,16 @@ export async function activate(
     vscode.window.registerWebviewViewProvider(
       REPLACEMENT_VIEW_ID,
       replacementProvider,
+      { webviewOptions: { retainContextWhenHidden: true } },
+    ),
+    vscode.window.registerWebviewViewProvider(
+      "textCreationInputStack.shortcutGroupsView",
+      groupsProvider,
+      { webviewOptions: { retainContextWhenHidden: true } },
+    ),
+    vscode.window.registerWebviewViewProvider(
+      "textCreationInputStack.lexiconPluginsView",
+      pluginsProvider,
       { webviewOptions: { retainContextWhenHidden: true } },
     ),
     vscode.commands.registerCommand(OPEN_FORMAL_COMMAND, async () => {

@@ -212,3 +212,8 @@
 - src/extension/rimeIceProvider.ts：内存解压 tar.gz（不落盘）、verify size/SHA256；从 rime_ice.dict.yaml import_tables 解析8105/base/ext/tencent/others五表；只读 text/code/weight 文本，忽略 Lua/schema/patch。首次全量建索引本机单测约2.7s，后续查询复用。dispose清空索引。
 - LexiconPluginRegistry实例与RimeIceLexiconProvider接入extension；StateSessionHost quick-suggestions-query支持Promise候选。保留tracking基础候选优先，追加启用插件额外候选去重并保持声调约束；默认未启用时provider.state not-loaded且不读归档。
 - 新增 tests/rime-ice-provider.test.ts 5项：真实归档哈希/size、文本表解析、未启用不加载、启用后查阿房宫选表、完整五表renshen查询。全量38文件449项、typecheck通过。VSIX0.12.1 18,023,732 bytes。
+
+## 0.12.2 设置视图拆分
+- package.json activitybar容器 textCreationInputStackSettings 增加根视图 shortcutGroupsView（快捷字符组）、lexiconPluginsView（词库插件）；工作区 settingsView 恢复纯工作区配置并移除旧单键快捷符号输入。
+- globalSettingsViews.ts 独立提供 ShortcutGroupsViewProvider（全局草稿/标签/新建复制恢复删除保存/通知runtime）和 LexiconPluginsViewProvider（全局开关/固定版本与许可/刷新）。extension注册与持久层回调独立；workspace保存不再携带global编辑。
+- 测试更新到新视图：38文件450项，typecheck通过。VSIX0.12.2 18,025,058 bytes，已安装。
