@@ -670,7 +670,7 @@ export class V12FormalUi {
     const position = (el: HTMLElement) => [Number.parseFloat(el.style.top) || Number(el.dataset.row ?? 0), el.getBoundingClientRect().left] as const;
     const ordinary = [...this.functionPane.querySelectorAll<HTMLElement>(".v12-bubble.is-alias[data-layer-key]")].sort((a, b) => position(a)[0] - position(b)[0] || position(a)[1] - position(b)[1]);
     const quick = [...this.functionPane.querySelectorAll<HTMLElement>(".v12-quick-bubble[data-layer-key]")].sort((a, b) => position(a)[0] - position(b)[0] || position(a)[1] - position(b)[1]);
-    const targets: Array<HTMLElement | null> = [...ordinary, this.functionPane.querySelector(".v12-folder-toggle[data-layer-key='folder:ordinary']"), ...quick, this.functionPane.querySelector(".v12-folder-toggle[data-layer-key='folder:quick']"), this.appEl.querySelector(".v12-layer-alias-settings")];
+    const targets: Array<HTMLElement | null> = [...ordinary, this.functionPane.querySelector(".v12-folder-toggle[data-layer-key='folder:ordinary']"), ...quick, this.functionPane.querySelector(".v12-folder-toggle[data-layer-key='folder:quick']")];
     return targets.filter((item): item is HTMLElement => item !== null && item.isConnected);
   }
 
@@ -721,7 +721,7 @@ export class V12FormalUi {
     const items = this.currentView?.state.aliasItems ?? [];
     const selected = items.find((item) => item.key === key) ?? items[0];
     if (!selected) return;
-    if (this.aliasSettingsKey === null) this.aliasSettingsReturnKey = this.bubbleLayerKey ?? "alias-settings";
+    if (this.aliasSettingsKey === null) this.aliasSettingsReturnKey = this.bubbleLayerKey;
     this.aliasSettingsKey = selected.key;
     const view = this.currentView;
     if (view) this.renderFunctionPane(view);
@@ -777,7 +777,7 @@ export class V12FormalUi {
     const voiceWrapStyle = `display:inline-flex;align-items:stretch;line-height:17px;border-radius:10px;overflow:hidden;border:1px solid ${voiceOn ? "#ef6b73" : "rgba(239,107,115,.46)"};background:${voiceOn ? "rgba(239,107,115,.24)" : "rgba(239,107,115,.06)"};color:${voiceOn ? "#ffd0d3" : high ? "#d69da1" : "#96777a"};opacity:${high ? "1" : ".62"}`;
     const voicePart = `font:10px system-ui,'Microsoft YaHei UI',sans-serif;line-height:17px;border:0;background:transparent;color:inherit;padding:0;margin:0;`;
     const voiceIcon = `<span style="display:inline-block;width:5px;height:5px;border-radius:50%;vertical-align:1px;margin-right:3px;background:${voiceOn ? "#ff8e95" : "transparent"};border:1px solid ${voiceOn ? "#ff8e95" : "#c58388"};box-shadow:${voiceOn ? "0 0 5px rgba(255,142,149,.7)" : "none"}"></span>`;
-    const controlsHtml = `<span class="v12-ext-controls" style="display:inline-flex;align-items:center;gap:4px;flex:none;margin-left:4px"><button class="v12-quick-menu-btn" type="button" tabindex="0" data-action="toggle-quick-menu" aria-haspopup="dialog" aria-expanded="${this.quickMenuOpen}" aria-label="快捷建议管理，已启用 ${enabledCount} 项" title="快捷建议管理（已启用 ${enabledCount} 项）" style="${quickStyle}">◈ 快捷建议${enabledCount > 0 ? ` <b>${enabledCount}</b>` : ""}</button><span class="v12-voice-split" style="${voiceWrapStyle}"><button class="v12-voice-toggle-btn" type="button" tabindex="0" data-action="toggle-voice-suite" aria-pressed="${voiceOn}" ${high ? "" : "disabled"} aria-label="语音优化${voiceOn ? "已开启，点击关闭" : "已关闭，点击开启"}" title="${high ? (voiceOn ? "语音优化已开启，点击一次关闭" : "语音优化已关闭，点击一次开启") : "先开启高谬模式"}" style="${voicePart}cursor:${high ? "pointer" : "default"};padding:0 4px 0 6px">${voiceIcon}语音优化</button><button class="v12-voice-menu-btn" type="button" tabindex="-1" data-action="toggle-voice-menu" aria-haspopup="dialog" aria-expanded="${this.voiceMenuOpen}" ${high ? "" : "disabled"} aria-label="打开语音优化设置" title="打开语音优化下拉设置" style="${voicePart}cursor:${high ? "pointer" : "default"};padding:0 5px 0 4px;border-left:1px solid rgba(239,107,115,.3)">▾</button></span><button class="v12-bubble-gateway-btn" type="button" tabindex="0" data-action="enter-bubble-layer" aria-controls="v12-bubble-layer" aria-expanded="${this.bubbleLayerActive}" title="移交焦点到气泡与别名（Esc 返回）" style="font:10px system-ui,'Microsoft YaHei UI',sans-serif;line-height:17px;padding:1px 6px;border-radius:10px;cursor:pointer;border:1px solid ${this.bubbleLayerActive ? "#9db8ff" : "rgba(157,184,255,.46)"};background:${this.bubbleLayerActive ? "rgba(157,184,255,.2)" : "rgba(157,184,255,.07)"};color:${this.bubbleLayerActive ? "#e0eaff" : "#b4c7ee"}">↹ 气泡</button>${this.bubbleLayerActive ? `<button class="v12-layer-alias-settings" type="button" tabindex="-1" data-layer-key="alias-settings" data-action="open-alias-settings" title="打开别名设置" style="font:10px system-ui,'Microsoft YaHei UI',sans-serif;line-height:17px;padding:1px 6px;border-radius:10px;cursor:pointer;border:1px dashed rgba(232,200,75,.5);background:rgba(232,200,75,.06);color:#e7d89f">别名设置…</button>` : ""}</span>`;
+    const controlsHtml = `<span class="v12-ext-controls" style="display:inline-flex;align-items:center;gap:4px;flex:none;margin-left:4px"><button class="v12-quick-menu-btn" type="button" tabindex="0" data-action="toggle-quick-menu" aria-haspopup="dialog" aria-expanded="${this.quickMenuOpen}" aria-label="快捷建议管理，已启用 ${enabledCount} 项" title="快捷建议管理（已启用 ${enabledCount} 项）" style="${quickStyle}">◈ 快捷建议${enabledCount > 0 ? ` <b>${enabledCount}</b>` : ""}</button><span class="v12-voice-split" style="${voiceWrapStyle}"><button class="v12-voice-toggle-btn" type="button" tabindex="0" data-action="toggle-voice-suite" aria-pressed="${voiceOn}" ${high ? "" : "disabled"} aria-label="语音优化${voiceOn ? "已开启，点击关闭" : "已关闭，点击开启"}" title="${high ? (voiceOn ? "语音优化已开启，点击一次关闭" : "语音优化已关闭，点击一次开启") : "先开启高谬模式"}" style="${voicePart}cursor:${high ? "pointer" : "default"};padding:0 4px 0 6px">${voiceIcon}语音优化</button><button class="v12-voice-menu-btn" type="button" tabindex="-1" data-action="toggle-voice-menu" aria-haspopup="dialog" aria-expanded="${this.voiceMenuOpen}" ${high ? "" : "disabled"} aria-label="打开语音优化设置" title="打开语音优化下拉设置" style="${voicePart}cursor:${high ? "pointer" : "default"};padding:0 5px 0 4px;border-left:1px solid rgba(239,107,115,.3)">▾</button></span><button class="v12-bubble-gateway-btn" type="button" tabindex="0" data-action="enter-bubble-layer" aria-controls="v12-bubble-layer" aria-expanded="${this.bubbleLayerActive}" title="移交焦点到气泡与别名（Esc 返回）" style="font:10px system-ui,'Microsoft YaHei UI',sans-serif;line-height:17px;padding:1px 6px;border-radius:10px;cursor:pointer;border:1px solid ${this.bubbleLayerActive ? "#9db8ff" : "rgba(157,184,255,.46)"};background:${this.bubbleLayerActive ? "rgba(157,184,255,.2)" : "rgba(157,184,255,.07)"};color:${this.bubbleLayerActive ? "#e0eaff" : "#b4c7ee"}">↹ 气泡</button></span>`;
     const push = top.querySelector(".top-push");
     if (push) push.insertAdjacentHTML("beforebegin", controlsHtml);
     else top.insertAdjacentHTML("beforeend", controlsHtml);
@@ -1586,10 +1586,6 @@ export class V12FormalUi {
     }
     if (action === "enter-bubble-layer") {
       if (this.bubbleLayerActive) this.exitBubbleLayer(); else this.enterBubbleLayer();
-      return;
-    }
-    if (action === "open-alias-settings") {
-      this.openAliasSettings(button.dataset.aliasKey ?? this.currentView?.state.aliasItems?.[0]?.key ?? "");
       return;
     }
     if (action === "close-alias-editor") {

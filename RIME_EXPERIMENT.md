@@ -144,3 +144,8 @@
 - 别名 Enter 循环默认词；快捷气泡 Enter 循环行位；文件夹 Enter 展开聚焦停用项，Enter 恢复，Esc 回文件夹节点。重绘按 data-layer-key 恢复焦点。
 - F2 别名或点击别名设置节点打开小弹层：别名组切换、已有候选点选设为默认。新增 runtime.setAliasDefault / set-alias-default 命令并加入 host 持久化回调，可撤销。
 - 新增 scripts/v12-keyboard-gateway-e2e.mjs；Chromium E2E 通过（常驻动作序列、层内循环、别名循环与 F2 设置、文件夹抽屉、Esc 返回）。全量单元测试32文件422项通过；本地0.8.0已打包安装。
+
+## 键盘层收束（0.8.1）
+- 去掉顶层及键盘层独立「别名设置…」节点；别名设置入口仅保留在别名气泡上的 F2（Enter 仍快速循环默认词）。
+- 层顺序：普通别名气泡 → 红色普通停用文件夹 → 启用的快捷建议气泡 → 青色快捷停用文件夹 → 回绕。E2E同步断言无独立节点。
+- 复核 Ctrl+5…=：默认颜文字已在 kernel/quickSymbols.ts 与 V12 handleQuickHotkey 实现，工作区配置可改写；v12-quick-hotkeys-e2e（22 checks）通过，并支持 V12_HOTKEYS_URL。

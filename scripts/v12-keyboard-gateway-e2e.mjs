@@ -54,9 +54,9 @@ try {
     ring.push((await info()).layer);
   }
   assert.match(ring[1], /^ordinary:alias:/);
-  assert.deepEqual(ring.slice(2), ["folder:ordinary", "quick:q1", "folder:quick", "alias-settings"]);
-  await page.keyboard.press("Tab");
-  assert.equal((await info()).layer, entered.layer, "Tab wraps inside the deliberate layer only");
+  assert.deepEqual(ring.slice(2), ["folder:ordinary", "quick:q1", "folder:quick", entered.layer]);
+  assert.equal(await page.locator(".v12-layer-alias-settings").count(), 0, "no standalone alias management node in the layer");
+  assert.equal(ring[5], entered.layer, "Tab wraps inside the deliberate layer only");
 
   // Enter on alias cycles its default word and preserves focus on same bubble.
   const beforeAlias = await info();

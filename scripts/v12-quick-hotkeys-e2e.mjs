@@ -8,7 +8,7 @@ try {
     const runtime = window.__stateFormalDev.runtime;
     return { text: runtime.text, cursor: runtime.cursor, matches: runtime.matches.map((m) => m.text), focus: runtime.focusMatchId, error: window.__stateFormalDev.lastError };
   });
-  await page.goto("http://127.0.0.1:5173/formal.html?ui=v12&layout=advanced", { waitUntil: "networkidle" });
+  await page.goto(process.env.V12_HOTKEYS_URL ?? "http://127.0.0.1:5173/formal.html?ui=v12&layout=advanced", { waitUntil: "networkidle" });
   await page.evaluate(() => {
     const client = window.__stateFormalDev.client;
     client.send({ type: "set-config", config: { replacements: ["张三"], aliases: { 李四: ["李四", "李肆"] } } });
