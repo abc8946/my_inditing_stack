@@ -36,4 +36,16 @@ describe("quick suggestion capture and M registration model", () => {
     expect(store.snapshot().entries[0]).toMatchObject({ origin: "both", triggers: ["cuican", "cui can"], count: 1 });
     expect(store.snapshot().entries[0]).not.toHaveProperty("row", 2);
   });
+  it("user dragging controls enabled state, row/x/color and third-row auto-replace eligibility", () => {
+    const store = fresh();
+    store.registerManual("妊娠", "renshen", "m", 1);
+    expect(store.setPlacement("m", { row: 2, x: 88.4, color: "#55c6c0" }, 2)).toMatchObject({ enabled: true, row: 2, x: 88, color: "#55c6c0" });
+    expect(store.autoReplaceTargets().map((entry) => entry.target)).toEqual(["妊娠"]);
+    expect(store.setPlacement("m", { row: 1, x: 25 }, 3)).toMatchObject({ enabled: true, row: 1, x: 25 });
+    expect(store.autoReplaceTargets()).toEqual([]);
+    expect(store.trash("m")).toBe(true);
+    expect(store.restore("m")).toBe(true);
+    expect(store.snapshot().entries[0]).toMatchObject({ enabled: true, row: 1, x: 25, color: "#55c6c0" });
+    expect(store.setPlacement("missing", { row: 0 })).toBeNull();
+  });
 });

@@ -84,4 +84,21 @@ export class QuickSuggestionStore {
   pendingEntries(): QuickSuggestion[] { return this.data.entries.filter((entry) => entry.enabled); }
   autoReplaceTargets(): QuickSuggestion[] { return this.data.entries.filter((entry) => entry.enabled && entry.row === 2); }
   trash(id: string): boolean { const entry = this.data.entries.find((e) => e.id === id); if (!entry) return false; entry.enabled = false; entry.updatedAt = Date.now(); this.save(); return true; }
+  /** Explicit user bubble management: moved bubbles stay enabled; row 2 grants auto-replace eligibility. */
+  setPlacement(id: string, placement: { row: 0 | 1 | 2; x?: number; color?: string }, now = Date.now()): QuickSuggestion | null {
+    const entry = this.data.entries.find((item) => item.id === id);
+    if (!entry) return null;
+    entry.row = placement.row;
+    if (typeof placement.x === "number" && Number.isFinite(placement.x)) entry.x = Math.max(0, Math.round(placement.x));
+    if (typeof placement.color === "string") entry.color = placement.color;
+    entry.enabled = true;
+    entry.updatedAt = now;
+    this.save();
+    return entry;
+  }
+  restore(id: string, now = Date.now()): boolean {
+    const entry = this.data.entries.find((item) => item.id === id);
+    if (!entry) return false;
+    entry.enabled = true; entry.updatedAt = now; this.save(); return true;
+  }
 }
