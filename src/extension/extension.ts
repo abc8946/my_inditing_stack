@@ -30,6 +30,9 @@ import { SettingsWebviewProvider } from "./settingsWebviewProvider";
 import { ShortcutGroupsStore } from "./shortcutGroupsStore";
 import { GlobalPreferencesStore } from "./globalPreferences";
 import { loadBundledLexiconPlugins } from "./lexiconPluginCatalog";
+import { LexiconPluginRegistry } from "../lexiconPlugins/registry";
+import { RimeIceLexiconProvider } from "./rimeIceProvider";
+import { deriveExperimentalTones } from "../quickSuggestions/rimeLexicon";
 import { ReplacementSettingsProvider } from "./replacementSettingsProvider";
 import {
   readReplacementEditFile,
@@ -96,6 +99,11 @@ export async function activate(
     const pref = globalPreferences.snapshot();
     return { ...config, profile: pref.profile, editMode: pref.editMode, errorMode: pref.errorMode, backspaceSuite: pref.backspaceSuite, deletionFollowsMovement: pref.deletionFollowsMovement };
   };
+  const lexiconRegistry = new LexiconPluginRegistry(() => globalPreferences.snapshot().lexiconPlugins);
+  const bundledPlugins = loadBundledLexiconPlugins(path.join(context.extensionUri.fsPath, "resources", "lexicon-packs"), {});
+  for (const plugin of bundledPlugins) {
+    if (plugin.manifest.adapter === "rime-ice-v1" && plugin.archivePresent) lexiconRegistry.register(new RimeIceLexiconProvider(plugin.manifest, plugin.archivePath));
+  }
   const readDecorativePreviewEnabled = (): boolean =>
     vscode.workspace
       .getConfiguration(CONFIG_SECTION, workspaceFolder?.uri)
@@ -117,7 +125,19 @@ export async function activate(
     });
     host = new StateSessionHost(runtime, targetTracker, {
       stateCardPath,
-      queryQuickSuggestions: (raw, tones) => tracking.queryQuickSuggestions(raw, tones),
+      queryQuickSuggestions: async (raw, tones) => {
+        const base = tracking.queryQuickSuggestions(raw, tones);
+        const extra = await lexiconRegistry.query({ rawLatin: raw, limit: 30 });
+        const seen = new Set(base.map((item) => item.target));
+        for (const item of extra) {
+          if (seen.has(item.text)) continue;
+          const derived = deriveExperimentalTones(item.text);
+          if (tones && !tones.every((wanted, i) => wanted === undefined || wanted === 0 || derived[i] === wanted)) continue;
+          seen.add(item.text);
+          base.push({ kind: "lexicon", target: item.text, entry: { text: item.text, syllables: [...(item.pinyin ?? [])], tones: derived, key: raw.trim().toLowerCase().replace(/['\s]/g, ""), weight: item.weight ?? 0 } });
+        }
+        return base;
+      },
       captureQuickSuggestion: (source, target) => { tracking.captureQuickSuggestion(source, target); if (host instanceof StateSessionHost) host.postQuickSuggestions(); },
       getQuickSuggestions: () => tracking.quickSuggestions.snapshot().entries,
       onShortcutGroupsChange: (state) => { shortcutGroups.save(state); },

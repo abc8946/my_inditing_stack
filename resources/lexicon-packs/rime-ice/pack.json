@@ -14,5 +14,5 @@
   "enabledByDefault": false,
   "adapter": "rime-ice-v1",
   "sourceUnmodified": true,
-  "runtimeBoundary": "First stage ships and verifies the untouched archive as an opt-in plugin. Do not execute upstream Lua or patches. Candidate table indexing/adaptation is not yet enabled in this stage."
+  "runtimeBoundary": "Default disabled. After explicit global opt-in, first query verifies size/SHA256, decompresses in memory and parses only imported plain-text dict tables. No disk extraction, Lua, scripts, patches or host Rime user data are touched. Disposing the adapter releases its in-memory index."
 }

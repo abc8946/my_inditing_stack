@@ -207,3 +207,8 @@
 - pack.json schema1；manifest parser 校验 pinned40位hex、archive大小/hash格式、bundled true/default disabled/unmodified/adapter；GlobalPreferences.lexiconPlugins 缺省{}、值仅显式true启用；设置页列出并写全局。
 - LexiconPluginRegistry 仅对 enabled=true 的 providers 调用 query；Promise.allSettled隔离失败；过滤spoofed source和重复，尊重limit；abort返回[]。实际rime-ice Provider未实现，启用暂不贡献候选（目标未完成）。
 - pnpm typecheck；37文件444项单测；VSIX 18,018,794 bytes，内含归档与原SHA一致，已本地安装0.12.0。
+
+## 0.12.1 雾凇拼音实际适配器
+- src/extension/rimeIceProvider.ts：内存解压 tar.gz（不落盘）、verify size/SHA256；从 rime_ice.dict.yaml import_tables 解析8105/base/ext/tencent/others五表；只读 text/code/weight 文本，忽略 Lua/schema/patch。首次全量建索引本机单测约2.7s，后续查询复用。dispose清空索引。
+- LexiconPluginRegistry实例与RimeIceLexiconProvider接入extension；StateSessionHost quick-suggestions-query支持Promise候选。保留tracking基础候选优先，追加启用插件额外候选去重并保持声调约束；默认未启用时provider.state not-loaded且不读归档。
+- 新增 tests/rime-ice-provider.test.ts 5项：真实归档哈希/size、文本表解析、未启用不加载、启用后查阿房宫选表、完整五表renshen查询。全量38文件449项、typecheck通过。VSIX0.12.1 18,023,732 bytes。

@@ -40,4 +40,4 @@ The root GPL-3.0 text does not erase third-party attribution or other-license ob
 - The host may verify the archive size/SHA256 and read text tables only after explicit enablement.
 - No upstream Lua, scripts, patches or theme code is executed by the extension.
 - The user's own Rime installation directory and personal user databases are not read or modified.
-- This first-stage archive integration does not yet make the archive contribute candidates; the runtime registry is fail-closed and only allows registered adapters for explicitly enabled plugins.
+- After explicit opt-in, the host-side rime-ice adapter verifies the archive in memory and parses only the plain tab-separated dictionary tables imported by `rime_ice.dict.yaml`. Its contributions join the existing quick-suggestion query as additional candidates; disabling the plugin releases the adapter index and stops contributions. No upstream Lua, scripts, YAML executable features or patches are evaluated.

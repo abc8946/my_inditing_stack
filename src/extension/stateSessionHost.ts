@@ -56,7 +56,7 @@ export interface StateSessionHostOptions {
   decorativePreview?: boolean;
   /** Called after the target editor accepted a commit (including R/C directives). */
   onCommitted?: (commit: CommitResult) => void;
-  queryQuickSuggestions?: (raw: string, tones?: number[]) => QuickSuggestionCandidate[];
+  queryQuickSuggestions?: (raw: string, tones?: number[]) => QuickSuggestionCandidate[] | Promise<QuickSuggestionCandidate[]>;
   captureQuickSuggestion?: (source: string, target: string) => void;
   getQuickSuggestions?: () => QuickSuggestion[];
   onShortcutGroupsChange?: (state: import("../kernel/shortcutGroups").ShortcutGroupsState) => void;
@@ -102,7 +102,7 @@ export class StateSessionHost implements vscode.Disposable {
 
     this.viewDisposables.push(
       view.webview.onDidReceiveMessage((message: unknown) => {
-        this.handleMessage(message);
+        void this.handleMessage(message);
       }),
       view.onDidDispose(() => {
         if (this.view === view) {
@@ -198,7 +198,7 @@ export class StateSessionHost implements vscode.Disposable {
     this.handleMessage(input);
   }
 
-  private handleMessage(input: unknown): void {
+  private async handleMessage(input: unknown): Promise<void> {
     if (!input || typeof input !== "object") {
       return;
     }
@@ -226,7 +226,7 @@ export class StateSessionHost implements vscode.Disposable {
       let error: string | undefined;
       try {
         const tones = Array.isArray(message.tones) ? message.tones.filter((tone): tone is number => Number.isInteger(tone) && tone >= 1 && tone <= 5) : undefined;
-        candidates = this.options.queryQuickSuggestions?.(message.raw, tones) ?? [];
+        candidates = (await this.options.queryQuickSuggestions?.(message.raw, tones)) ?? [];
       } catch (caught) { error = caught instanceof Error ? caught.message : String(caught); }
       void this.view?.webview.postMessage({ type: "quick-suggestions-result", requestId: message.requestId, candidates, ...(error ? { error } : {}) });
       return;
