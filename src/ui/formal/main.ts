@@ -98,7 +98,8 @@ async function boot(): Promise<void> {
 
     if (useV12) {
       const { mountV12Ui } = await import("./v12Ui");
-      await mountV12Ui(root, client, { showDevBar: true });
+      const previewUi = await mountV12Ui(root, client, { showDevBar: true });
+      (dev as { ui: unknown }).ui = previewUi;
       return;
     }
     const ui = await mountFormalUi(root, client);

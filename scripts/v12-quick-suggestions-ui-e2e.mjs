@@ -57,6 +57,41 @@ try {
   await page.keyboard.press("Control+z");
   await page.waitForTimeout(250);
   assert.equal(await page.evaluate(() => window.__stateFormalDev.runtime.text), "renshen", "one undo restores released Latin string");
+
+  // Host pushes captured bubbles: they render in a distinct lane, not as replacement anchors.
+  const laneInfo = await page.evaluate(() => {
+    const ui = window.__stateFormalDev.ui;
+    const client = window.__stateFormalDev.client;
+    window.__qsMove = null;
+    client.moveQuickSuggestion = (id, placement) => { window.__qsMove = [id, placement]; };
+    window.__qsRestore = null;
+    client.restoreQuickSuggestion = (id) => { window.__qsRestore = id; };
+    ui.quickEntries = [
+      { id: "captured-1", target: "妊娠", triggers: ["renshen"], origin: "auto", count: 3, enabled: true, row: 0, x: 12, color: "#55c6c0", createdAt: 1, updatedAt: 1 },
+      { id: "manual-2", target: "璀璨", triggers: ["cuican"], origin: "manual", count: 0, enabled: true, row: 1, x: 40, createdAt: 1, updatedAt: 1 },
+      { id: "hidden-3", target: "停用词", triggers: ["x"], origin: "auto", count: 1, enabled: false, row: 2, x: 0, createdAt: 1, updatedAt: 1 },
+    ];
+    ui.renderQuickLane(ui.currentView);
+    return { title: ui.functionPane.querySelector(".v12-quick-lane span")?.textContent, bubbles: [...ui.functionPane.querySelectorAll(".v12-quick-bubble")].map((b) => ({ text: b.textContent, id: b.dataset.quickSuggestion, row: b.dataset.row, border: b.style.borderStyle, color: b.style.color })) };
+  });
+  assert.equal(laneInfo.title, "◈ 快捷建议");
+  assert.deepEqual(laneInfo.bubbles.map((b) => b.text), ["✦ 妊娠", "＋ 璀璨"]);
+  assert.ok(laneInfo.bubbles.every((b) => b.border === "dashed"), "captured bubbles have independent dashed visual language");
+  assert.deepEqual(laneInfo.bubbles.map((b) => b.row), ["0", "1"]);
+  await page.locator(".v12-quick-bubble[data-quick-suggestion='captured-1']").click();
+  const moved = await page.evaluate(() => window.__qsMove);
+  assert.deepEqual(moved, ["captured-1", { row: 1, x: 12, color: "#55c6c0" }], "clicking quick bubble requests next row while retaining x/color");
+  // Simulate host re-broadcast after promotion to row 2.
+  const promoted = await page.evaluate(() => {
+    const ui = window.__stateFormalDev.ui;
+    ui.quickEntries = ui.quickEntries.map((e) => e.id === "captured-1" ? { ...e, row: 2 } : e);
+    ui.renderQuickLane(ui.currentView);
+    const bubble = ui.functionPane.querySelector(".v12-quick-bubble[data-quick-suggestion='captured-1']");
+    return { row: bubble.dataset.row, background: bubble.style.background, title: bubble.title };
+  });
+  assert.equal(promoted.row, "2");
+  assert.match(promoted.title, /第三行：具备高谬自动替换资格/);
+  assert.match(promoted.background, /rgba\(85, 198, 192, 0\.18\)/);
   console.log("quick suggestion UI E2E: passed");
   await context.close();
 } finally { await browser.close(); }
