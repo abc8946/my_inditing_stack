@@ -1,4 +1,5 @@
 import * as vscode from "vscode";
+import * as path from "node:path";
 import { InputStackSession, StateRuntime } from "../kernel";
 import { FormalSessionHost } from "./formalSessionHost";
 import {
@@ -26,6 +27,7 @@ import {
   type UiProfile,
 } from "./workspaceUiConfig";
 import { SettingsWebviewProvider } from "./settingsWebviewProvider";
+import { ShortcutGroupsStore } from "./shortcutGroupsStore";
 import { ReplacementSettingsProvider } from "./replacementSettingsProvider";
 import {
   readReplacementEditFile,
@@ -83,6 +85,8 @@ export async function activate(
   const stateCardPath = resolveStateCardPath();
   const workspaceFolder = vscode.workspace.workspaceFolders?.[0];
   const workspaceFolderPath = workspaceFolder?.uri.fsPath;
+  const shortcutGroups = new ShortcutGroupsStore(path.join(context.globalStorageUri.fsPath, "shortcut-groups.json"));
+  shortcutGroups.save(shortcutGroups.snapshot());
   const readUiConfig = () => loadWorkspaceUiConfig(workspaceFolderPath);
   const readDecorativePreviewEnabled = (): boolean =>
     vscode.workspace
@@ -108,6 +112,7 @@ export async function activate(
       queryQuickSuggestions: (raw, tones) => tracking.queryQuickSuggestions(raw, tones),
       captureQuickSuggestion: (source, target) => { tracking.captureQuickSuggestion(source, target); if (host instanceof StateSessionHost) host.postQuickSuggestions(); },
       getQuickSuggestions: () => tracking.quickSuggestions.snapshot().entries,
+      onShortcutGroupsChange: (state) => { shortcutGroups.save(state); },
       moveQuickSuggestion: (id, placement) => {
         const moved = tracking.quickSuggestions.setPlacement(id, placement) !== null;
         runtime?.setQuickSuggestionAutoTargets(tracking.quickSuggestions.autoReplaceTargets().map((entry) => entry.target));
@@ -251,7 +256,7 @@ export async function activate(
       runtime.setBubbleLayout(uiConfig.bubbleLayout);
       runtime.setImplicitMatchesEnabled(uiConfig.implicitMatchesEnabled);
       runtime.setHighMissAutoReplaceEnabled(uiConfig.highMissAutoReplaceEnabled);
-    runtime.setQuickSymbols(uiConfig.quickSymbols, uiConfig.quickSymbolCustomKeys);
+    runtime.setShortcutGroups(shortcutGroups.snapshot());
     runtime.setQuickSuggestionAutoTargets(tracking.quickSuggestions.autoReplaceTargets().map((entry) => entry.target));
     }
     host.notify();

@@ -26,6 +26,7 @@ export {
   isQuickSymbolKey,
 } from "./quickSymbols";
 export type { QuickSymbolKey, QuickSymbols } from "./quickSymbols";
+export * from "./shortcutGroups";
 export { normalizeVoiceNumbers, integerToChinese } from "./voiceNumbers";
 export type { VoiceNumberMode } from "./voiceNumbers";
 export { transformVoiceClosure } from "./voiceClosure";

@@ -33,6 +33,8 @@ export type KernelCommand =
   | { type: "set-implicit-matches-enabled"; enabled: boolean }
   | { type: "set-high-miss-auto-replace-enabled"; enabled: boolean }
   | { type: "set-quick-symbols"; quickSymbols: Record<string, unknown> }
+  | { type: "set-shortcut-groups"; state: unknown }
+  | { type: "cycle-shortcut-group"; direction: -1 | 1 }
   | { type: "set-voice-suite"; enabled: boolean; punctuation: "keep" | "clear"; numbers: "keep" | "chinese" }
   | { type: "set-bubble-entry-enabled"; identity: string; enabled: boolean }
   | { type: "confirm-replacement" }

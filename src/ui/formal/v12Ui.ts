@@ -2,6 +2,7 @@ import { buildEditorModel } from "../../projection/editorModel";
 import type { FormalView } from "../../projection/formalView";
 import type { CandidateQueueRow, ReplacementMatch } from "../../kernel";
 import { QUICK_SYMBOL_KEYS, type QuickSymbolKey } from "../../kernel/quickSymbols";
+import { shortcutGroupQueue, type ShortcutGroupsState } from "../../kernel/shortcutGroups";
 import Sortable from "sortablejs";
 import type { KernelClient, KernelCommand } from "./bridge/kernelClient";
 import { EditorSurface } from "./editor/editorSurface";
@@ -466,6 +467,7 @@ export class V12FormalUi {
   private renderShortcutBubbles(panel: HTMLElement, view: FormalView): void {
     panel.querySelectorAll(".v12-shortcut-layer").forEach((node) => node.remove());
     if (!this.isFullLayout()) return;
+    if (view.state.shortcutGroups) { this.renderShortcutGroupBubbles(panel, view, view.state.shortcutGroups); return; }
     // Persistent kaomoji bubbles cover only user-configured overrides.
     const items = this.shortcutItems(view, true);
     if (items.length === 0) return;
@@ -519,6 +521,37 @@ export class V12FormalUi {
       if (!placed) bubble.remove();
     }
     if (!layer.querySelector(".v12-shortcut-bubble")) layer.remove();
+  }
+
+  /** Global group bubbles: [dynamic gid first-option-content], active group highlighted. */
+  private renderShortcutGroupBubbles(panel: HTMLElement, view: FormalView, state: ShortcutGroupsState): void {
+    const layer = this.document.createElement("div");
+    layer.className = "v12-shortcut-layer v12-shortcut-group-layer";
+    layer.style.cssText = "position:absolute;inset:0;z-index:5;pointer-events:none";
+    panel.appendChild(layer);
+    const panelRect = panel.getBoundingClientRect();
+    const occupied: Array<Array<[number, number]>> = [[], [], []];
+    panel.querySelectorAll<HTMLElement>(":scope > .v12-bubble, :scope > .v12-quick-lane > .v12-quick-bubble").forEach((el) => {
+      const r = el.getBoundingClientRect();
+      occupied[Math.max(0, Math.min(2, Math.round((r.top - panelRect.top) / 22)))]!.push([r.left - panelRect.left, r.right - panelRect.left]);
+    });
+    for (const entry of shortcutGroupQueue(state)) {
+      const bubble = this.document.createElement("button");
+      bubble.type = "button"; bubble.tabIndex = -1;
+      bubble.className = `v12-shortcut-bubble v12-group-bubble${entry.active ? " is-active" : ""}`;
+      bubble.dataset.shortcutGroup = entry.group.id; bubble.dataset.gid = String(entry.gid);
+      bubble.textContent = `${entry.gid} ${entry.label}`;
+      bubble.title = `快捷字符组 ${entry.gid}${entry.active ? "（当前组）" : ""}：${entry.label}\\nCtrl+↑↓ 切换当前组`;
+      bubble.style.cssText = `position:absolute;display:inline-flex;align-items:center;height:20px;max-width:150px;padding:0 8px;box-sizing:border-box;border:1px solid ${entry.active ? "#ece8ff" : "#a39ae3"};border-radius:10px;background:${entry.active ? "rgba(128,112,214,.48)" : "rgba(128,112,214,.17)"};color:#f0ecff;font:10.5px/18px system-ui,'Microsoft YaHei UI',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;pointer-events:auto;box-shadow:${entry.active ? "0 0 0 1px rgba(236,232,255,.35),0 0 8px rgba(150,132,255,.4)" : "0 1px 4px rgba(0,0,0,.22)"}`;
+      bubble.addEventListener("click", (event) => { event.preventDefault(); event.stopPropagation(); this.dispatch({ type: "set-shortcut-groups", state: { ...state, activeId: entry.group.id } }); this.editor.focusEditor(); });
+      layer.appendChild(bubble);
+      const width = bubble.offsetWidth;
+      for (let row = 0; row < 3; row++) {
+        const ranges = occupied[row]!.sort((a, b) => a[0] - b[0]); let x = 8;
+        for (const [left, right] of ranges) { if (right + 6 <= x) continue; if (left - x >= width) break; x = right + 6; }
+        if (x + width <= panel.clientWidth - 6) { bubble.style.top = `${row * 22}px`; bubble.style.left = `${x}px`; occupied[row]!.push([x, x + width]); break; }
+      }
+    }
   }
 
   /** Guided mode reuses advanced template and exposes the full operation table on-panel. */
@@ -601,7 +634,8 @@ export class V12FormalUi {
     bar.replaceChildren();
     const lead = this.document.createElement("span");
     lead.className = "v12-ctrl-hint-lead";
-    lead.textContent = "按住 Ctrl";
+    const activeGroup = view.state.shortcutGroups ? shortcutGroupQueue(view.state.shortcutGroups).find((item) => item.active) : undefined;
+    lead.textContent = activeGroup ? `按住 Ctrl · 当前组 ${activeGroup.gid} ${activeGroup.label} · Ctrl+↑↓ 切换组` : "按住 Ctrl";
     bar.appendChild(lead);
     for (const item of items) {
       const chip = this.document.createElement("span");
@@ -1533,6 +1567,13 @@ export class V12FormalUi {
     const view = this.currentView;
     if (!view) return false;
     const key = event.key;
+    if (key === "ArrowDown" || key === "ArrowUp") {
+      event.preventDefault(); event.stopPropagation();
+      const groups = view.state.shortcutGroups;
+      if (groups) this.dispatch({ type: "cycle-shortcut-group", direction: key === "ArrowDown" ? 1 : -1 });
+      this.editor.focusEditor();
+      return true;
+    }
     if (key === "1" || key === "2" || key === "3" || key === "4") {
       event.preventDefault();
       event.stopPropagation();

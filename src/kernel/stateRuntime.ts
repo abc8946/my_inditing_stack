@@ -11,6 +11,7 @@ import { ReplacementIndex, scanPinyin } from "./scanner";
 import { registerStateMachineHandlers, STATE_HANDLER_IDS } from "./stateHandlers";
 import { tokenizeText } from "./tokenizer";
 import { customQuickSymbolKeys, normalizeQuickSymbolCustomKeys, normalizeQuickSymbols, type QuickSymbolKey, type QuickSymbols } from "./quickSymbols";
+import { createDefaultShortcutGroups, cycleShortcutGroup, effectiveShortcutSymbols, normalizeShortcutGroups, type ShortcutGroupsState } from "./shortcutGroups";
 import { expandDirectives } from "./directives";
 import { transformVoiceClosure, type VoicePunctuationMode } from "./voiceClosure";
 import type { VoiceNumberMode } from "./voiceNumbers";
@@ -188,6 +189,8 @@ export interface RuntimeSettings {
   quickSymbols: QuickSymbols;
   /** Keys explicitly customized in persistent workspace settings (not built-in defaults). */
   quickSymbolCustomKeys: QuickSymbolKey[];
+  /** Global shortcut character groups; quickSymbols is the effective active group mirror. */
+  shortcutGroups: ShortcutGroupsState;
   /** Explicit opt-in inside high-error mode; never auto-detected. */
   voiceSuiteEnabled: boolean;
   voicePunctuationMode: VoicePunctuationMode;
@@ -319,6 +322,9 @@ export class StateRuntime {
     this.containers = options.containers ?? [];
     this.cursor = options.cursor ?? 0;
     this.selectionAnchor = options.selectionAnchor ?? null;
+    const initialShortcutGroups = options.settings?.shortcutGroups
+      ? normalizeShortcutGroups(options.settings.shortcutGroups)
+      : createDefaultShortcutGroups(options.settings?.quickSymbols ?? undefined);
     this.settings = {
       entryReplaceEnabled: options.settings?.entryReplaceEnabled ?? true,
       // Match the existing extension/UI default; callers can still set false.
@@ -350,7 +356,8 @@ export class StateRuntime {
       implicitMatchesEnabled: options.settings?.implicitMatchesEnabled ?? true,
       highMissAutoReplaceEnabled:
         options.settings?.highMissAutoReplaceEnabled ?? true,
-      quickSymbols: normalizeQuickSymbols(options.settings?.quickSymbols),
+      quickSymbols: effectiveShortcutSymbols(initialShortcutGroups),
+      shortcutGroups: initialShortcutGroups,
       quickSymbolCustomKeys: options.settings?.quickSymbolCustomKeys
         ? normalizeQuickSymbolCustomKeys(options.settings.quickSymbolCustomKeys)
         : customQuickSymbolKeys(options.settings?.quickSymbols),
@@ -684,6 +691,22 @@ export class StateRuntime {
     this.settings.quickSymbolCustomKeys = customKeys === undefined
       ? customQuickSymbolKeys(symbols)
       : normalizeQuickSymbolCustomKeys(customKeys);
+  }
+
+  setShortcutGroups(input: unknown): void {
+    this.settings.shortcutGroups = normalizeShortcutGroups(input);
+    this.settings.quickSymbols = effectiveShortcutSymbols(this.settings.shortcutGroups);
+    this.settings.quickSymbolCustomKeys = [];
+    this.rescan();
+  }
+
+  cycleShortcutGroup(direction: -1 | 1): boolean {
+    const next = cycleShortcutGroup(this.settings.shortcutGroups, direction);
+    if (next === this.settings.shortcutGroups) return false;
+    this.settings.shortcutGroups = next;
+    this.settings.quickSymbols = effectiveShortcutSymbols(next);
+    this.rescan();
+    return true;
   }
 
   setVoiceSuite(settings: { enabled?: boolean; punctuation?: VoicePunctuationMode; numbers?: VoiceNumberMode }): void {

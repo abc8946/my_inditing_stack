@@ -134,6 +134,7 @@ export function createStateFormalView(
     highMissAutoReplaceEnabled: runtime.settings.highMissAutoReplaceEnabled,
     quickSymbols: { ...runtime.settings.quickSymbols },
     quickSymbolCustomKeys: [...runtime.settings.quickSymbolCustomKeys],
+    shortcutGroups: runtime.settings.shortcutGroups,
     bubbleEntries: runtime.getBubbleEntries().map((entry) => ({
       ...entry,
       targets: [...entry.targets],

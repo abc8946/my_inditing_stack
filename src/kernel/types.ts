@@ -192,6 +192,8 @@ export interface SessionState {
   quickSymbols?: Readonly<Record<string, string>>;
   /** Shortcut keys explicitly configured by the user; built-in defaults are not included. */
   quickSymbolCustomKeys?: readonly string[];
+  /** Global shortcut groups and their dynamic queue projection. */
+  shortcutGroups?: import("./shortcutGroups").ShortcutGroupsState;
   bubbleEntries?: readonly BubbleEntryInfo[];
   managedActivation?: boolean;
   appendTrailingNewline: boolean;

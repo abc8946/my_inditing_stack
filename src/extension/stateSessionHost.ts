@@ -59,6 +59,7 @@ export interface StateSessionHostOptions {
   queryQuickSuggestions?: (raw: string, tones?: number[]) => QuickSuggestionCandidate[];
   captureQuickSuggestion?: (source: string, target: string) => void;
   getQuickSuggestions?: () => QuickSuggestion[];
+  onShortcutGroupsChange?: (state: import("../kernel/shortcutGroups").ShortcutGroupsState) => void;
   moveQuickSuggestion?: (id: string, placement: { row: 0 | 1 | 2; x?: number; color?: string }) => boolean;
   restoreQuickSuggestion?: (id: string) => boolean;
   trashQuickSuggestion?: (id: string) => boolean;
@@ -363,6 +364,9 @@ export class StateSessionHost implements vscode.Disposable {
         aliasDefaults: { ...this.runtime.settings.aliasDefaults },
         pinnedAliases: [...this.runtime.settings.pinnedAliases],
       });
+    }
+    if (command.type === "set-shortcut-groups" || command.type === "cycle-shortcut-group") {
+      this.options.onShortcutGroupsChange?.(this.runtime.settings.shortcutGroups);
     }
     if (
       command.type === "set-bubble-layout" ||

@@ -142,6 +142,12 @@ export function applyStateKernelCommand(
     case "set-quick-symbols":
       runtime.setQuickSymbols(command.quickSymbols);
       return {};
+    case "set-shortcut-groups":
+      runtime.setShortcutGroups(command.state);
+      return {};
+    case "cycle-shortcut-group":
+      runtime.cycleShortcutGroup(command.direction);
+      return {};
     case "set-voice-suite":
       runtime.setVoiceSuite({ enabled: command.enabled, punctuation: command.punctuation, numbers: command.numbers });
       return {};
