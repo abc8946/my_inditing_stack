@@ -90,3 +90,12 @@ SOFTWARE.
 - Modifications: none. These raw source tables are currently vendored for open-lexicon intake only; no runtime index has yet been generated from them.
 - Upstream README states the data is assembled from Unihan pinyin fields; original upstream licensing and attribution are retained.
 - Full audit and optional recommendation list: docs/LEXICON-CATALOG.md and docs/lexicon-catalog.json.
+
+## iDvel/rime-ice (雾凇拼音) — bundled optional GPL-3.0-only lexicon archive
+
+- Source: https://github.com/iDvel/rime-ice
+- Pinned commit: 1b6b7d8f02889df9a7fb17e6597bcb4b3835c8f9
+- Distributed file: resources/lexicon-packs/rime-ice/upstream.tar.gz (unmodified upstream source archive; 16,786,446 bytes; SHA256 AD55A020D6DE3D3A4CD26FA4411B6C7D546865A14D952F14F1C848E77C71D672).
+- Upstream README license declaration: GPL-3.0 (only). Full GNU GPLv3 text is bundled at resources/lexicon-packs/rime-ice/LICENSE. The original upstream README and Credits are bundled unmodified alongside it.
+- Modifications: none. The archive is packaged as an optional, default-disabled plugin. First-stage integration does not execute Lua or other upstream code and does not yet contribute candidates. The AGPL-3.0-only extension and this GPL-3.0-only plugin are distributed together with upstream notices retained; the plugin is not relicensed. See resources/lexicon-packs/rime-ice/NOTICE.md. This notice is not legal advice.
+- Mixed sources: upstream others/docs/Credits.md credits Unihan (Unicode License V3), rime-essay-simp (LGPL-3.0), THUOCL (MIT), Tencent word vectors (CC BY 3.0), melt_eng (Apache-2.0), rime-radical-pinyin and individual Lua authors under GPL-3.0/MIT/LGPL-3.0 as listed inside the untouched archive. Those components retain their own notices and licenses.

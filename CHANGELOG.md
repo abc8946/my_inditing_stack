@@ -1,5 +1,14 @@
 # 更新日志
 
+## 0.12.0 — 1970-01-01
+
+### 雾凇拼音原样内置为可选词库插件（整合第一阶段）
+
+- 固定 iDvel/rime-ice 提交 `1b6b7d8f02889df9a7fb17e6597bcb4b3835c8f9`，原样收入其 GitHub 源码归档 `upstream.tar.gz`（16,786,446 bytes，SHA256 `AD55A020D6DE3D3A4CD26FA4411B6C7D546865A14D952F14F1C848E77C71D672`），不裁剪、不改写；保留完整 GPLv3、README、Credits.md 与详细 NOTICE。
+- 新增 `resources/lexicon-packs/rime-ice/pack.json` 固定版本清单与严格 manifest 校验；全局 preferences 新增 `lexiconPlugins`（缺省关闭），设置页显示可选词库插件复选框并写全局启用状态。
+- 新增 fail-closed 贡献注册表：未显式启用的 provider 永不查询；启用后异步查询、去重、限制结果数、隔离错误并支持 abort；输出仅接受 source 与 provider id 一致的候选。第一阶段尚未注册实际 rime-ice 词典适配器，因此启用只记录偏好/允许后续适配，尚不贡献候选。
+- 明确混合许可：雾凇项目声明 GPL-3.0-only，但归档内 Credits 指向 Unicode、LGPL、MIT、Apache、CC BY 3.0、GPL 等不同来源；整包原样保留其声明，不宣称整个归档是单一 GPL。扩展保持 AGPL-3.0-only，不重许可上游。
+
 ## 0.11.0 — 1970-01-01
 
 ### 全局快捷字符组与个人偏好（第一版）

@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "rime-ice",
+  "title": "雾凇拼音（雾凇词库）",
+  "kind": "general-lexicon",
+  "version": "1b6b7d8",
+  "upstream": "https://github.com/iDvel/rime-ice",
+  "commit": "1b6b7d8f02889df9a7fb17e6597bcb4b3835c8f9",
+  "archive": "upstream.tar.gz",
+  "archiveBytes": 16786446,
+  "archiveSha256": "ad55a020d6de3d3a4cd26fa4411b6c7d546865a14d952f14f1c848e77c71d672",
+  "license": "GPL-3.0-only (upstream project); includes other-licensed files listed in UPSTREAM-CREDITS.md",
+  "bundled": true,
+  "enabledByDefault": false,
+  "adapter": "rime-ice-v1",
+  "sourceUnmodified": true,
+  "runtimeBoundary": "First stage ships and verifies the untouched archive as an opt-in plugin. Do not execute upstream Lua or patches. Candidate table indexing/adaptation is not yet enabled in this stage."
+}

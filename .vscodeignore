@@ -25,3 +25,4 @@ dist/assets/testUi-*
 dist/**/*.map
 
 third_party/**
+!resources/lexicon-packs/**

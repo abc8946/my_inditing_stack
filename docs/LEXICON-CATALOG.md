@@ -136,3 +136,10 @@
 6. **专业领域词库先用户导入**：不把未知来源的医法工术语表冒充开源内置数据。
 
 机器可读的同类清单见 `docs/lexicon-catalog.json`。
+
+## 六、0.12.0 状态更新：雾凇拼音已内置为可选插件
+
+- iDvel/rime-ice 已固定提交 `1b6b7d8f02889df9a7fb17e6597bcb4b3835c8f9` 原样打包在 `resources/lexicon-packs/rime-ice/upstream.tar.gz`，未裁剪、未修改；不再只是“建议自行安装”。
+- 归档 SHA256 `AD55A020D6DE3D3A4CD26FA4411B6C7D546865A14D952F14F1C848E77C71D672`，16,786,446 bytes；VSIX 0.12.0 为 18,018,794 bytes，包内归档哈希与原件一致。
+- 默认停用，全局 preferences.lexiconPlugins 记录启用；本阶段只完成内置插件清单、设置页开关、许可归属与 fail-closed 候选贡献注册表。实际解析雾凇词表的 adapter 尚未接入，因此启用尚不会贡献候选。
+- 上游 README 声明 GPL-3.0-only，但 Credits 明确包含 Unicode/LGPL/MIT/Apache/CC BY 3.0 等混合来源；完整归档、LICENSE、README、Credits 与 NOTICE 均保留，不宣称整库为单一 GPL。

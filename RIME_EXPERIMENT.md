@@ -201,3 +201,9 @@
 - SettingsWebviewProvider：全局组编辑器（标签、8键、新建、复制、恢复默认、删除、保存）；单测验证脚本可编译及 save-groups 消息落全局回调。
 - preferences.json：GlobalPreferencesStore 原子写；profile/编辑删除等全局覆盖；语音与捕获通过 dataset 初始注入/save-global-preferences 回写；legacy.*Imported 标记控制旧 localStorage 一次性导入。
 - E2E：groups:v12 6场景、hotkeys:v12 22 checks、scenarios:final 11场景、settings-groups-ui 1项、全量35文件434项、typecheck。旧 modes:v12 不再适用。已知：真实 VS Code 安装环境偏好/设置保存与多窗口监听未人工验证。
+
+## 0.12.0 雾凇拼音原样内置可选插件（第一阶段）
+- 下载 codeload 固定提交归档 upstream.tar.gz，实测16,786,446 bytes，SHA256 AD55A020D6DE3D3A4CD26FA4411B6C7D546865A14D952F14F1C848E77C71D672。tar列表206项；上游README许可证节 GPL-3.0 only；独立 Credits 列 Unihan/essay/THUOCL/Tencent/melt/radical等混合许可，完整归档与声明保留。
+- pack.json schema1；manifest parser 校验 pinned40位hex、archive大小/hash格式、bundled true/default disabled/unmodified/adapter；GlobalPreferences.lexiconPlugins 缺省{}、值仅显式true启用；设置页列出并写全局。
+- LexiconPluginRegistry 仅对 enabled=true 的 providers 调用 query；Promise.allSettled隔离失败；过滤spoofed source和重复，尊重limit；abort返回[]。实际rime-ice Provider未实现，启用暂不贡献候选（目标未完成）。
+- pnpm typecheck；37文件444项单测；VSIX 18,018,794 bytes，内含归档与原SHA一致，已本地安装0.12.0。
