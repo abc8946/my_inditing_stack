@@ -104,6 +104,8 @@ export async function activate(
     });
     host = new StateSessionHost(runtime, targetTracker, {
       stateCardPath,
+      queryQuickSuggestions: (raw, tones) => tracking.queryQuickSuggestions(raw, tones),
+      captureQuickSuggestion: (source, target) => { tracking.captureQuickSuggestion(source, target); },
       onCommitted: (commit) => {
         const written = targetTracker.lastCommit;
         if (written) {

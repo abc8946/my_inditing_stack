@@ -1,5 +1,6 @@
 import type { BackspaceSuite, EditMode, ErrorMode, StateUnit } from "../../../kernel";
 import type { FormalView } from "../../../projection/formalView";
+import type { QuickSuggestionCandidate } from "../../../quickSuggestions/query";
 
 export type KernelCommand =
   | { type: "adopt-text"; text: string; start: number; end: number }
@@ -63,5 +64,8 @@ export interface KernelClient {
   getDebugStateCard?: () => unknown;
   /** Copy the current debug state card; VS Code delegates to the host clipboard. */
   copyStateCard?: () => Promise<boolean>;
+  /** Host-only lazy lexicon query; undefined in pure browser/dev harness. */
+  queryQuickSuggestions?: (raw: string, tones?: number[]) => Promise<QuickSuggestionCandidate[]>;
+  captureQuickSuggestion?: (source: string, target: string) => void;
   dispose(): void;
 }

@@ -1,5 +1,6 @@
 import type { KernelCommand } from "../ui/formal/bridge/kernelClient";
 import type { FormalView } from "../projection/formalView";
+import type { QuickSuggestionCandidate } from "../quickSuggestions/query";
 
 export type WebviewToHostMessage =
   | { type: "ready"; focused?: boolean }
@@ -8,9 +9,12 @@ export type WebviewToHostMessage =
   | { type: "move-active-line"; direction: -1 | 1 }
   | { type: "move-target-cursor"; direction: -1 | 1; select: boolean }
   | { type: "set-ui-profile"; profile: "novice" | "advanced" }
-  | { type: "copy-state-card" };
+  | { type: "copy-state-card" }
+  | { type: "quick-suggestions-query"; requestId: number; raw: string; tones?: number[] }
+  | { type: "quick-suggestions-capture"; source: string; target: string };
 
 export type HostToWebviewMessage =
   | { type: "view"; view: FormalView }
   | { type: "error"; message: string }
-  | { type: "state-card-copied"; ok: boolean; error?: string };
+  | { type: "state-card-copied"; ok: boolean; error?: string }
+  | { type: "quick-suggestions-result"; requestId: number; candidates: QuickSuggestionCandidate[]; error?: string };

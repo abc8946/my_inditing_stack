@@ -7,6 +7,7 @@ import { createStateCard } from "../projection/stateCard";
 import { createStateFormalView } from "../projection/stateView";
 import type { FormalView } from "../projection/formalView";
 import type { KernelCommand } from "../ui/formal/bridge/kernelClient";
+import type { QuickSuggestionCandidate } from "../quickSuggestions/query";
 import type { HostToWebviewMessage } from "./messages";
 import { moveActiveLineInEditor, moveTargetCursorInEditor } from "./activeLineMove";
 import {
@@ -22,6 +23,11 @@ interface WebviewMessage {
   select?: unknown;
   profile?: unknown;
   focused?: unknown;
+  requestId?: unknown;
+  raw?: unknown;
+  tones?: unknown;
+  source?: unknown;
+  target?: unknown;
 }
 
 export interface StateSessionHostOptions {
@@ -44,6 +50,8 @@ export interface StateSessionHostOptions {
   decorativePreview?: boolean;
   /** Called after the target editor accepted a commit (including R/C directives). */
   onCommitted?: (commit: CommitResult) => void;
+  queryQuickSuggestions?: (raw: string, tones?: number[]) => QuickSuggestionCandidate[];
+  captureQuickSuggestion?: (source: string, target: string) => void;
 }
 
 /**
@@ -198,6 +206,20 @@ export class StateSessionHost implements vscode.Disposable {
     }
     if (message.type === "copy-state-card") {
       void this.copyStateCardToClipboard();
+      return;
+    }
+    if (message.type === "quick-suggestions-query" && typeof message.requestId === "number" && typeof message.raw === "string") {
+      let candidates: QuickSuggestionCandidate[] = [];
+      let error: string | undefined;
+      try {
+        const tones = Array.isArray(message.tones) ? message.tones.filter((tone): tone is number => Number.isInteger(tone) && tone >= 1 && tone <= 5) : undefined;
+        candidates = this.options.queryQuickSuggestions?.(message.raw, tones) ?? [];
+      } catch (caught) { error = caught instanceof Error ? caught.message : String(caught); }
+      void this.view?.webview.postMessage({ type: "quick-suggestions-result", requestId: message.requestId, candidates, ...(error ? { error } : {}) });
+      return;
+    }
+    if (message.type === "quick-suggestions-capture" && typeof message.source === "string" && typeof message.target === "string") {
+      this.options.captureQuickSuggestion?.(message.source, message.target);
       return;
     }
     if (message.type === "move-active-line") {

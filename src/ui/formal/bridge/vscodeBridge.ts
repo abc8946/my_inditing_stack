@@ -1,5 +1,6 @@
 import type { HostToWebviewMessage } from "../../../extension/messages";
 import type { FormalView } from "../../../projection/formalView";
+import type { QuickSuggestionCandidate } from "../../../quickSuggestions/query";
 import type { KernelClient, KernelCommand } from "./kernelClient";
 
 interface VsCodeApi {
@@ -25,6 +26,8 @@ export class VscodeBridge implements KernelClient {
   private initialResolver: ((view: FormalView) => void) | null = null;
   private copyResolver: ((ok: boolean) => void) | null = null;
   private copyTimer: number | null = null;
+  private readonly quickQueries = new Map<number, (candidates: QuickSuggestionCandidate[]) => void>();
+  private quickQuerySequence = 0;
 
   constructor() {
     const api = acquireApi();
@@ -56,6 +59,19 @@ export class VscodeBridge implements KernelClient {
 
   send(command: KernelCommand): void {
     this.api.postMessage({ type: "command", command });
+  }
+
+  queryQuickSuggestions(raw: string, tones?: number[]): Promise<QuickSuggestionCandidate[]> {
+    const requestId = ++this.quickQuerySequence;
+    return new Promise((resolve) => {
+      const timer = window.setTimeout(() => { this.quickQueries.delete(requestId); resolve([]); }, 4000);
+      this.quickQueries.set(requestId, (candidates) => { window.clearTimeout(timer); resolve(candidates); });
+      this.api.postMessage({ type: "quick-suggestions-query", requestId, raw, ...(tones ? { tones } : {}) });
+    });
+  }
+
+  captureQuickSuggestion(source: string, target: string): void {
+    this.api.postMessage({ type: "quick-suggestions-capture", source, target });
   }
 
   moveActiveLine(direction: -1 | 1): void {
@@ -115,6 +131,12 @@ export class VscodeBridge implements KernelClient {
       this.finishCopy(message.ok === true);
       return;
     }
+    if (message.type === "quick-suggestions-result") {
+      const resolve = this.quickQueries.get(message.requestId);
+      this.quickQueries.delete(message.requestId);
+      resolve?.(message.candidates ?? []);
+      return;
+    }
     if (message.type !== "view") {
       return;
     }
@@ -125,6 +147,7 @@ export class VscodeBridge implements KernelClient {
     }
     const resolve = this.initialResolver;
     this.initialResolver = null;
+    this.quickQueries.clear();
     resolve?.(message.view);
   };
 
