@@ -130,7 +130,7 @@ export class SettingsWebviewProvider
 </style>
 </head>
 <body>
-  <h2>文本创作输入栈 · 工作区设置</h2>
+  <h2>输入栈 · 工作区设置</h2>
   <div class="path">${esc(WORKSPACE_UI_CONFIG_PATH)}</div>
   <form id="form">
     <div class="group">
@@ -139,50 +139,50 @@ export class SettingsWebviewProvider
         <option value="novice-full"${value(config.profile, "novice-full")}>新手完整模式</option>
         <option value="advanced"${value(config.profile, "advanced")}>进阶模式</option>
       </select></div>
-      <div class="hint">修改后立即生效，也会同步到输入栈里的布局切换按钮。</div>
+      <div class="hint">选择输入栈的显示方式。保存后立即生效，输入栈顶部的模式按钮也会同步。</div>
       <div class="row"><label for="editMode">移动粒度</label><select id="editMode" name="editMode">
         <option value="character"${value(config.editMode, "character")}>字符（按单字移动）</option>
         <option value="token"${value(config.editMode, "token")}>Token（按词移动）</option>
       </select></div>
-      <div class="hint">Ctrl+←/→ 临时切换移动单位；Shift+←/→ 始终按字符选择。</div>
-      <div class="row"><label for="errorMode">错误模式</label><select id="errorMode" name="errorMode">
-        <option value="normal"${value(config.errorMode, "normal")}>普通模式</option>
-        <option value="high"${value(config.errorMode, "high")}>高谬模式（红色）</option>
+      <div class="hint">决定按一次左／右键移动多少：选“字符”逐字移动，选“词”按完整词移动。Ctrl+←/→ 可临时改用词单位；Shift+←/→ 始终逐字选择。</div>
+      <div class="row"><label for="errorMode">待核对词标记</label><select id="errorMode" name="errorMode">
+        <option value="normal"${value(config.errorMode, "normal")}>不标记</option>
+        <option value="high"${value(config.errorMode, "high")}>红色标记不确定的词</option>
       </select></div>
-      <div class="hint">高谬模式用红色标出待检查的文字；普通模式不显示。</div>
-      <div class="row"><label for="backspaceSuite">删除粒度</label><select id="backspaceSuite" name="backspaceSuite">
-        <option value="character"${value(config.backspaceSuite, "character")}>字符（Backspace / Delete）</option>
-        <option value="token-boundary"${value(config.backspaceSuite, "token-boundary")}>Token（Backspace / Delete）</option>
+      <div class="hint">开启后，输入栈会用红色标出可能需要替换或核对的词，并允许选定后再检查。选择“不标记”时只显示普通输入内容。</div>
+      <div class="row"><label for="backspaceSuite">一次删除多少</label><select id="backspaceSuite" name="backspaceSuite">
+        <option value="character"${value(config.backspaceSuite, "character")}>一个字符（Backspace / Delete）</option>
+        <option value="token-boundary"${value(config.backspaceSuite, "token-boundary")}>一个词（Backspace / Delete）</option>
       </select></div>
       <div class="check-row">
         <input id="deletionFollowsMovement" name="deletionFollowsMovement" type="checkbox"${checked(config.deletionFollowsMovement)} />
-        <label for="deletionFollowsMovement">删除粒度跟随移动粒度（默认联动）<br><span class="check-hint">开启时 F2 / 字符·Token 同时改变移动和删除；关闭后用上面的删除粒度，二者互不影响。Ctrl+Backspace/Delete 始终临时反转当前删除粒度。</span></label>
+        <label for="deletionFollowsMovement">删除和移动使用同一粒度<br><span class="check-hint">打开后，改变“移动粒度”也会同时改变一次删除的范围。关闭后，移动和删除分别由上面的选项控制。Ctrl+Backspace 或 Ctrl+Delete 会临时按相反的粒度删除。</span></label>
       </div>
-      <div class="hint">快捷颜文字组已迁到独立的「快捷字符组」视图；词库插件在「词库插件」视图。它们都是全局设置，不会写入工作区文件。</div>
+      <div class="hint">快捷字符组和词库插件已移到左侧独立的全局视图，当前文件夹的设置不控制它们。</div>
     </div>
     <div class="group">
       <div class="check-row">
         <input id="entryReplaceEnabled" name="entryReplaceEnabled" type="checkbox"${checked(config.entryReplaceEnabled)} />
-        <label for="entryReplaceEnabled">Token 模式输入时替换当前 token<br><span class="check-hint">开启后在 Token 模式的首个输入会替换整个 token；默认关闭，更安全。</span></label>
+        <label for="entryReplaceEnabled">开始输入时替换光标所在的整个词<br><span class="check-hint">仅在“移动粒度”为词时生效：打开后，输入第一个字符就会替换整个词。默认关闭，避免误删。</span></label>
       </div>
       <div class="check-row">
         <input id="tailProtectionEnabled" name="tailProtectionEnabled" type="checkbox"${checked(config.tailProtectionEnabled)} />
-        <label for="tailProtectionEnabled">旧版末尾四字保护（兼容开关，默认关闭）<br><span class="check-hint">仅用于需要旧版淡紫虚线与末尾单字 Token 的用户；默认按完整词语着色和分词。</span></label>
+        <label for="tailProtectionEnabled">保留旧版末尾四字的分词方式（兼容选项）<br><span class="check-hint">仅在需要兼容旧版显示时打开：末尾四个字会使用旧版淡紫虚线并把最后一个字单独分词。新用户建议保持关闭。</span></label>
       </div>
       <div class="check-row">
         <input id="implicitMatchesEnabled" name="implicitMatchesEnabled" type="checkbox"${checked(config.implicitMatchesEnabled)} />
-        <label for="implicitMatchesEnabled">允许隐式匹配项生效<br><span class="check-hint">默认打开。替换配置中带 _ 的条目可以不上屏也生效；不带 _ 的显式条目仍需放到气泡。</span></label>
+        <label for="implicitMatchesEnabled">允许带下划线 _ 的词条自动替换<br><span class="check-hint">打开后，替换配置里以 _ 开头的词条不必放进气泡，输入对应拼音时也能使用。没有下划线的词条仍需拖进气泡栏才生效。</span></label>
       </div>
       <div class="check-row">
         <input id="highMissAutoReplaceEnabled" name="highMissAutoReplaceEnabled" type="checkbox"${checked(config.highMissAutoReplaceEnabled)} />
-        <label for="highMissAutoReplaceEnabled">高谬窗口正常结束时自动替换<br><span class="check-hint">默认打开。仅进阶模式第三行气泡参与；Space 正常结束触发，Enter 不触发；右键气泡可撤销最近一次。</span></label>
+        <label for="highMissAutoReplaceEnabled">按空格完成输入时，自动采用第三排的建议词<br><span class="check-hint">打开后，快捷建议气泡放到第三排时，按空格结束当前输入会自动替换；按 Enter 写入不会自动替换。右键气泡可以撤销最近一次自动替换。</span></label>
       </div>
     </div>
     <button type="submit">保存设置</button>
-    <button type="button" id="defaults" class="secondary">恢复默认值（仍需保存）</button>
+    <button type="button" id="defaults" class="secondary">填回默认值（仍需保存）</button>
     <div id="status" role="status"></div>
   </form>
-  <div class="note">替换词条、候选和气泡颜色在左侧「替换配置」中编辑；本页只管理输入方式和显示。保存后立即生效。</div>
+  <div class="note">本页保存当前位置的输入方式和显示设置。替换词条、候选和气泡颜色请在左侧“替换配置”中修改。保存后立即生效。</div>
   <script nonce="${nonce}">
     (function () {
       const vscode = acquireVsCodeApi();

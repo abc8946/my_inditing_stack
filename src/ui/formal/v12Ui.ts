@@ -183,7 +183,7 @@ export class V12FormalUi {
     this.topEl = this.document.createElement("div");
     this.topEl.className = "app-top hint-bar";
     this.topEl.innerHTML =
-      '<span class="hint-prefix">提示</span><span class="top-note"><b>Ctrl</b> 翻转单位 · <b>Shift</b> 永远选字符 · <b>Ctrl+Shift</b> 抓取 Token · <b>Enter</b> 出栈 · <b>Alt+A/D</b> 保留 · <b>F4 / Shift+F4 / F7</b> 替换（可选）</span>';
+      '<span class="hint-prefix">提示</span><span class="top-note"><b>Ctrl</b> 临时按词移动 · <b>Shift</b> 逐字选择 · <b>Enter</b> 写入编辑器 · <b>Alt+↑/↓</b> 移动外部编辑器当前行 · <b>F4 / F7</b> 可替换候选项</span>';
     this.appEl.append(this.topEl);
 
     this.editorHost = this.document.createElement("div");
@@ -606,10 +606,10 @@ export class V12FormalUi {
     if (!this.isGuidedLayout()) return;
     const rows: Array<[string, string]> = [
       ["移动单位", "F2：字符／Token"],
-      ["普通／高谬", "F3：标出不确定用词"],
+      ["待核对词标记", "F3：开启／关闭红色标记"],
       ["替换选词", "Tab → Enter；候选内 Tab／Enter／Esc"],
       ["快捷建议", "数字 1–4 选词 · 逗号翻组 · Esc 关闭"],
-      ["确认写入", "Enter 出栈；Ctrl+Z 撤销"],
+      ["写入编辑器", "Enter 写入；Ctrl+Z 撤销"],
       ["气泡管理", "↹ 气泡 → Enter 操作；Esc 返回"],
     ];
     const table = this.document.createElement("div");
@@ -754,7 +754,7 @@ export class V12FormalUi {
     bubble.dataset.quickSuggestion = entry.id;
     bubble.dataset.row = String(entry.row);
     bubble.textContent = `${entry.origin === "auto" ? "✦" : entry.origin === "manual" ? "＋" : "◈"} ${entry.target}`;
-    bubble.title = `快捷建议气泡：${entry.target}\n来源：${entry.origin} · 使用 ${entry.count} 次 · ${entry.row === 2 ? "第三行：具备高谬自动替换资格" : `第${entry.row + 1}行：仅快捷建议`}\n点击：第一行 → 第二行 → 第三行循环；第三行才参与高谬自动替换`;
+    bubble.title = `快捷建议气泡：${entry.target}\n来源：${entry.origin} · 使用 ${entry.count} 次 · ${entry.row === 2 ? "第三行：结束输入时会自动替换" : `第${entry.row + 1}行：仅快捷建议`}\n点击后依次切换到下一行；只有放到第三行才会在按空格结束时自动替换`;
     bubble.style.cssText = `flex:none;cursor:pointer;border:1px dashed #55c6c0;border-radius:14px;background:${entry.row === 2 ? "rgba(85,198,192,.18)" : "rgba(85,198,192,.09)"};color:#b7f0eb;padding:2px 9px;font:11px system-ui,'Microsoft YaHei UI',sans-serif`;
     bubble.addEventListener("click", (event) => {
       event.preventDefault();
@@ -807,13 +807,13 @@ export class V12FormalUi {
     const fenceState = view.state.fence?.state ?? null;
     const badge =
       fenceState === "open"
-        ? '<span class="v12-state-badge open">高谬 · 开放期</span>'
+        ? '<span class="v12-state-badge open">核对标记 · 编辑中</span>'
         : fenceState === "window"
-          ? '<span class="v12-state-badge window">高谬 · 窗口期</span>'
+          ? '<span class="v12-state-badge window">核对标记 · 待确认</span>'
           : view.state.errorMode === "high"
-            ? '<span class="v12-state-badge high">高谬 · 未开围栏</span>'
+            ? '<span class="v12-state-badge high">核对标记 · 已开启</span>'
             : "";
-    this.topEl.innerHTML = `<span class="hint-prefix">提示</span>${badge}<span class="top-note"><b>Ctrl</b> 切换移动单位 · <b>Shift</b> 字符选择 · <b>Tab</b> 替换 · <b>↑/↓</b> 移动目标编辑器 · <b>Enter</b> 出栈 · 更多见「帮助 ?」</span><button class="v12-layout-btn" type="button" data-action="set-layout" data-value="advanced" title="切换到进阶模式">进阶模式</button>`;
+    this.topEl.innerHTML = `<span class="hint-prefix">提示</span>${badge}<span class="top-note"><b>↑/↓</b> 跳到上一／下一行行首 · <b>Ctrl+←/→</b> 临时按词移动 · <b>Tab</b> 打开替换 · <b>Enter</b> 写入编辑器 · <b>Alt+↑/↓</b> 移动外部编辑器 · 更多见“帮助”</span><button class="v12-layout-btn" type="button" data-action="set-layout" data-value="advanced" title="切换到进阶模式">进阶模式</button>`;
   }
 
   private renderCandidatePane(view: FormalView): void {
@@ -852,12 +852,12 @@ export class V12FormalUi {
 
   private suiteButtons(view: FormalView): string {
     const characterActive = view.state.editMode === "character";
-    return `<button class="seg-item ${characterActive ? "active" : ""}" type="button" role="radio" aria-checked="${characterActive}" tabindex="${characterActive ? 0 : -1}" data-action="set-edit-mode" data-value="character" title="字符：逐字移动（F2 切换）">字符</button><button class="seg-item ${!characterActive ? "active" : ""}" type="button" role="radio" aria-checked="${!characterActive}" tabindex="${!characterActive ? 0 : -1}" data-action="set-edit-mode" data-value="token" title="Token：按词移动（F2 切换）">Token</button>`;
+    return `<button class="seg-item ${characterActive ? "active" : ""}" type="button" role="radio" aria-checked="${characterActive}" tabindex="${characterActive ? 0 : -1}" data-action="set-edit-mode" data-value="character" title="逐字移动（F2 切换）">字符</button><button class="seg-item ${!characterActive ? "active" : ""}" type="button" role="radio" aria-checked="${!characterActive}" tabindex="${!characterActive ? 0 : -1}" data-action="set-edit-mode" data-value="token" title="按完整词语移动（F2 切换）">按词</button>`;
   }
 
   private errorButtons(view: FormalView): string {
     const normalActive = view.state.errorMode === "normal";
-    return `<button class="seg-item ${normalActive ? "active lav" : ""}" type="button" role="radio" aria-checked="${normalActive}" tabindex="${normalActive ? 0 : -1}" data-action="set-error-mode" data-value="normal" title="普通模式：不做高谬检查（F3 切换）">普通</button><button class="seg-item high-red ${!normalActive ? "active high-red" : ""}" type="button" role="radio" aria-checked="${!normalActive}" tabindex="${!normalActive ? 0 : -1}" data-action="set-error-mode" data-value="high" title="高谬模式：红色标出待检查的文字（F3 切换）">高谬</button>`;
+    return `<button class="seg-item ${normalActive ? "active lav" : ""}" type="button" role="radio" aria-checked="${normalActive}" tabindex="${normalActive ? 0 : -1}" data-action="set-error-mode" data-value="normal" title="不显示待核对词标记（F3 切换）">不标记</button><button class="seg-item high-red ${!normalActive ? "active high-red" : ""}" type="button" role="radio" aria-checked="${!normalActive}" tabindex="${!normalActive ? 0 : -1}" data-action="set-error-mode" data-value="high" title="用红色标出需要替换或核对的词（F3 切换）">标红</button>`;
   }
 
   private backspaceLabel(view: FormalView): string {
@@ -899,15 +899,15 @@ export class V12FormalUi {
     const fenceState = view.state.fence?.state ?? null;
     const fenceBadge =
       fenceState === "open"
-        ? '<span class="v12-fence-badge open">高谬 · 开放期</span>'
+        ? '<span class="v12-fence-badge open">核对标记 · 编辑中</span>'
         : fenceState === "window"
-          ? '<span class="v12-fence-badge window">高谬 · 窗口期</span>'
+          ? '<span class="v12-fence-badge window">核对标记 · 待确认</span>'
           : "";
     const row = this.focusRow(view);
     const hint = this.focusedHintInfo(view);
     const visibleCount = row ? this.visibleCandidates(row).length : 0;
     const undoDisabled = view.state.canUndo ? "" : " disabled";
-    const enter = `<button class="fn-btn primary" type="button" data-action="enter" title="Enter 出栈"><span class="kbd">Enter</span> 出栈</button>`;
+    const enter = `<button class="fn-btn primary" type="button" data-action="enter" title="Enter 写入"><span class="kbd">Enter</span> 写入</button>`;
     const pronoun = this.pronounButton(view);
     const statusDefault = view.state.aliasDefault ?? "他";
     const undoButton = `<button class="fn-btn" type="button" data-action="undo" title="撤销上一步（Ctrl+Z）"${undoDisabled}><span class="kbd">Ctrl+Z</span> 撤销</button>`;
@@ -917,8 +917,8 @@ export class V12FormalUi {
         <div class="pane-head suite-head">${suites}${fenceBadge}${this.hitSummary(view)}</div>
         <div class="fn-rows">
           <div class="fn-row"><span class="fn-label">替换</span><span class="fn-status">按 Tab 走到「替换…」再按 Enter 打开面板；面板内 Tab 选候选，Enter 替换，Esc 返回</span><span class="fn-spacer"></span><span class="fn-note">${visibleCount} 个候选 · <b>也可直接点击候选</b></span></div>
-          <div class="fn-row"><span class="fn-label">默认</span><span class="fn-status">当前默认人称：<b>${esc(statusDefault)}</b>（点击右下角单字按钮循环）</span>${undoButton}<span class="fn-spacer"></span><span class="fn-note">默认标签跟随右下角「他」按钮</span></div>
-          <div class="fn-row"><span class="fn-label">操作</span><button class="fn-btn" type="button" data-action="more">更多 ▾</button><button class="fn-btn" type="button" data-action="help">帮助 ?</button><span class="fn-spacer"></span><span class="fn-note"><b>Enter</b> 出栈；再按 Tab 离开本工具</span>${pronoun}${enter}</div>
+          <div class="fn-row"><span class="fn-label">默认</span><span class="fn-status">当前默认用词：<b>${esc(statusDefault)}</b>（点击右下角单字按钮切换）</span>${undoButton}<span class="fn-spacer"></span><span class="fn-note">右下角“他”按钮会切换这里显示的默认用词</span></div>
+          <div class="fn-row"><span class="fn-label">操作</span><button class="fn-btn" type="button" data-action="more">更多 ▾</button><button class="fn-btn" type="button" data-action="help">帮助 ?</button><span class="fn-spacer"></span><span class="fn-note"><b>Enter</b> 写入；再按 Tab 离开本工具</span>${pronoun}${enter}</div>
         </div>`;
     } else {
       this.functionPane.innerHTML = `
@@ -926,7 +926,7 @@ export class V12FormalUi {
           <div class="rl-top">${suites}${fenceBadge}<span class="top-push"></span><button class="top-chip v12-layout-btn" type="button" data-action="set-layout" data-value="${this.isGuidedLayout() ? "advanced" : "novice"}" title="${this.isGuidedLayout() ? "切换到进阶模式" : "切换到新手模式"}">${this.isGuidedLayout() ? "进阶模式" : "新手模式"}</button><button class="top-help" type="button" data-action="help" title="帮助与操作表">?</button></div>
           <div class="rl-column">
             <div class="rl-row v12-rl-hint" title="Tab 到「替换…」再按 Enter 打开替换面板">Tab 替换…</div>
-            <div class="rl-enter-row">${managed ? "" : pronoun}<button class="rl-row enter" type="button" data-action="enter" title="Enter 出栈"><span class="kbd">Enter</span><span>出栈</span></button></div>
+            <div class="rl-enter-row">${managed ? "" : pronoun}<button class="rl-row enter" type="button" data-action="enter" title="Enter 写入"><span class="kbd">Enter</span><span>写入</span></button></div>
           </div>
         </div>`;
     }
@@ -1108,7 +1108,7 @@ export class V12FormalUi {
     const voiceWrapStyle = `display:inline-flex;align-items:stretch;line-height:17px;border-radius:10px;overflow:hidden;border:1px solid ${voiceOn ? "#ef6b73" : "rgba(239,107,115,.46)"};background:${voiceOn ? "rgba(239,107,115,.24)" : "rgba(239,107,115,.06)"};color:${voiceOn ? "#ffd0d3" : high ? "#d69da1" : "#96777a"};opacity:${high ? "1" : ".62"}`;
     const voicePart = `font:10px system-ui,'Microsoft YaHei UI',sans-serif;line-height:17px;border:0;background:transparent;color:inherit;padding:0;margin:0;`;
     const voiceIcon = `<span style="display:inline-block;width:5px;height:5px;border-radius:50%;vertical-align:1px;margin-right:3px;background:${voiceOn ? "#ff8e95" : "transparent"};border:1px solid ${voiceOn ? "#ff8e95" : "#c58388"};box-shadow:${voiceOn ? "0 0 5px rgba(255,142,149,.7)" : "none"}"></span>`;
-    const controlsHtml = `<span class="v12-ext-controls" style="display:inline-flex;align-items:center;gap:4px;flex:none;margin-left:4px"><button class="v12-quick-menu-btn" type="button" tabindex="0" data-action="toggle-quick-menu" aria-haspopup="dialog" aria-expanded="${this.quickMenuOpen}" aria-label="快捷建议管理，已启用 ${enabledCount} 项" title="快捷建议管理（已启用 ${enabledCount} 项）" style="${quickStyle}">◈ 快捷建议${enabledCount > 0 ? ` <b>${enabledCount}</b>` : ""}</button><span class="v12-voice-split" style="${voiceWrapStyle}"><button class="v12-voice-toggle-btn" type="button" tabindex="0" data-action="toggle-voice-suite" aria-pressed="${voiceOn}" ${high ? "" : "disabled"} aria-label="语音优化${voiceOn ? "已开启，点击关闭" : "已关闭，点击开启"}" title="${high ? (voiceOn ? "语音优化已开启，点击一次关闭" : "语音优化已关闭，点击一次开启") : "先开启高谬模式"}" style="${voicePart}cursor:${high ? "pointer" : "default"};padding:0 4px 0 6px">${voiceIcon}语音优化</button><button class="v12-voice-menu-btn" type="button" tabindex="-1" data-action="toggle-voice-menu" aria-haspopup="dialog" aria-expanded="${this.voiceMenuOpen}" ${high ? "" : "disabled"} aria-label="打开语音优化设置" title="打开语音优化下拉设置" style="${voicePart}cursor:${high ? "pointer" : "default"};padding:0 5px 0 4px;border-left:1px solid rgba(239,107,115,.3)">▾</button></span><button class="v12-bubble-gateway-btn" type="button" tabindex="0" data-action="enter-bubble-layer" aria-controls="v12-bubble-layer" aria-expanded="${this.bubbleLayerActive}" title="移交焦点到气泡与别名（Esc 返回）" style="font:10px system-ui,'Microsoft YaHei UI',sans-serif;line-height:17px;padding:1px 6px;border-radius:10px;cursor:pointer;border:1px solid ${this.bubbleLayerActive ? "#9db8ff" : "rgba(157,184,255,.46)"};background:${this.bubbleLayerActive ? "rgba(157,184,255,.2)" : "rgba(157,184,255,.07)"};color:${this.bubbleLayerActive ? "#e0eaff" : "#b4c7ee"}">↹ 气泡</button></span>`;
+    const controlsHtml = `<span class="v12-ext-controls" style="display:inline-flex;align-items:center;gap:4px;flex:none;margin-left:4px"><button class="v12-quick-menu-btn" type="button" tabindex="0" data-action="toggle-quick-menu" aria-haspopup="dialog" aria-expanded="${this.quickMenuOpen}" aria-label="快捷建议管理，已启用 ${enabledCount} 项" title="快捷建议管理（已启用 ${enabledCount} 项）" style="${quickStyle}">◈ 快捷建议${enabledCount > 0 ? ` <b>${enabledCount}</b>` : ""}</button><span class="v12-voice-split" style="${voiceWrapStyle}"><button class="v12-voice-toggle-btn" type="button" tabindex="0" data-action="toggle-voice-suite" aria-pressed="${voiceOn}" ${high ? "" : "disabled"} aria-label="语音优化${voiceOn ? "已开启，点击关闭" : "已关闭，点击开启"}" title="${high ? (voiceOn ? "语音优化已开启，点击一次关闭" : "语音优化已关闭，点击一次开启") : "先开启核对标记模式"}" style="${voicePart}cursor:${high ? "pointer" : "default"};padding:0 4px 0 6px">${voiceIcon}语音优化</button><button class="v12-voice-menu-btn" type="button" tabindex="-1" data-action="toggle-voice-menu" aria-haspopup="dialog" aria-expanded="${this.voiceMenuOpen}" ${high ? "" : "disabled"} aria-label="打开语音优化设置" title="打开语音优化下拉设置" style="${voicePart}cursor:${high ? "pointer" : "default"};padding:0 5px 0 4px;border-left:1px solid rgba(239,107,115,.3)">▾</button></span><button class="v12-bubble-gateway-btn" type="button" tabindex="0" data-action="enter-bubble-layer" aria-controls="v12-bubble-layer" aria-expanded="${this.bubbleLayerActive}" title="移交焦点到气泡与别名（Esc 返回）" style="font:10px system-ui,'Microsoft YaHei UI',sans-serif;line-height:17px;padding:1px 6px;border-radius:10px;cursor:pointer;border:1px solid ${this.bubbleLayerActive ? "#9db8ff" : "rgba(157,184,255,.46)"};background:${this.bubbleLayerActive ? "rgba(157,184,255,.2)" : "rgba(157,184,255,.07)"};color:${this.bubbleLayerActive ? "#e0eaff" : "#b4c7ee"}">↹ 气泡</button></span>`;
     const push = top.querySelector(".top-push");
     if (push) push.insertAdjacentHTML("beforebegin", controlsHtml);
     else top.insertAdjacentHTML("beforeend", controlsHtml);
@@ -1349,7 +1349,7 @@ export class V12FormalUi {
       return;
     }
     if (this.modal === "help") {
-      this.modalRoot.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><div class="modal modal-help" role="dialog" aria-modal="true" aria-label="帮助与操作表"><h3>操作指南</h3><p>在输入框里直接输入文字；用下面的方式移动、替换或出栈。按 <kbd>Esc</kbd> 可关闭本帮助。</p><table class="v12-help-table"><thead><tr><th>想做什么</th><th>怎么操作</th><th>说明</th></tr></thead><tbody><tr><td>移动光标</td><td><kbd>←</kbd> / <kbd>→</kbd></td><td>「字符」模式按单字移动，「Token」模式按词移动。</td></tr><tr><td>切换移动单位</td><td><kbd>Ctrl</kbd>+<kbd>←/→</kbd> 或 <kbd>F2</kbd></td><td>Ctrl 临时反转当前移动粒度，普通与高谬各阶段均生效；F2/顶部「字符 / Token」改默认设置。<kbd>Shift</kbd>+<kbd>←/→</kbd> 始终按字符选择。</td></tr><tr><td>抓取移动</td><td><kbd>Ctrl+Shift</kbd>+<kbd>←/→</kbd></td><td>抓取当前 Token 或选区并移动；一次 <kbd>Ctrl+Z</kbd> 可撤销。</td></tr><tr><td>撤销 / 重做</td><td><kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Y</kbd> 或 <kbd>Ctrl+Shift+Z</kbd></td><td>输入、替换、默认人称切换等按步骤撤销。</td></tr><tr><td>在目标编辑器移动</td><td><kbd>↑/↓</kbd>、<kbd>Shift+↑/↓</kbd></td><td>移动或选择 VS Code 目标编辑器；<kbd>Alt+↑/↓</kbd> 移动当前行。</td></tr><tr><td>删除当前字符左侧的字</td><td><kbd>Alt+Backspace</kbd></td><td>例：<code>魍魉|</code> → <code>魉|</code>，保留紧邻光标的字；普通与高谬各阶段均继承，折叠光标有效。</td></tr><tr><td>删除左侧 / 右侧单位</td><td><kbd>Backspace</kbd> / <kbd>Delete</kbd></td><td>删除默认跟随移动粒度，点「Backspace：…」可独立固定；设置侧栏的「跟随移动」开关可恢复联动。</td></tr><tr><td>反转删除粒度</td><td><kbd>Ctrl+Backspace</kbd> / <kbd>Ctrl+Delete</kbd></td><td>全局临时反转当前删除粒度：字符↔Token；不再触发旧稿覆写。</td></tr><tr><td>高谬窗口：旧稿覆写</td><td><kbd>Shift+Backspace</kbd> / <kbd>Shift+Delete</kbd></td><td>只在红色处理窗口、无选区时：分别把光标左侧/右侧待覆写段标为旧稿；覆写完按 Space 结算（先自动替换），Enter 只结算。有选区时继承原生删除/剪切；窗口外 Shift+Backspace 同 Backspace，Shift+Delete 无操作。</td></tr><tr><td>高谬红区门控</td><td><kbd>Space</kbd> / <kbd>Enter</kbd> / <kbd>F3</kbd></td><td>开放围栏 Space 进入处理窗口；处理窗口 Space 自动替换并结算、Enter 只结算不提交；红区外干净尾部 Enter 才出栈。开放围栏内普通编辑（含 Ctrl 反转、抓取）与普通模式一致，删空自动回待命。</td></tr><tr><td>高谬窗口右端回环</td><td>窗口最右端再按 <kbd>→</kbd> 或 <kbd>Ctrl+→</kbd></td><td>回到窗口起点，仍在处理窗口内；不结算、不写历史。Shift+方向仍只做选择。</td></tr><tr><td>切换错误模式</td><td><kbd>F3</kbd> 或「普通 / 高谬」</td><td>高谬模式用红色标出待检查的文字。</td></tr><tr><td>替换普通锚点</td><td>右键高亮词，选择目标词</td><td>任何同拼音词都会高亮；普通锚点也可放到气泡。同拼音气泡会把该词置顶。</td></tr><tr><td>使用别名</td><td>点击候选，或左键点击别名气泡</td><td>别名气泡左键循环默认用词；候选与当前词相同的会自动隐藏。</td></tr><tr><td>键盘打开替换</td><td>按 <kbd>Tab</kbd> 三次到「替换…」→ <kbd>Enter</kbd></td><td>前三站依次是：移动方式、错误模式、替换…。</td></tr><tr><td>在替换面板内</td><td><kbd>Tab</kbd> / <kbd>Shift+Tab</kbd>，<kbd>Enter</kbd>，<kbd>Backspace</kbd>，<kbd>Esc</kbd></td><td>Tab 选候选；Enter 替换；Backspace 移除当前候选条目（不改正文）；Esc 返回输入框。</td></tr><tr><td>高谬窗口自动替换</td><td>窗口内按 <kbd>Space</kbd> 正常结束</td><td>进阶模式第三行的气泡会替换窗口内命中的文字；<kbd>Enter</kbd> 只结束窗口，不自动替换。</td></tr><tr><td>撤销自动替换</td><td>右键任意气泡</td><td>只有自动替换仍是最近一步时才撤销，并恢复替换前的文字。</td></tr><tr><td>摆放 / 停用气泡</td><td>在进阶模式拖动气泡</td><td>横向自由摆放，纵向吸附三行；拖到垃圾桶即停用。左侧栏可设置颜色、启用和隐式。</td></tr><tr><td>停用与隐式</td><td>左侧「替换配置」或配置前缀</td><td><code>#</code> 停用；<code>_</code> 允许后台隐式生效；<code>#_</code> 停用且保留隐式声明；无前缀为显式。</td></tr><tr><td>出栈 / 换行</td><td><kbd>Enter</kbd></td><td>非空帧写出到目标编辑器并清空；空帧写入换行。再按 Tab 会离开本工具。</td></tr><tr><td>更多说明</td><td><kbd>Esc</kbd> 或「关闭」</td><td>关闭本帮助并回到输入框。左侧「工作区设置」可管理隐式匹配与高谬自动替换总开关。</td></tr></tbody></table><p class="v12-help-note">新手模式不显示可摆放的气泡面板，底部固定的「他」按钮仍可使用；进阶模式才显示三行气泡与自动替换区。气泡颜色、启用与隐式在左侧「替换配置」设置。</p><div class="modal-actions"><button class="proto-btn" type="button" data-action="close-modal">关闭</button></div></div></div>`;
+      this.modalRoot.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><div class="modal modal-help" role="dialog" aria-modal="true" aria-label="帮助与操作表"><h3>操作指南</h3><p>直接在输入框里打字。下表说明如何移动位置、选择替换词，以及把内容写入编辑器。按 <kbd>Esc</kbd> 关闭帮助。</p><table class="v12-help-table"><thead><tr><th>想做什么</th><th>怎么操作</th><th>说明</th></tr></thead><tbody><tr><td>移动光标</td><td><kbd>←</kbd> / <kbd>→</kbd></td><td>「字符」模式按单字移动，「Token」模式按词移动。</td></tr><tr><td>切换移动单位</td><td><kbd>Ctrl</kbd>+<kbd>←/→</kbd> 或 <kbd>F2</kbd></td><td>Ctrl 临时反转当前移动粒度，普通与核对标记各阶段均生效；F2/顶部「字符 / Token」改默认设置。<kbd>Shift</kbd>+<kbd>←/→</kbd> 始终按字符选择。</td></tr><tr><td>抓取移动</td><td><kbd>Ctrl+Shift</kbd>+<kbd>←/→</kbd></td><td>抓取当前 Token 或选区并移动；一次 <kbd>Ctrl+Z</kbd> 可撤销。</td></tr><tr><td>撤销 / 重做</td><td><kbd>Ctrl+Z</kbd> / <kbd>Ctrl+Y</kbd> 或 <kbd>Ctrl+Shift+Z</kbd></td><td>输入、替换、默认人称切换等按步骤撤销。</td></tr><tr><td>在输入栈换行定位</td><td><kbd>↑</kbd> / <kbd>↓</kbd></td><td>移到上一行或下一行的行首；空行也会停靠，不会移动外部编辑器。</td></tr><tr><td>移动外部编辑器</td><td><kbd>Alt+↑/↓</kbd>、<kbd>Shift+↑/↓</kbd></td><td><kbd>Alt+↑/↓</kbd> 移动外部编辑器的当前行；<kbd>Shift+↑/↓</kbd> 在外部编辑器中按行选择。</td></tr><tr><td>删除当前字符左侧的字</td><td><kbd>Alt+Backspace</kbd></td><td>例：<code>魍魉|</code> → <code>魉|</code>，保留紧邻光标的字；普通与核对标记各阶段均继承，折叠光标有效。</td></tr><tr><td>删除左侧 / 右侧单位</td><td><kbd>Backspace</kbd> / <kbd>Delete</kbd></td><td>删除默认跟随移动粒度，点「Backspace：…」可独立固定；设置侧栏的「跟随移动」开关可恢复联动。</td></tr><tr><td>反转删除粒度</td><td><kbd>Ctrl+Backspace</kbd> / <kbd>Ctrl+Delete</kbd></td><td>全局临时反转当前删除粒度：字符↔Token；不再触发旧稿覆写。</td></tr><tr><td>核对标记处理中：替换旧内容</td><td><kbd>Shift+Backspace</kbd> / <kbd>Shift+Delete</kbd></td><td>只在红色处理窗口、无选区时：分别把光标左侧/右侧待覆写段标为旧稿；覆写完按 Space 结算（先自动替换），Enter 只结算。有选区时继承原生删除/剪切；窗口外 Shift+Backspace 同 Backspace，Shift+Delete 无操作。</td></tr><tr><td>核对标记红区门控</td><td><kbd>Space</kbd> / <kbd>Enter</kbd> / <kbd>F3</kbd></td><td>开放围栏 Space 进入处理窗口；处理窗口 Space 自动替换并结算、Enter 只结算不提交；红区外干净尾部 Enter 才写入。开放围栏内普通编辑（含 Ctrl 反转、抓取）与普通模式一致，删空自动回待命。</td></tr><tr><td>核对标记窗口右端回环</td><td>窗口最右端再按 <kbd>→</kbd> 或 <kbd>Ctrl+→</kbd></td><td>回到窗口起点，仍在处理窗口内；不结算、不写历史。Shift+方向仍只做选择。</td></tr><tr><td>切换错误模式</td><td><kbd>F3</kbd> 或「普通 / 核对标记」</td><td>核对标记模式用红色标出待检查的文字。</td></tr><tr><td>替换普通锚点</td><td>右键高亮词，选择目标词</td><td>任何同拼音词都会高亮；普通锚点也可放到气泡。同拼音气泡会把该词置顶。</td></tr><tr><td>使用别名</td><td>点击候选，或左键点击别名气泡</td><td>别名气泡左键循环默认用词；候选与当前词相同的会自动隐藏。</td></tr><tr><td>键盘打开替换</td><td>按 <kbd>Tab</kbd> 三次到「替换…」→ <kbd>Enter</kbd></td><td>前三站依次是：移动方式、错误模式、替换…。</td></tr><tr><td>在替换面板内</td><td><kbd>Tab</kbd> / <kbd>Shift+Tab</kbd>，<kbd>Enter</kbd>，<kbd>Backspace</kbd>，<kbd>Esc</kbd></td><td>Tab 选候选；Enter 替换；Backspace 移除当前候选条目（不改正文）；Esc 返回输入框。</td></tr><tr><td>核对标记窗口自动替换</td><td>窗口内按 <kbd>Space</kbd> 正常结束</td><td>进阶模式第三行的气泡会替换窗口内命中的文字；<kbd>Enter</kbd> 只结束窗口，不自动替换。</td></tr><tr><td>撤销自动替换</td><td>右键任意气泡</td><td>只有自动替换仍是最近一步时才撤销，并恢复替换前的文字。</td></tr><tr><td>摆放 / 停用气泡</td><td>在进阶模式拖动气泡</td><td>横向自由摆放，纵向吸附三行；拖到垃圾桶即停用。左侧栏可设置颜色、启用和隐式。</td></tr><tr><td>停用与隐式</td><td>左侧「替换配置」或配置前缀</td><td><code>#</code> 停用；<code>_</code> 允许后台隐式生效；<code>#_</code> 停用且保留隐式声明；无前缀为显式。</td></tr><tr><td>写入 / 换行</td><td><kbd>Enter</kbd></td><td>非空帧写出到目标编辑器并清空；空帧写入换行。再按 Tab 会离开本工具。</td></tr><tr><td>更多说明</td><td><kbd>Esc</kbd> 或「关闭」</td><td>关闭本帮助并回到输入框。左侧「工作区设置」可管理隐式匹配与核对标记自动替换总开关。</td></tr></tbody></table><p class="v12-help-note">新手模式不显示可摆放的气泡面板，底部固定的「他」按钮仍可使用；进阶模式才显示三行气泡与自动替换区。气泡颜色、启用与隐式在左侧「替换配置」设置。</p><div class="modal-actions"><button class="proto-btn" type="button" data-action="close-modal">关闭</button></div></div></div>`;
       return;
     }
     this.modalRoot.innerHTML = `<div class="modal-backdrop" data-action="close-modal"><div class="modal" role="dialog" aria-modal="true" aria-label="更多"><h3>更多</h3><p>切换界面布局，或打开操作指南。</p><div class="modal-actions"><button class="proto-btn" type="button" data-action="set-layout" data-value="novice">新手模式</button><button class="proto-btn" type="button" data-action="set-layout" data-value="advanced">进阶模式</button><button class="proto-btn" type="button" data-action="help">操作指南</button><button class="proto-btn" type="button" data-action="close-modal">关闭</button></div></div></div>`;

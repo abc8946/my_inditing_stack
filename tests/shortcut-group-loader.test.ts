@@ -13,7 +13,7 @@ async function mod() { return import(loaderUrl); }
 describe("low-code PR shortcut-group loader", () => {
   it("generated catalog is current and contains the named built-in presets from JSON", () => {
     const result = spawnSync(process.execPath, ["scripts/load-shortcut-group-contributions.mjs", "--check"], { encoding: "utf8" });
-    expect(result.status).toBe(0); expect(result.stdout).toContain("4 contributions");
+    expect(result.status).toBe(0); expect(result.stdout).toContain("5 contributions");
     const generated = readFileSync("src/kernel/builtinShortcutGroups.generated.ts", "utf8");
     expect(generated).toContain('name: "开心庆祝"'); expect(generated).toContain('"5":"ヽ');
   });
