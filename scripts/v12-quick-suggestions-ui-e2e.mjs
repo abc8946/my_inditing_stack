@@ -153,7 +153,16 @@ try {
   // Advanced-only compact toolbar controls and their transient popovers.
   const quickMenuBtn = page.locator(".v12-quick-menu-btn");
   assert.equal(await quickMenuBtn.getAttribute("tabindex"), "-1", "new toolbar controls stay outside existing Tab order");
-  assert.match(await quickMenuBtn.innerText(), /快捷建议\s+2/, "enabled quick suggestion count");
+  const toolbar = await page.evaluate(() => {
+    const top = document.querySelector(".rl-top");
+    return { ys: [...top.children].filter((el) => el.getBoundingClientRect().width > 0).map((el) => Math.round(el.getBoundingClientRect().y + el.getBoundingClientRect().height / 2)), scrollWidth: top.scrollWidth, clientWidth: top.clientWidth, deleteText: top.querySelector(".v12-delete-unit-btn")?.textContent, deleteLabel: top.querySelector(".v12-delete-unit-btn")?.getAttribute("aria-label") };
+  });
+  assert.ok(Math.max(...toolbar.ys) - Math.min(...toolbar.ys) <= 1, "all advanced toolbar controls are vertically on one row");
+  assert.ok(toolbar.scrollWidth <= toolbar.clientWidth, "compact toolbar fits without clipping");
+  assert.match(toolbar.deleteText, /^⌫ /, "Backspace switch uses compact icon/label");
+  assert.match(toolbar.deleteLabel, /^Backspace：/);
+  assert.match(await quickMenuBtn.innerText(), /^◈\s*2$/, "compact icon/count enabled quick suggestion indicator");
+  assert.match(await quickMenuBtn.getAttribute("aria-label"), /已启用 2 项/);
   await quickMenuBtn.click();
   const quickPop = page.locator(".v12-quick-menu-pop");
   await quickPop.waitFor({ state: "visible" });

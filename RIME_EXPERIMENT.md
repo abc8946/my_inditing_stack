@@ -109,3 +109,9 @@
 - 快捷建议弹层列出全部启用／停用条目，显示来源、行位、次数；支持行位循环、停用、恢复，经既有宿主桥即时回写存储并更新第三行自动替换目标。
 - 红色语音配置弹层：启用／关闭套件、标点保留／闭合清除、数字不处理／中文数字；设置持久化到 Webview localStorage，启动时回送 set-voice-suite。
 - 点外或 Esc 关闭弹层；真实 Chromium E2E 验证管理动作、语音运行时设置与持久化、新手隔离，并留存 v6 实际运行截图。
+
+## 顶排单行压缩
+- 修正扩展控制插入位置：位于既有 .rl-top 同一行，不再另起一行。
+- 快捷建议入口缩为青色「◈ N」（N为启用数量，无启用项只显示◈），完整语义移入 title/aria-label；语音入口缩为红色「语音 ▾」+状态圆点。
+- Backspace切换显示为「⌫ 跟随·字符」等紧凑图标标签，完整 Backspace 语义保留在 aria-label/title。
+- Chromium 实测1214px宽所有控件中心y=110同一行，scrollWidth=clientWidth无裁切；E2E断言单行、无裁切、标签与完整可访问名称。截图：v7-compact-toolbar.png、v7-candidates.png。
