@@ -1,7 +1,7 @@
 {
   "name": "text-creation-input-stack",
   "displayName": "文本创作输入栈",
-  "version": "0.13.1",
+  "version": "0.14.0",
   "publisher": "abc8946",
   "type": "module",
   "description": "在 VS Code 中辅助中文写作的输入栈：拼音锚点与别名替换、高谬检查、可拖放气泡。",
@@ -180,6 +180,7 @@
     "scenarios:final": "node scripts/final-user-scenarios-e2e.mjs",
     "modes:v12": "node scripts/v12-three-modes-e2e.mjs",
     "groups:v12": "node scripts/v12-shortcut-groups-e2e.mjs",
+    "groups:load": "node scripts/load-shortcut-group-contributions.mjs",
     "lexicon:build": "node scripts/build-rime-lexicon.mjs",
     "smoke:vscode": "pnpm build && node scripts/vscode-host-smoke.mjs && node scripts/vscode-webview-smoke.mjs",
     "smoke:vscode-webview": "pnpm build && node scripts/vscode-webview-smoke.mjs",

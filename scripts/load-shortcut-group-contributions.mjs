@@ -1,0 +1,67 @@
+#!/usr/bin/env node
+/** Low-code built-in shortcut-group loader. Contributors only add JSON files; this generates the typed catalog. */
+import { readFileSync, readdirSync, writeFileSync, mkdirSync } from "node:fs";
+import { dirname, resolve, extname } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export const GROUP_KEYS = ["5", "6", "7", "8", "9", "0", "-", "="];
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const inputDir = resolve(ROOT, "resources/shortcut-groups/contributions");
+const outputFile = resolve(ROOT, "src/kernel/builtinShortcutGroups.generated.ts");
+
+/** Strict, side-effect-free validation for a single declarative group object. */
+export function validateContribution(input, filename = "contribution.json") {
+  const errors = [];
+  if (!input || typeof input !== "object" || Array.isArray(input)) return { errors: ["JSON root must be an object"] };
+  const allowed = new Set(["$schema", "schema", "id", "name", "description", "enabledByDefault", "symbols", "order"]);
+  for (const key of Object.keys(input)) if (!allowed.has(key) && !key.startsWith("$")) errors.push(`unknown property ${key}`);
+  if (input.schema !== 1) errors.push("schema must be 1");
+  if (typeof input.id !== "string" || !/^[a-z][a-z0-9-]{2,47}$/.test(input.id)) errors.push("id must be 3–48 lowercase letters/digits/hyphens");
+  if (input.id !== "default" && input.id?.includes("default")) errors.push("id containing default is reserved");
+  if (typeof input.name !== "string" || !input.name.trim() || [...input.name.trim()].length > 40 || /[\u0000-\u001f\u007f]/.test(input.name)) errors.push("name must be 1–40 printable characters");
+  if (input.description !== undefined && (typeof input.description !== "string" || input.description.length > 240)) errors.push("description must be <=240 characters");
+  if (input.enabledByDefault !== undefined && typeof input.enabledByDefault !== "boolean") errors.push("enabledByDefault must be boolean");
+  if (input.enabledByDefault === true && input.id !== "default") errors.push("only the reserved default group may be enabled by default");
+  if (input.order !== undefined && (!Number.isInteger(input.order) || Math.abs(input.order) > 100000)) errors.push("order must be an integer");
+  if (!input.symbols || typeof input.symbols !== "object" || Array.isArray(input.symbols)) errors.push("symbols must be an object");
+  else {
+    const keys = Object.keys(input.symbols);
+    for (const key of keys) if (!GROUP_KEYS.includes(key)) errors.push(`unknown shortcut key ${key}`);
+    for (const key of GROUP_KEYS) if (!Object.prototype.hasOwnProperty.call(input.symbols, key)) errors.push(`missing shortcut key ${key}`);
+    for (const key of GROUP_KEYS) { const value = input.symbols[key]; if (value !== undefined && (typeof value !== "string" || [...value].length > 120 || /[\r\n\t]/.test(value) || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value))) errors.push(`symbols[${key}] must be a single-line string <=120 characters without controls`); }
+    if (GROUP_KEYS.every((key) => typeof input.symbols[key] === "string" && input.symbols[key] === "")) errors.push("group must contain at least one non-empty shortcut");
+  }
+  if (!filename.endsWith(".json")) errors.push("contribution filename must end in .json");
+  return { errors, value: errors.length ? undefined : { id: input.id, name: input.name.trim(), ...(input.description ? { description: input.description.trim() } : {}), enabled: input.enabledByDefault === true, order: input.order ?? 0, symbols: Object.fromEntries(GROUP_KEYS.map((key) => [key, input.symbols[key]])) } };
+}
+
+export function loadContributions(dir = inputDir) {
+  const files = readdirSync(dir).filter((name) => extname(name) === ".json").sort();
+  const errors = []; const groups = []; const seen = new Map();
+  for (const filename of files) {
+    let parsed; try { parsed = JSON.parse(readFileSync(resolve(dir, filename), "utf8")); } catch (e) { errors.push(`${filename}: invalid JSON: ${e.message}`); continue; }
+    const result = validateContribution(parsed, filename);
+    if (result.errors.length) { for (const error of result.errors) errors.push(`${filename}: ${error}`); continue; }
+    const value = result.value;
+    if (seen.has(value.id)) { errors.push(`${filename}: duplicate id ${value.id}, first defined in ${seen.get(value.id)}`); continue; }
+    seen.set(value.id, filename); groups.push({ ...value, filename });
+  }
+  if (!groups.some((g) => g.id === "default")) errors.push("reserved default group contribution is required");
+  groups.sort((a, b) => Number(b.id === "default") - Number(a.id === "default") || a.order - b.order || a.id.localeCompare(b.id));
+  return { files, groups, errors };
+}
+
+export function renderCatalog(groups) {
+  const rows = groups.map((g) => `  { id: ${JSON.stringify(g.id)}, name: ${JSON.stringify(g.name)}, enabled: ${g.enabled}, symbols: ${JSON.stringify(g.symbols)} }`).join(",\n");
+  return `// AUTO-GENERATED by scripts/load-shortcut-group-contributions.mjs. Do not edit by hand.\n// Edit resources/shortcut-groups/contributions/*.json and run: pnpm groups:load\n\nimport type { QuickSymbols } from "./quickSymbols";\n\nexport type NamedShortcutGroupPreset = Readonly<{ id: string; name: string; enabled: boolean; symbols: QuickSymbols }>;\n\nexport const BUILTIN_NAMED_GROUPS: readonly NamedShortcutGroupPreset[] = [\n${rows}\n];\n`;
+}
+
+const invokedDirectly = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (invokedDirectly) {
+  const check = process.argv.includes("--check");
+  const { files, groups, errors } = loadContributions();
+  if (errors.length) { console.error(`Shortcut group contribution validation failed (${errors.length}):\n- ${errors.join("\n- ")}`); process.exit(1); }
+  const output = renderCatalog(groups);
+  if (check) { let existing = ""; try { existing = readFileSync(outputFile, "utf8"); } catch { /* missing counts as stale */ } if (existing !== output) { console.error("Generated built-in shortcut groups are stale. Run pnpm groups:load"); process.exit(1); } console.log(`shortcut-group catalog OK: ${groups.length} contributions from ${files.length} files`); }
+  else { mkdirSync(dirname(outputFile), { recursive: true }); writeFileSync(outputFile, output, "utf8"); console.log(`Loaded ${groups.length} built-in shortcut groups -> src/kernel/builtinShortcutGroups.generated.ts`); for (const g of groups) console.log(`  ${g.id}: ${g.name}${g.enabled ? " (enabled)" : ""}`); }
+}

@@ -1,5 +1,13 @@
 # 更新日志
 
+## 0.14.0 — 1970-01-01
+
+### 低代码 PR 贡献内置快捷字符组
+
+- 内置命名组移到 `resources/shortcut-groups/contributions/*.json`，贡献者只改声明式 JSON；`pnpm groups:load` 严格校验并生成 `src/kernel/builtinShortcutGroups.generated.ts`，运行时类型与行为不变。
+- 校验 schema/id/name/description/order、默认启停权限、完整八键、未知字段、字符串长度/单行/控制字符、全空组、重复 id、必须有 default；错误列出文件和原因，非零退出。`--check` 验证生成目录未过期。
+- 新增贡献指南 docs/SHORTCUT-GROUP-CONTRIBUTIONS.md。四份现有预设改为 JSON 来源并重新生成；loader 自身单测3项、全量39文件454项通过。
+
 ## 0.13.1 — 1970-01-01
 
 - 快捷字符组拖动从原生 HTML5 drag/drop 改为 Pointer Events＋setPointerCapture：启用组气泡、靛蓝文件夹颜色帽与抽屉中的停用组均可按住拖动；移动阈值4px，拖动结束抑制误触点击/激活。

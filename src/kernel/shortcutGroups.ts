@@ -1,3 +1,5 @@
+import { BUILTIN_NAMED_GROUPS } from "./builtinShortcutGroups.generated";
+export { BUILTIN_NAMED_GROUPS };
 import { DEFAULT_QUICK_SYMBOLS, QUICK_SYMBOL_KEYS, normalizeQuickSymbols, type QuickSymbolKey, type QuickSymbols } from "./quickSymbols";
 
 /** Persistent identity only; the public gid is always derived from queue order. */
@@ -16,14 +18,6 @@ export interface ShortcutGroupQueueEntry { group: ShortcutGroup; placement: Shor
 
 export const SHORTCUT_GROUP_COLOR = "#a39ae3";
 export const emptyQuickSymbols = (): QuickSymbols => Object.fromEntries(QUICK_SYMBOL_KEYS.map((key) => [key, ""])) as unknown as QuickSymbols;
-
-/** Native named presets offered once; only the classic group is initially pinned. */
-export const BUILTIN_NAMED_GROUPS: ReadonlyArray<{ id: string; name: string; symbols: QuickSymbols; enabled: boolean }> = [
-  { id: "default", name: "经典颜文字", enabled: true, symbols: { ...DEFAULT_QUICK_SYMBOLS } },
-  { id: "builtin-cheerful", name: "开心庆祝", enabled: false, symbols: { "5": "ヽ(✿ﾟ▽ﾟ)ノ", "6": "\\(≧▽≦)/", "7": "ヾ(≧▽≦*)o", "8": "(*^▽^*)", "9": "ヽ(o＾▽＾o)ノ", "0": "(๑˃ᴗ˂)ﻭ", "-": "＼(＾▽＾)／", "=": "✧*｡٩(ˊᗜˋ*)و✧*｡" } },
-  { id: "builtin-cute", name: "卖萌日常", enabled: false, symbols: { "5": "(｡･ω･｡)ﾉ♡", "6": "(๑•́ ₃ •̀๑)", "7": "(づ｡◕‿‿◕｡)づ", "8": "(｡•̀ᴗ-)✧", "9": "ฅ^•ﻌ•^ฅ", "0": "(｡>﹏<｡)", "-": "(´,,•ω•,,)♡", "=": "(≧ω≦)" } },
-  { id: "builtin-shrug", name: "无奈吐槽", enabled: false, symbols: { "5": "(￣▽￣)\"", "6": "╮(╯▽╰)╭", "7": "(；一_一)", "8": "(╯‵□′)╯︵┻━┻", "9": "(｡･∀･)ﾉﾞ", "0": "(￣ω￣;)", "-": "（´Д`）", "=": "(ノへ￣、)" } },
-];
 
 export function shortcutGroupName(group: Pick<ShortcutGroup, "name" | "symbols">): string {
   const name = typeof group.name === "string" ? group.name.trim() : "";

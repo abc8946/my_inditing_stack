@@ -229,3 +229,8 @@
 - groupDrag状态独立于普通bubbleDrag；handleGroupPointerDown/Move/Up绑定到v12-group-bubble与[data-drag-group](caps/抽屉项)。阈值4px，setPointerCapture，拖动结束240ms suppress click防止误激活/误点击启用；移动时grab样式与浮层。
 - 启用组向右拖到第三排测试：甲组从row0→目标第三排，实际style.top22px(row1)、placement.row1、gid从1变3且保持active；从靛蓝抽屉停用组指针拖到面板第三排落点row1 x102，启用后gid3；乙组指针拖到靛蓝抽屉停用，剩余丙/甲重排gid1/2。Chromium pointer mouse down/move/up真实测试通过；尚未在安装后的VS Code人工验证。
 - 全量38文件451项、typecheck通过；VSIX0.13.1 18,029,319 bytes SHA256 7A1D8254B7794D4460A94320CEC945F8440ABAED8B349C479EBB90F13F71532B，已安装。
+
+## 0.14.0 低代码PR贡献字符组加载器
+- resources/shortcut-groups/contributions/{default,builtin-cheerful,builtin-cute,builtin-shrug}.json为来源；scripts/load-shortcut-group-contributions.mjs校验并生成 src/kernel/builtinShortcutGroups.generated.ts；shortcutGroups导入生成目录，删除硬编码预设。
+- 校验 schema1/id3-48/name1-40/description<=240/order整数/仅default可enabledByDefault/恰好八键/每值单行<=120无控制/至少一个非空/未知字段/重复id/必须有default；错误按文件报告退出1；--check防止过期。pnpm groups:load脚本。
+- docs/SHORTCUT-GROUP-CONTRIBUTIONS.md流程与示例；tests/shortcut-group-loader.test.ts 3项。全量39文件454项、typecheck、groups:load --check通过；VSIX0.14.0 18,034,167 bytes已安装。
