@@ -115,3 +115,8 @@
 - 快捷建议入口缩为青色「◈ N」（N为启用数量，无启用项只显示◈），完整语义移入 title/aria-label；语音入口缩为红色「语音 ▾」+状态圆点。
 - Backspace切换显示为「⌫ 跟随·字符」等紧凑图标标签，完整 Backspace 语义保留在 aria-label/title。
 - Chromium 实测1214px宽所有控件中心y=110同一行，scrollWidth=clientWidth无裁切；E2E断言单行、无裁切、标签与完整可访问名称。截图：v7-compact-toolbar.png、v7-candidates.png。
+
+## 恢复受管气泡面板分割线
+- 根因：快捷建议独立栏作为普通流子元素覆盖在受管 .v12-bubble-panel 上，挡住了红色第三行阈值线并让两类气泡碰撞。
+- 修复：managedActivation 时快捷建议作为青色虚线子层加入原三行气泡面板，排在同排普通气泡之后；旧独立栏只用于非受管模式。
+- 原顶排底部分隔线、第二三行间红色提示线及底部边界全部恢复；红线和普通气泡 DOM/CSS未改。E2E验证red divider背景/位置、无独立覆盖层、快速与普通气泡同排不重叠。

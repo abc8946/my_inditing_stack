@@ -209,6 +209,49 @@ try {
   assert.equal(await page.locator(".v12-ext-controls").count(), 0);
   assert.equal(await page.locator(".v12-quick-lane").count(), 0);
   assert.equal(await page.locator(".v12-quick-suggestions:visible").count(), 0);
+
+  // Managed ordinary bubbles and quick bubbles share the original 3-row panel:
+  // red third-row threshold divider stays visible and no bubble covers another.
+  await page.evaluate(() => {
+    const d = window.__stateFormalDev;
+    d.ui.setLayout("advanced");
+    d.client.send({ type: "set-config", config: { replacements: ["_张三", "_张叁"], aliases: { _他: ["他", "她", "它"], _某: ["甲", "乙"] } } });
+    d.client.send({ type: "set-bubble-layout", layout: { "normal:张叁": { row: 2, x: 100, color: "#e8c84b" }, "alias:他": { row: 0, x: 10 }, "alias:某": { row: 1, x: 50 } } });
+  });
+  await page.waitForTimeout(750);
+  const managed = await page.evaluate(() => {
+    const rect = (el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; };
+    const panel = document.querySelector(".v12-bubble-panel");
+    const divider = document.querySelector(".v12-bubble-divider");
+    const quick = [...document.querySelectorAll(".v12-quick-bubble, .v12-quick-restore")];
+    const ordinary = [...document.querySelectorAll(".v12-bubble-panel > .v12-bubble")];
+    return {
+      managed: window.__stateFormalDev.ui.currentView.state.managedActivation,
+      standaloneLane: document.querySelectorAll(".fn-pane > .v12-quick-lane").length,
+      nestedLane: panel?.querySelectorAll(":scope > .v12-quick-lane-panel").length,
+      panel: panel ? rect(panel) : null,
+      divider: divider ? { ...rect(divider), background: getComputedStyle(divider).backgroundColor } : null,
+      quick: quick.map((el) => ({ text: el.textContent, row: el.dataset.row, ...rect(el) })),
+      ordinary: ordinary.map((el) => ({ text: el.textContent, ...rect(el) })),
+      topBorder: getComputedStyle(document.querySelector(".rl-top")).borderBottom,
+    };
+  });
+  assert.equal(managed.managed, true);
+  assert.equal(managed.standaloneLane, 0, "old separate strip must not paint over managed panel");
+  assert.equal(managed.nestedLane, 1);
+  assert.ok(managed.divider && managed.divider.background === "rgb(224, 87, 87)" && managed.divider.h === 1, "red third-row hint divider restored");
+  assert.equal(managed.divider.y + managed.panel.y * 0, managed.panel.y + 43, "red divider sits at the original third-row threshold");
+  assert.match(managed.topBorder, /^1px solid/);
+  assert.ok(managed.quick.length >= 3);
+  for (const q of managed.quick) {
+    assert.equal(q.y, managed.panel.y + Number(q.row) * 22, `quick bubble ${q.text} aligned to persisted row`);
+    for (const o of managed.ordinary) assert.ok(q.x + q.w <= o.x || o.x + o.w <= q.x || q.y + q.h <= o.y || o.y + o.h <= q.y, `quick ${q.text} overlaps ordinary ${o.text}`);
+  }
+  for (let i = 0; i < managed.quick.length; i++) for (let j = i + 1; j < managed.quick.length; j++) {
+    const a = managed.quick[i], z = managed.quick[j];
+    assert.ok(a.x + a.w <= z.x || z.x + z.w <= a.x || a.y + a.h <= z.y || z.y + z.h <= a.y, `quick bubbles overlap: ${a.text} / ${z.text}`);
+  }
+  await page.screenshot({ path: "artifacts/quick-suggestion-ui-v8-unified-panel.png" });
   console.log("quick suggestion UI E2E: passed");
   await context.close();
 } finally { await browser.close(); }

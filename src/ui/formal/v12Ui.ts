@@ -404,6 +404,11 @@ export class V12FormalUi {
     const enabled = ordered.filter((entry) => entry.enabled);
     const disabled = ordered.filter((entry) => !entry.enabled);
     if (ordered.length === 0) return;
+    const managedPanel = this.functionPane.querySelector<HTMLElement>(".v12-bubble-panel");
+    if (managedPanel) {
+      this.renderQuickBubblesInManagedPanel(managedPanel, enabled, disabled);
+      return;
+    }
     const lane = this.document.createElement("div");
     lane.className = "v12-quick-lane";
     lane.style.cssText = "display:flex;align-items:center;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding:4px 10px;border-top:1px solid rgba(85,198,192,.35);font:11px system-ui,'Microsoft YaHei UI',sans-serif";
@@ -412,33 +417,7 @@ export class V12FormalUi {
     title.title = "捕获或 M 登记的快捷建议；与替换锚点、别名分开管理";
     title.style.cssText = "flex:none;color:#55c6c0;font-weight:600";
     lane.appendChild(title);
-    for (const entry of enabled) {
-      const bubble = this.document.createElement("button");
-      bubble.type = "button";
-      bubble.className = "v12-quick-bubble";
-      bubble.dataset.quickSuggestion = entry.id;
-      bubble.dataset.row = String(entry.row);
-      bubble.textContent = `${entry.origin === "auto" ? "✦" : entry.origin === "manual" ? "＋" : "◈"} ${entry.target}`;
-      bubble.title = `快捷建议气泡：${entry.target}\n来源：${entry.origin} · 使用 ${entry.count} 次 · ${entry.row === 2 ? "第三行：具备高谬自动替换资格" : `第${entry.row + 1}行：仅快捷建议`}`;
-      bubble.style.cssText = `flex:none;cursor:pointer;border:1px dashed #55c6c0;border-radius:14px;background:${entry.row === 2 ? "rgba(85,198,192,.18)" : "rgba(85,198,192,.09)"};color:#b7f0eb;padding:2px 9px;font:11px system-ui,'Microsoft YaHei UI',sans-serif`;
-      bubble.title += "\n点击：第一行 → 第二行 → 第三行循环；第三行才参与高谬自动替换";
-      bubble.addEventListener("click", (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        const nextRow = ((entry.row + 1) % 3) as 0 | 1 | 2;
-        const move = this.client.moveQuickSuggestion;
-        if (typeof move === "function") {
-          move.call(this.client, entry.id, { row: nextRow, x: entry.x, ...(entry.color ? { color: entry.color } : {}) });
-        }
-      });
-      bubble.addEventListener("contextmenu", (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        const trash = this.client.trashQuickSuggestion;
-        if (typeof trash === "function") trash.call(this.client, entry.id);
-      });
-      lane.appendChild(bubble);
-    }
+    for (const entry of enabled) lane.appendChild(this.createQuickBubble(entry));
     if (disabled.length > 0) {
       const parked = this.document.createElement("span");
       parked.className = "v12-quick-disabled";
@@ -462,6 +441,73 @@ export class V12FormalUi {
       }
     }
     this.functionPane.appendChild(lane);
+  }
+
+  private createQuickBubble(entry: (typeof this.quickEntries)[number]): HTMLButtonElement {
+    const bubble = this.document.createElement("button");
+    bubble.type = "button";
+    bubble.className = "v12-quick-bubble";
+    bubble.dataset.quickSuggestion = entry.id;
+    bubble.dataset.row = String(entry.row);
+    bubble.textContent = `${entry.origin === "auto" ? "✦" : entry.origin === "manual" ? "＋" : "◈"} ${entry.target}`;
+    bubble.title = `快捷建议气泡：${entry.target}\n来源：${entry.origin} · 使用 ${entry.count} 次 · ${entry.row === 2 ? "第三行：具备高谬自动替换资格" : `第${entry.row + 1}行：仅快捷建议`}\n点击：第一行 → 第二行 → 第三行循环；第三行才参与高谬自动替换`;
+    bubble.style.cssText = `flex:none;cursor:pointer;border:1px dashed #55c6c0;border-radius:14px;background:${entry.row === 2 ? "rgba(85,198,192,.18)" : "rgba(85,198,192,.09)"};color:#b7f0eb;padding:2px 9px;font:11px system-ui,'Microsoft YaHei UI',sans-serif`;
+    bubble.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      const nextRow = ((entry.row + 1) % 3) as 0 | 1 | 2;
+      this.client.moveQuickSuggestion?.(entry.id, { row: nextRow, x: entry.x, ...(entry.color ? { color: entry.color } : {}) });
+    });
+    bubble.addEventListener("contextmenu", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      this.client.trashQuickSuggestion?.(entry.id);
+    });
+    return bubble;
+  }
+
+  /**
+   * Managed ordinary bubbles own the same three-row geometry. Quick bubbles
+   * share that panel instead of painting a second strip over its red hint line.
+   */
+  private renderQuickBubblesInManagedPanel(panel: HTMLElement, enabled: readonly (typeof this.quickEntries)[number][], disabled: readonly (typeof this.quickEntries)[number][]): void {
+    const layer = this.document.createElement("div");
+    layer.className = "v12-quick-lane v12-quick-lane-panel";
+    layer.style.cssText = "position:absolute;inset:0;z-index:6;pointer-events:none;font:11px system-ui,'Microsoft YaHei UI',sans-serif";
+    panel.appendChild(layer);
+    const cursor = [8, 8, 8];
+    panel.querySelectorAll<HTMLElement>(":scope > .v12-bubble").forEach((ordinary) => {
+      const row = Math.max(0, Math.min(2, Math.round((Number.parseFloat(ordinary.style.top) || 0) / 22)));
+      cursor[row] = Math.max(cursor[row]!, (Number.parseFloat(ordinary.style.left) || 0) + ordinary.offsetWidth + 9);
+    });
+    for (const entry of [...enabled, ...disabled]) {
+      const row = Math.max(0, Math.min(2, entry.row));
+      const button = entry.enabled ? this.createQuickBubble(entry) : this.document.createElement("button");
+      if (!entry.enabled) {
+        button.type = "button";
+        button.className = "v12-quick-restore";
+        button.dataset.quickRestore = entry.id;
+        button.textContent = `↺ ${entry.target}`;
+        button.title = "恢复已停用的快捷建议气泡，保留原行位与颜色";
+        button.style.cssText = "cursor:pointer;border:1px dotted #657080;border-radius:12px;background:transparent;color:#9299a8;padding:2px 8px;font:11px system-ui,'Microsoft YaHei UI',sans-serif";
+        button.addEventListener("click", (event) => {
+          event.preventDefault(); event.stopPropagation(); this.client.restoreQuickSuggestion?.(entry.id);
+        });
+      }
+      button.dataset.row = String(row);
+      button.style.position = "absolute";
+      button.style.display = "inline-flex";
+      button.style.alignItems = "center";
+      button.style.height = "20px";
+      button.style.padding = "0 8px";
+      button.style.boxSizing = "border-box";
+      button.style.top = `${row * 22}px`;
+      button.style.left = `${cursor[row]}px`;
+      button.style.pointerEvents = "auto";
+      button.style.zIndex = "3";
+      layer.appendChild(button);
+      cursor[row] = cursor[row]! + button.offsetWidth + 6;
+    }
   }
 
   private renderTopBar(view: FormalView): void {
