@@ -48,6 +48,9 @@ export function applyStateKernelCommand(
     case "move-unit":
       runtime.moveByUnit(command.unit, command.direction, command.extend);
       return {};
+    case "move-line-start":
+      runtime.moveToAdjacentLineStart(command.direction);
+      return {};
     case "grab-move":
       runtime.grabMove(command.direction);
       return {};

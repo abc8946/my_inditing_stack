@@ -234,3 +234,8 @@
 - resources/shortcut-groups/contributions/{default,builtin-cheerful,builtin-cute,builtin-shrug}.json为来源；scripts/load-shortcut-group-contributions.mjs校验并生成 src/kernel/builtinShortcutGroups.generated.ts；shortcutGroups导入生成目录，删除硬编码预设。
 - 校验 schema1/id3-48/name1-40/description<=240/order整数/仅default可enabledByDefault/恰好八键/每值单行<=120无控制/至少一个非空/未知字段/重复id/必须有default；错误按文件报告退出1；--check防止过期。pnpm groups:load脚本。
 - docs/SHORTCUT-GROUP-CONTRIBUTIONS.md流程与示例；tests/shortcut-group-loader.test.ts 3项。全量39文件454项、typecheck、groups:load --check通过；VSIX0.14.0 18,034,167 bytes已安装。
+
+## 0.14.1 栈内上下键按行首导航
+- StateRuntime.moveToAdjacentLineStart(-1|1)：拒绝pendingCommit；E态exitToT arrow；重置windowY1；逻辑行由\n确定，向上到上一行首（首行中间到0），向下到下一行首含末尾空行；无目标返回false，清除选区；不改正文/撤销。
+- KernelCommand新增move-line-start，applyStateKernelCommand调用；V12普通↑↓dispatch栈内命令，Shift↑↓仍moveTargetCursor(select)，Alt↑↓仍moveActiveLine，Ctrl↑↓组。
+- 单测line-start-navigation 3项；Chromium真实按键从第四行18→第三行7→空行6→首行0→空行6→第三行7→第四行15→15，通过。全量40文件457项、typecheck、VSIX0.14.1 18,035,159 bytes已安装。

@@ -2738,10 +2738,13 @@ export class V12FormalUi {
       case "ArrowDown":
         event.preventDefault();
         event.stopPropagation();
-        this.client.moveTargetCursor?.(
-          key === "ArrowUp" ? -1 : 1,
-          event.shiftKey,
-        );
+        if (event.shiftKey) {
+          // Preserve Shift+↑/↓ target-editor line selection.
+          this.client.moveTargetCursor?.(key === "ArrowUp" ? -1 : 1, true);
+        } else {
+          // Stack-local vertical navigation lands at the start of a line.
+          this.dispatch({ type: "move-line-start", direction: key === "ArrowUp" ? -1 : 1 });
+        }
         return;
       case "Backspace":
         event.preventDefault();

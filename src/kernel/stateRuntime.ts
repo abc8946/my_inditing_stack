@@ -1764,6 +1764,33 @@ export class StateRuntime {
   }
 
   /**
+   * Stack-local vertical navigation. Plain ↑/↓ moves to the start of the
+   * previous/next logical line instead of moving the external editor caret.
+   * A caret without focus is not visible to the user, so every stop is the
+   * unambiguous first boundary of that line.
+   */
+  moveToAdjacentLineStart(direction: -1 | 1): boolean {
+    if (this.pendingCommit) return false;
+    if (this.mode === "E") this.exitToT("arrow");
+    this.windowY1 = { active: false, keptSide: null, boundary: null };
+    const cursor = Math.max(0, Math.min(this.text.length, this.cursor));
+    const currentStart = cursor === 0 ? 0 : this.text.lastIndexOf("\n", cursor - 1) + 1;
+    let target: number;
+    if (direction < 0) {
+      if (currentStart === 0) { const changed = cursor !== 0 || this.selectionAnchor !== null; this.cursor = 0; this.selectionAnchor = null; return changed; }
+      const previousNewline = currentStart >= 2 ? this.text.lastIndexOf("\n", currentStart - 2) : -1;
+      target = previousNewline + 1;
+    } else {
+      const nextNewline = this.text.indexOf("\n", Math.max(cursor, currentStart));
+      if (nextNewline < 0) return false;
+      target = nextNewline + 1;
+    }
+    if (target === this.cursor && this.selectionAnchor === null) return false;
+    this.cursor = target; this.selectionAnchor = null;
+    return true;
+  }
+
+  /**
    * Switch low/high error mode. Entering high mode adds one tail sentinel;
    * leaving high mode finalizes an active fence/window and removes sentinels.
    */

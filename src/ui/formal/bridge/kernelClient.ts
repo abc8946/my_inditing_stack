@@ -10,6 +10,7 @@ export type KernelCommand =
   | { type: "mouse-press"; position: number }
   | { type: "move"; direction: -1 | 1; extend: boolean }
   | { type: "move-unit"; unit: StateUnit; direction: -1 | 1; extend: boolean }
+  | { type: "move-line-start"; direction: -1 | 1 }
   | { type: "grab-move"; direction: -1 | 1 }
   | { type: "window-range-overwrite"; direction: -1 | 1 }
   | { type: "insert-text"; text: string }
