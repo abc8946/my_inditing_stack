@@ -56,3 +56,12 @@
 3. 增加两字／多字词的声调串与结构、从属部件笔画、领域筛选；
 4. 经真实用户样本评估候选排序、生僻专业词覆盖率与包体积；
 5. 若标准 Rime 数据不足，再考虑用户词表导入或可选 librime 后端。
+
+## 运行时索引进展
+
+- `pnpm lexicon:build` 从固定原始词典确定性生成 `resources/rime-pinyin-simp.index.json.gz`；
+- 65,125 条全部通过首版纯汉字、拼音音节校验，无跳过、无重复；压缩后约 637 KB；
+- 紧凑格式只保存 `[text, syllables, weight, tones]`，运行时懒加载解码，不读取原始 YAML；
+- `RimeLexiconService` 已接入扩展 `TrackingService`，提供 `queryQuickSuggestions(raw, tones?, limit?)`；
+- 查询顺序：已启用捕获气泡（按 row/x 用户顺序）优先 → 严格拼音 Rime 词库补充；按目标去重；可选声调约束只过滤词库候选，不擅自丢弃用户捕获；
+- 尚未接入 Webview 候选前端，也未重新打包；正式发布前需核对 Apache-2.0 数据与生成的派生索引的署名／许可说明。

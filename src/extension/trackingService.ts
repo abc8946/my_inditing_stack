@@ -4,6 +4,8 @@ import * as vscode from "vscode";
 import { pinyin } from "pinyin-pro";
 import type { CommitResult, ExpandedDirective } from "../kernel";
 import { QuickSuggestionStore } from "../quickSuggestions/store";
+import { RimeLexiconService } from "./rimeLexiconService";
+import type { QuickSuggestionCandidate } from "../quickSuggestions/query";
 import { countOccurrences, captureShortShadow, correctionLabel, normalizeTextLines, type TrackingState } from "../tracking/model";
 import { locateUnchangedLineByGit } from "../tracking/gitShadow";
 import { recoverByShortShadow } from "../tracking/recover";
@@ -16,6 +18,7 @@ import { TrackingStore, type TrackingAnchor } from "../tracking/store";
 export class TrackingService implements vscode.Disposable {
   readonly store: TrackingStore;
   readonly quickSuggestions: QuickSuggestionStore;
+  readonly rimeLexicon: RimeLexiconService;
   bookmarkNote = "Bookmarks 适配探测中；追踪数据始终以自有锚点为准";
   private readonly pending = new Map<string, NodeJS.Timeout>();
   private readonly disposables: vscode.Disposable[] = [];
@@ -25,6 +28,7 @@ export class TrackingService implements vscode.Disposable {
   constructor(context: vscode.ExtensionContext, private readonly debounceMs = 180) {
     this.store = new TrackingStore(join(context.globalStorageUri.fsPath, "tracking.json"));
     this.quickSuggestions = new QuickSuggestionStore(join(context.globalStorageUri.fsPath, "quick-suggestions.json"));
+    this.rimeLexicon = new RimeLexiconService(context.asAbsolutePath("resources/rime-pinyin-simp.index.json.gz"));
     this.disposables.push(this.changed, vscode.workspace.onDidChangeTextDocument((event) => {
       if (event.contentChanges.length > 0 && event.document.uri.scheme !== "output") this.schedule(event.document);
     }), vscode.workspace.onDidCloseTextDocument((document) => {
@@ -138,6 +142,11 @@ export class TrackingService implements vscode.Disposable {
     this.quickSuggestions.capture(source, target, randomUUID());
     this.changed.fire();
     return true;
+  }
+
+  /** Captured bubbles first, then strict open-lexicon candidates. Loads gzip lazily. */
+  queryQuickSuggestions(raw: string, tones?: readonly (number | undefined)[], limit = 30): QuickSuggestionCandidate[] {
+    return this.rimeLexicon.query(raw, this.quickSuggestions.snapshot().entries, tones, limit);
   }
 
   /** Reconcile every anchor of one document against its latest in-memory buffer. */

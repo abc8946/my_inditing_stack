@@ -78,5 +78,5 @@ SOFTWARE.
 - Source: https://github.com/rime/rime-pinyin-simp
 - Pinned upstream commit: 615f87326eb3a03bc529c1e0c63b2f6bd30fa456
 - License: Apache License 2.0; full text and AUTHORS are vendored at third_party/rime-pinyin-simp/LICENSE and AUTHORS.
-- Source file pinyin_simp.dict.yaml is used read-only by the experimental strict-pinyin lookup tests. It is not yet included in the packaged VSIX.
-- Modifications: normalized at runtime for experimental lookup; original data file is unmodified.
+- Source file pinyin_simp.dict.yaml is read-only experimental source data. `resources/rime-pinyin-simp.index.json.gz` is a derived compact index (normalized records plus pinyin-pro experimental tone readings) for the extension runtime; raw third_party source files are not shipped.
+- Modifications: normalized fields, ordering for lookup, and added experimental deterministic tone readings. Original data file is unmodified.

@@ -16,6 +16,29 @@ export interface RimeParseReport {
   duplicates: number;
 }
 
+export interface CompactRimePayload {
+  version: 1;
+  source: { repository: string; license: string; rawSha256: string; upstreamCommit: string };
+  fields: ["text", "syllables", "weight", "tones"];
+  entries: Array<[string, string, number, string]>;
+}
+
+export function decodeCompactRimePayload(payload: unknown): RimeLexiconEntry[] {
+  if (!payload || typeof payload !== "object") throw new Error("invalid Rime lexicon payload");
+  const value = payload as Partial<CompactRimePayload>;
+  if (value.version !== 1 || !Array.isArray(value.entries)) throw new Error("unsupported Rime lexicon payload version");
+  const entries: RimeLexiconEntry[] = [];
+  for (const row of value.entries) {
+    if (!Array.isArray(row) || row.length !== 4) continue;
+    const [text, code, weight, tones] = row;
+    if (typeof text !== "string" || typeof code !== "string" || typeof weight !== "number" || typeof tones !== "string") continue;
+    const syllables = code.split(/\s+/).filter(Boolean);
+    if (!HAN_WORD.test(text) || syllables.length !== Array.from(text).length) continue;
+    entries.push({ text, syllables, tones: Array.from(tones, (digit) => Number(digit)), key: syllables.join(""), weight });
+  }
+  return entries;
+}
+
 const HAN_WORD = /^\p{Script=Han}+$/u;
 function normSyllable(raw: string): string {
   return raw.trim().toLowerCase().replace(/ü/g, "v").replace(/[1-5]/g, "");

@@ -165,6 +165,7 @@
     "folder:v12": "node scripts/v12-bubble-folder-e2e.mjs",
     "hotkeys:v12": "node scripts/v12-quick-hotkeys-e2e.mjs",
     "voice:kernel": "node scripts/v12-voice-kernel-e2e.mjs",
+    "lexicon:build": "node scripts/build-rime-lexicon.mjs",
     "smoke:vscode": "pnpm build && node scripts/vscode-host-smoke.mjs && node scripts/vscode-webview-smoke.mjs",
     "smoke:vscode-webview": "pnpm build && node scripts/vscode-webview-smoke.mjs",
     "scenario:e2e": "node scripts/scenario-e2e.mjs",
